@@ -32,9 +32,7 @@
       <img src="https://trendshift.io/api/badge/trendshift/repositories/105013/daily?language=Swift" alt="#10 Swift Repository Of The Day on Trendshift" width="250" height="55">
     </a>
      <a href="https://macpip.com/awards/2026/utilities/macos-cleaner"><img src="https://macpip.com/badge/aw/macos-cleaner.svg?style=dark" alt="Nominated: Best Utility, MacPip Awards 2026" height="55"></a>
-    <a href="https://theusefulmedia.com/apps/usefuls/2026/macoscleaner/?utm_source=badge">
-  <img src="https://theusefulmedia.com/apps/api/usefuls/badge/macoscleaner--mac.svg?t=dark"
-       alt="The Usefuls 2026: Mac App of the Year" width="320" height="55">
+    <a href="https://theusefulmedia.com/apps/usefuls/2026/macoscleaner/?utm_source=badge"><img src="https://theusefulmedia.com/apps/api/usefuls/badge/macoscleaner--mac.svg?t=dark" alt="The Usefuls 2026: Mac App of the Year" height="55">
 </a>
   </p>
 
