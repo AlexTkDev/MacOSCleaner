@@ -34,6 +34,14 @@
   </p>
 
   <p>
+    Nominated on <a href="https://macpip.com/apps/macos-cleaner" target="_blank" rel="noopener">MacPip</a> for<br>
+    <a href="https://macpip.com/awards/2026/utilities/macos-cleaner" target="_blank" rel="noopener">Best Utility</a>,
+    <a href="https://macpip.com/awards/2026/best-free/macos-cleaner" target="_blank" rel="noopener">Best Free App</a>
+    and
+    <a href="https://macpip.com/awards/2026/hidden-gem/macos-cleaner" target="_blank" rel="noopener">Hidden Gem</a>
+  </p>
+
+  <p>
     <a href="#features">✨ Features</a> &nbsp;•&nbsp;
     <a href="#demo">🎬 Demo</a> &nbsp;•&nbsp;
     <a href="#build-from-source">🛠️ Build from Source</a> &nbsp;•&nbsp;
