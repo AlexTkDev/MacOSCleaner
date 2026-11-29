@@ -31,12 +31,7 @@
     <a href="https://trendshift.io/repositories/105013" target="_blank" rel="noopener">
       <img src="https://trendshift.io/api/badge/trendshift/repositories/105013/daily?language=Swift" alt="#10 Swift Repository Of The Day on Trendshift" width="250" height="55">
     </a>
-  </p>
-
-  <p>
-    <a href="https://macpip.com/awards/2026/utilities/macos-cleaner" target="_blank" rel="noopener">
-      <img src="https://macpip.com/badge/aw/macos-cleaner.svg?style=dark" alt="Nominated: Best Utility, MacPip Awards 2026" width="352" height="56">
-    </a>
+     <a href="https://macpip.com/awards/2026/utilities/macos-cleaner"><img src="https://macpip.com/badge/aw/macos-cleaner.svg?style=dark" alt="Nominated: Best Utility, MacPip Awards 2026" height="56"></a>    
   </p>
 
   <p>
