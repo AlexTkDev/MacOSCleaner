@@ -56,10 +56,11 @@ struct RootView: View {
                     windowTitleBar
 
                     contentView(for: selectedItem)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
                         // Recreate screen content so every `.localized` string matches the selected language.
                         .id(appSettings.language)
                 }
+                .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
             }
             .ignoresSafeArea(.container, edges: .top)
             .overlayPreferenceValue(NavRailHoverPreferenceKey.self) { target in
@@ -183,8 +184,8 @@ struct RootView: View {
                 .lineLimit(1)
             Spacer()
         }
-        .padding(.leading, layoutDirection == .leftToRight ? 38 : 20)
-        .padding(.trailing, layoutDirection == .leftToRight ? 20 : 38)
+        .padding(.leading, layoutDirection == .leftToRight ? 42 : 20)
+        .padding(.trailing, layoutDirection == .leftToRight ? 20 : 42)
         .frame(height: 36)
         .background(WindowDragArea())
     }

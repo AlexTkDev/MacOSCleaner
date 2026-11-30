@@ -25,7 +25,7 @@ struct ScanStatusPill: View {
             return "scan_updated_just_now".localized
         }
         let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
+        formatter.unitsStyle = .short
         formatter.locale = LanguageManager.shared.currentLocale
         return formatter.localizedString(for: date, relativeTo: now)
     }

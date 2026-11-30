@@ -23,7 +23,7 @@ public struct CleanupCardView: View {
 
     private var relativeDateString: String {
         let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
+        formatter.unitsStyle = .short
         formatter.locale = LanguageManager.shared.currentLocale
         return formatter.localizedString(for: record.date, relativeTo: Date())
     }

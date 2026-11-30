@@ -36,6 +36,9 @@ struct GlassPillPicker<T: Hashable>: View {
             pillRow(horizontalPadding: 12)
             pillRow(horizontalPadding: 8)
             pillRow(horizontalPadding: 6)
+            ScrollView(.horizontal, showsIndicators: false) {
+                pillRow(horizontalPadding: 6)
+            }
         }
         .padding(3)
 

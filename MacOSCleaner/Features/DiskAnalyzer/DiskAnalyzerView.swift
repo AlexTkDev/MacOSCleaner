@@ -16,6 +16,17 @@ public struct DiskAnalyzerView: View {
 
             Divider()
 
+            GlassEffectContainer {
+                HStack {
+                    categoryFilterView
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+            }
+
+            Divider()
+
             VStack(spacing: 12) {
                 if !viewModel.isScanning && viewModel.currentItem != nil {
                     breadcrumbsView
@@ -64,15 +75,13 @@ public struct DiskAnalyzerView: View {
                         Image(systemName: "folder")
                         Text(viewModel.rootURL?.lastPathComponent ?? FileManager.default.homeDirectoryForCurrentUser.lastPathComponent)
                             .lineLimit(1)
+                            .truncationMode(.middle)
+                            .frame(maxWidth: 200, alignment: .leading)
                     }
                 }
                 .secondaryGlassButtonStyle()
 
-                Spacer()
-
-                categoryFilterView
-
-                Spacer()
+                Spacer(minLength: 8)
 
                 CompactSearchField(
                     placeholder: "disk_analyzer_search_placeholder".localized,
@@ -93,6 +102,7 @@ public struct DiskAnalyzerView: View {
                     HStack(spacing: 6) {
                         Image(systemName: "arrow.clockwise")
                         Text("disk_analyzer_scan".localized)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
                 .prominentGlassButtonStyle(tint: .accentColor)
@@ -184,6 +194,7 @@ public struct DiskAnalyzerView: View {
                         )
                         .foregroundColor(.accentColor)
                 }
+                .fixedSize(horizontal: true, vertical: false)
             }
         }
         .padding(.horizontal, 10)
