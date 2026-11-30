@@ -133,7 +133,7 @@ struct PrivacyExtensionsView: View {
                 Button("privacy_ext_open_in_browser".localized) {
                     Task { await viewModel.openExtensionInBrowser(ext) }
                 }
-                .secondaryGlassButtonStyle()
+                .rowButtonStyle()
                 .controlSize(.small)
                 .help("privacy_ext_open_in_browser_help".localized)
             }

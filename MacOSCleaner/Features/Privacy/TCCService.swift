@@ -289,7 +289,7 @@ public actor TCCService {
             if scope == .system {
                 return DBReadResult(status: .sipProtected, entries: [])
             }
-            return DBReadResult(status: .unavailable(reason: "privacy_tcc_db_missing".localized), entries: [])
+            return DBReadResult(status: .unavailable(.databaseMissing), entries: [])
         }
 
         let fileURI = URL(fileURLWithPath: path).absoluteString + "?mode=ro&immutable=1"
@@ -305,7 +305,7 @@ public actor TCCService {
             if errCode == SQLITE_PERM || errCode == SQLITE_CANTOPEN {
                 return DBReadResult(status: .requiresFullDiskAccess, entries: [])
             }
-            return DBReadResult(status: .unavailable(reason: "SQLite (\(errCode))"), entries: [])
+            return DBReadResult(status: .unavailable(.sqliteError(code: errCode)), entries: [])
         }
         defer { sqlite3_close(db) }
 
@@ -315,7 +315,7 @@ public actor TCCService {
             if scope == .system && columns.isEmpty {
                 return DBReadResult(status: .sipProtected, entries: [])
             }
-            return DBReadResult(status: .unavailable(reason: "privacy_tcc_schema_unsupported".localized), entries: [])
+            return DBReadResult(status: .unavailable(.schemaUnsupported), entries: [])
         }
 
         let hasClientType = columns.contains("client_type")
@@ -338,7 +338,7 @@ public actor TCCService {
             if scope == .system {
                 return DBReadResult(status: .sipProtected, entries: [])
             }
-            return DBReadResult(status: .unavailable(reason: msg), entries: [])
+            return DBReadResult(status: .unavailable(.queryFailed(message: msg)), entries: [])
         }
         defer { sqlite3_finalize(stmt) }
 

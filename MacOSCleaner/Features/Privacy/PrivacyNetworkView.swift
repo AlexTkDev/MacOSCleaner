@@ -15,24 +15,36 @@ struct PrivacyNetworkView: View {
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let snapshot = viewModel.networkSnapshot {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        limitationHeader(snapshot)
-                        filterPicker
+                VStack(spacing: 0) {
+                    GlassEffectContainer {
+                        HStack {
+                            filterPicker
+                            Spacer()
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                    }
 
-                        if viewModel.filteredNetworkItems.isEmpty {
-                            ContentUnavailableView(
-                                "privacy_net_empty".localized,
-                                systemImage: "network.slash"
-                            )
-                            .padding(.vertical, 40)
-                        } else {
-                            ForEach(viewModel.filteredNetworkItems) { item in
-                                networkItemCard(item)
+                    Divider()
+
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 14) {
+                            limitationHeader(snapshot)
+
+                            if viewModel.filteredNetworkItems.isEmpty {
+                                ContentUnavailableView(
+                                    "privacy_net_empty".localized,
+                                    systemImage: "network.slash"
+                                )
+                                .padding(.vertical, 40)
+                            } else {
+                                ForEach(viewModel.filteredNetworkItems) { item in
+                                    networkItemCard(item)
+                                }
                             }
                         }
+                        .padding(16)
                     }
-                    .padding(16)
                 }
             }
         }

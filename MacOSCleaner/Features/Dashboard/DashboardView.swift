@@ -14,8 +14,8 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+        VStack(spacing: 0) {
+            GlassEffectContainer {
                 HStack(spacing: 8) {
                     Spacer()
                     ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
@@ -28,17 +28,24 @@ struct DashboardView: View {
                     .disabled(viewModel.isCategoriesLoading)
                     .help("uninstaller_reload".localized)
                 }
-
-                HStack(spacing: 20) {
-                    diskUsageCard
-                    rightColumn
-                }
-                
-                recentOperationsSection
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                .padding(.bottom, 6)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
-            .padding(.top, 12)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    HStack(spacing: 20) {
+                        diskUsageCard
+                        rightColumn
+                    }
+                    
+                    recentOperationsSection
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 20)
+                .padding(.top, 8)
+            }
         }
         .task {
             await viewModel.refreshIfNeeded()

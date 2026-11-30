@@ -119,6 +119,9 @@ struct RootView: View {
                 presentUpdateIfReady()
             }
         }
+        .onChange(of: appSettings.language) { _, _ in
+            workspaceStore.privacyViewModel.handleLanguageChange()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             permissionsManager.refresh()
         }

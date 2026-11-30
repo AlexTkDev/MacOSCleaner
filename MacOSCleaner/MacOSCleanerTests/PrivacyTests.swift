@@ -56,6 +56,7 @@ final class PrivacyTests: XCTestCase {
         try createSQLiteDB(at: emptyDB, sql: "CREATE TABLE other (id INTEGER);")
         let emptyRes = TCCService.readDatabase(at: emptyDB, scope: .user, hasFDA: true)
         XCTAssertFalse(emptyRes.status.isAvailable)
+        XCTAssertEqual(emptyRes.status, .unavailable(.schemaUnsupported))
         XCTAssertTrue(emptyRes.entries.isEmpty)
     }
 
@@ -247,6 +248,90 @@ final class PrivacyTests: XCTestCase {
         XCTAssertEqual(ffItems[0].source, .store)
         XCTAssertEqual(ffItems[0].risk, .normal)
         XCTAssertEqual(BrowserExtensionScanner.launchPlan(for: ffItems[0]).arguments, ["about:addons"])
+    }
+
+    // MARK: - 1.4 Dynamic Localization & Language Switch
+
+    func test_privacyNotice_localizesDynamicallyOnLanguageSwitch() {
+        LanguageManager.testingLock.lock()
+        defer {
+            LanguageManager.shared.setLanguage(.english)
+            LanguageManager.testingLock.unlock()
+        }
+
+        let safariNotice = PrivacyNotice(key: "privacy_ext_open_safari_hint", args: ["1Password"])
+        let automationNotice = PrivacyNotice(
+            key: "privacy_ext_automation_denied_hint",
+            args: ["Google Chrome", "uBlock"]
+        )
+        let resetNotice = PrivacyNotice(
+            key: "privacy_tcc_reset_success",
+            arguments: [.tccService(.camera), .literal("Zoom")]
+        )
+
+        LanguageManager.shared.setLanguage(.english)
+        let enSafari = safariNotice.text
+        let enAutomation = automationNotice.text
+        let enReset = resetNotice.text
+
+        XCTAssertTrue(enSafari.contains("1Password"))
+        XCTAssertTrue(enAutomation.contains("Google Chrome"))
+        XCTAssertTrue(enAutomation.contains("uBlock"))
+        XCTAssertTrue(enReset.contains("Zoom"))
+        XCTAssertTrue(enReset.contains(TCCPermissionService.camera.localizedTitle))
+
+        LanguageManager.shared.setLanguage(.spanish)
+        let esSafari = safariNotice.text
+        let esAutomation = automationNotice.text
+        let esReset = resetNotice.text
+
+        XCTAssertTrue(esSafari.contains("1Password"))
+        XCTAssertTrue(esAutomation.contains("Google Chrome"))
+        XCTAssertTrue(esAutomation.contains("uBlock"))
+        XCTAssertTrue(esReset.contains("Zoom"))
+        XCTAssertTrue(esReset.contains(TCCPermissionService.camera.localizedTitle))
+
+        XCTAssertNotEqual(enSafari, esSafari)
+        XCTAssertNotEqual(enAutomation, esAutomation)
+        XCTAssertNotEqual(enReset, esReset)
+    }
+
+    func test_tccDatabaseStatus_unavailableLocalizesReasonDynamically() {
+        LanguageManager.testingLock.lock()
+        defer {
+            LanguageManager.shared.setLanguage(.english)
+            LanguageManager.testingLock.unlock()
+        }
+
+        let missingRes = TCCService.readDatabase(at: "/nonexistent/TCC.db", scope: .user, hasFDA: true)
+        XCTAssertEqual(missingRes.status, .unavailable(.databaseMissing))
+
+        LanguageManager.shared.setLanguage(.english)
+        let enMissing = TCCUnavailableReason.databaseMissing.localizedDescription
+        let enSchema = TCCUnavailableReason.schemaUnsupported.localizedDescription
+        XCTAssertNotEqual(enMissing, "privacy_tcc_db_missing")
+        XCTAssertNotEqual(enSchema, "privacy_tcc_schema_unsupported")
+
+        LanguageManager.shared.setLanguage(.spanish)
+        let esMissing = TCCUnavailableReason.databaseMissing.localizedDescription
+        let esSchema = TCCUnavailableReason.schemaUnsupported.localizedDescription
+        XCTAssertNotEqual(esMissing, "privacy_tcc_db_missing")
+        XCTAssertNotEqual(esSchema, "privacy_tcc_schema_unsupported")
+
+        XCTAssertNotEqual(enMissing, esMissing)
+        XCTAssertNotEqual(enSchema, esSchema)
+    }
+
+    @MainActor
+    func test_privacyViewModel_handleLanguageChangeClearsErrorButKeepsNotice() {
+        let viewModel = PrivacyViewModel()
+        viewModel.errorMessage = "Previous error"
+        viewModel.actionNotice = PrivacyNotice(key: "privacy_ext_open_safari_hint", args: ["Ext"])
+
+        viewModel.handleLanguageChange()
+
+        XCTAssertNil(viewModel.errorMessage)
+        XCTAssertNotNil(viewModel.actionNotice)
     }
 
     // MARK: - SQLite Helpers

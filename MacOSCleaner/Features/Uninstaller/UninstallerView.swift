@@ -61,36 +61,34 @@ struct UninstallerView: View {
     }
 
     var body: some View {
-        GlassEffectContainer {
-            VStack(spacing: 0) {
-                uninstallerHeaderBar
+        VStack(spacing: 0) {
+            uninstallerHeaderBar
 
-                Divider()
+            Divider()
 
-                if scanLimited {
-                    Label("scan_incomplete_without_fda".localized, systemImage: "exclamationmark.triangle")
-                        .font(.callout)
-                        .foregroundStyle(.orange)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
-                }
-                if !viewModel.isSpotlightAvailable {
-                    Label("uninstaller_spotlight_disabled".localized, systemImage: "magnifyingglass.circle")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 6)
-                }
-                if viewModel.showingRestartBanner {
-                    uninstallerRestartBanner
-                }
-                if viewModel.selectedTab == .applications {
-                    applicationsContentView
-                } else {
-                    OrphanedResidualsView(viewModel: viewModel, settings: settings)
-                }
+            if scanLimited {
+                Label("scan_incomplete_without_fda".localized, systemImage: "exclamationmark.triangle")
+                    .font(.callout)
+                    .foregroundStyle(.orange)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+            }
+            if !viewModel.isSpotlightAvailable {
+                Label("uninstaller_spotlight_disabled".localized, systemImage: "magnifyingglass.circle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 6)
+            }
+            if viewModel.showingRestartBanner {
+                uninstallerRestartBanner
+            }
+            if viewModel.selectedTab == .applications {
+                applicationsContentView
+            } else {
+                OrphanedResidualsView(viewModel: viewModel, settings: settings)
             }
         }
         .sheet(isPresented: $viewModel.showingPostUninstallSheet) {
@@ -213,8 +211,7 @@ struct UninstallerView: View {
                 Label("restart_mac_button".localized, systemImage: "power")
                     .font(.callout.weight(.medium))
             }
-            .buttonStyle(.glass)
-            .tint(.orange)
+            .rowButtonStyle(tint: .orange)
 
             Button {
                 viewModel.showingRestartBanner = false
@@ -232,48 +229,50 @@ struct UninstallerView: View {
     }
 
     private var uninstallerHeaderBar: some View {
-        WorkspaceHeaderBar {
-            GlassPillPicker(
-                items: UninstallerTab.allCases,
-                selection: $viewModel.selectedTab,
-                icon: { $0.iconName },
-                label: { $0.localizedTitle }
-            )
-
-            Spacer()
-
-            HStack(spacing: 4) {
-                Image(systemName: settings.uninstallerScanMode == .safe ? "shield.checkmark" : "scale.3d")
-                Text(settings.uninstallerScanMode.localizedName)
-            }
-            .font(.caption)
-            .fontWeight(.medium)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .foregroundStyle(
-                settings.uninstallerScanMode == .safe ? Color.blue : Color.green
-            )
-            .background(
-                Capsule().fill(settings.uninstallerScanMode == .safe ? Color.blue.opacity(0.1) : Color.green.opacity(0.1))
-            )
-            .overlay(
-                Capsule().strokeBorder(settings.uninstallerScanMode == .safe ? Color.blue.opacity(0.3) : Color.green.opacity(0.3), lineWidth: 1)
-            )
-
-            if viewModel.selectedTab == .applications {
-                CompactSearchField(
-                    placeholder: "uninstaller_search".localized,
-                    text: $viewModel.searchText,
-                    width: 200
+        GlassEffectContainer {
+            WorkspaceHeaderBar {
+                GlassPillPicker(
+                    items: UninstallerTab.allCases,
+                    selection: $viewModel.selectedTab,
+                    icon: { $0.iconName },
+                    label: { $0.localizedTitle }
                 )
 
-                ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
+                Spacer()
 
-                Button(action: { viewModel.loadApps(mode: settings.uninstallerScanMode) }) {
-                    Image(systemName: "arrow.clockwise")
+                HStack(spacing: 4) {
+                    Image(systemName: settings.uninstallerScanMode == .safe ? "shield.checkmark" : "scale.3d")
+                    Text(settings.uninstallerScanMode.localizedName)
                 }
-                .glassButtonStyle()
-                .help("uninstaller_reload".localized)
+                .font(.caption)
+                .fontWeight(.medium)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .foregroundStyle(
+                    settings.uninstallerScanMode == .safe ? Color.blue : Color.green
+                )
+                .background(
+                    Capsule().fill(settings.uninstallerScanMode == .safe ? Color.blue.opacity(0.1) : Color.green.opacity(0.1))
+                )
+                .overlay(
+                    Capsule().strokeBorder(settings.uninstallerScanMode == .safe ? Color.blue.opacity(0.3) : Color.green.opacity(0.3), lineWidth: 1)
+                )
+
+                if viewModel.selectedTab == .applications {
+                    CompactSearchField(
+                        placeholder: "uninstaller_search".localized,
+                        text: $viewModel.searchText,
+                        width: 200
+                    )
+
+                    ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
+
+                    Button(action: { viewModel.loadApps(mode: settings.uninstallerScanMode) }) {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .glassButtonStyle()
+                    .help("uninstaller_reload".localized)
+                }
             }
         }
     }
@@ -572,7 +571,7 @@ struct UninstallerView: View {
                             Label("uninstaller_delete_this_version".localized, systemImage: "trash")
                                 .font(.caption)
                         }
-                        .destructiveGlassButtonStyle()
+                        .rowButtonStyle(prominent: true, tint: .red)
                         .controlSize(.small)
                     }
                     .padding(12)
@@ -652,7 +651,7 @@ struct UninstallerView: View {
                 .frame(maxWidth: 300)
                 .frame(height: 32)
             }
-            .destructiveGlassButtonStyle()
+            .rowButtonStyle(prominent: true, tint: .red)
             .controlSize(.large)
             .disabled(viewModel.isUninstalling)
         }
@@ -909,7 +908,7 @@ struct UninstallerView: View {
                 Button("uninstaller_open_cleanup".localized) {
                     navigateToCleanup()
                 }
-                .glassButtonStyle()
+                .rowButtonStyle()
                 .controlSize(.small)
             }
             .padding(.top, 2)

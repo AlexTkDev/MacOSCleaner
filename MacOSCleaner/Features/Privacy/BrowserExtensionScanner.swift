@@ -540,20 +540,20 @@ public actor BrowserExtensionScanner {
     }
 
     @MainActor
-    public static func openInBrowser(_ item: BrowserExtensionItem) async -> String? {
+    public static func openInBrowser(_ item: BrowserExtensionItem) async -> PrivacyNotice? {
         let plan = launchPlan(for: item)
         guard let appURL = NSWorkspace.shared.urlForApplication(withBundleIdentifier: plan.browserBundleID) else {
             if let fallback = plan.fallbackURLString {
                 copyToPasteboard(fallback)
             }
-            return String(format: "privacy_ext_browser_not_found".localized, item.browser.displayName)
+            return PrivacyNotice(key: "privacy_ext_browser_not_found", args: [item.browser.displayName])
         }
 
         if item.browser == .safari {
             let config = NSWorkspace.OpenConfiguration()
             config.activates = true
             _ = try? await NSWorkspace.shared.openApplication(at: appURL, configuration: config)
-            return String(format: plan.instructionKey.localized, item.name)
+            return PrivacyNotice(key: plan.instructionKey, args: [item.name])
         }
 
         if item.browser == .firefox {
@@ -565,13 +565,13 @@ public actor BrowserExtensionScanner {
                 config.activates = true
                 config.arguments = plan.arguments
                 if (try? await NSWorkspace.shared.openApplication(at: appURL, configuration: config)) != nil {
-                    return String(format: plan.instructionKey.localized, item.name)
+                    return PrivacyNotice(key: plan.instructionKey, args: [item.name])
                 }
             } else if let url = URL(string: "about:addons") {
                 let config = NSWorkspace.OpenConfiguration()
                 config.activates = true
                 if (try? await NSWorkspace.shared.open([url], withApplicationAt: appURL, configuration: config)) != nil {
-                    return String(format: plan.instructionKey.localized, item.name)
+                    return PrivacyNotice(key: plan.instructionKey, args: [item.name])
                 }
             }
             // Fallback: activate Firefox and copy about:addons for quick paste.
@@ -579,7 +579,7 @@ public actor BrowserExtensionScanner {
             config.activates = true
             _ = try? await NSWorkspace.shared.openApplication(at: appURL, configuration: config)
             copyToPasteboard("about:addons")
-            return String(format: plan.instructionKey.localized, item.name)
+            return PrivacyNotice(key: plan.instructionKey, args: [item.name])
         }
 
         // Chromium browsers: switch/open profile window if needed, then navigate via AppleScript
@@ -603,10 +603,10 @@ public actor BrowserExtensionScanner {
             return nil
         case .automationDenied:
             copyToPasteboard(targetURL)
-            return String(format: "privacy_ext_automation_denied_hint".localized, item.browser.displayName, item.name)
+            return PrivacyNotice(key: "privacy_ext_automation_denied_hint", args: [item.browser.displayName, item.name])
         case .failed:
             copyToPasteboard(targetURL)
-            return String(format: plan.instructionKey.localized, item.name)
+            return PrivacyNotice(key: plan.instructionKey, args: [item.name])
         }
     }
 

@@ -11,8 +11,8 @@ public struct StartupServicesView: View {
     }
 
     public var body: some View {
-        GlassEffectContainer {
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
+            GlassEffectContainer {
                 WorkspaceHeaderBar {
                     Spacer()
                     filterPicker
@@ -24,26 +24,26 @@ public struct StartupServicesView: View {
                     .glassButtonStyle()
                     .help("startup_refresh".localized)
                 }
+            }
 
-                Divider()
+            Divider()
 
-                if viewModel.isLoading && viewModel.services.isEmpty {
-                    AnimatedScanView(
-                        title: "startup_scanning".localized,
-                        subtitle: "",
-                        currentStep: 0,
-                        totalSteps: 1
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let error = viewModel.lastError {
-                    errorView(error)
-                } else if viewModel.filter != .loginItems && viewModel.services.isEmpty {
-                    emptyView
-                } else if viewModel.filteredServices.isEmpty {
-                    categoryEmptyView
-                } else {
-                    serviceList
-                }
+            if viewModel.isLoading && viewModel.services.isEmpty {
+                AnimatedScanView(
+                    title: "startup_scanning".localized,
+                    subtitle: "",
+                    currentStep: 0,
+                    totalSteps: 1
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let error = viewModel.lastError {
+                errorView(error)
+            } else if viewModel.filter != .loginItems && viewModel.services.isEmpty {
+                emptyView
+            } else if viewModel.filteredServices.isEmpty {
+                categoryEmptyView
+            } else {
+                serviceList
             }
         }
         .alert(
@@ -400,7 +400,7 @@ struct ServiceRow: View {
                     Button(service.isEnabled ? "startup_disable".localized : "startup_enable".localized) {
                         onToggle()
                     }
-                    .prominentGlassButtonStyle(tint: service.isEnabled ? .red : .accentColor)
+                    .rowButtonStyle(prominent: true, tint: service.isEnabled ? .red : .accentColor)
                     .controlSize(.small)
                 }
 

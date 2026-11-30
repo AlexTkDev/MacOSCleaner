@@ -87,14 +87,14 @@ struct PrivacyTCCView: View {
                     Button("permissions_open_settings".localized) {
                         permissionsManager.openFullDiskAccessSettings()
                     }
-                    .secondaryGlassButtonStyle()
+                    .rowButtonStyle()
                     .controlSize(.small)
                 }
 
                 Button("privacy_open_system_settings".localized) {
                     permissionsManager.openPrivacySettings()
                 }
-                .secondaryGlassButtonStyle()
+                .rowButtonStyle()
                 .controlSize(.small)
             }
 
@@ -116,7 +116,7 @@ struct PrivacyTCCView: View {
         case .sipProtected:
             StatusPill("\(title): \("privacy_db_sip_protected".localized)", iconName: "lock.fill", style: .neutral, size: .small)
         case .unavailable(let reason):
-            StatusPill("\(title): \(reason)", iconName: "exclamationmark.triangle.fill", style: .warning, size: .small)
+            StatusPill("\(title): \(reason.localizedDescription)", iconName: "exclamationmark.triangle.fill", style: .warning, size: .small)
         }
     }
 
@@ -195,7 +195,7 @@ struct PrivacyTCCView: View {
                     Button("privacy_tcc_reset_all".localized) {
                         viewModel.pendingReset = .allForApp(group: group)
                     }
-                    .secondaryGlassButtonStyle()
+                    .rowButtonStyle()
                     .controlSize(.small)
                     .disabled(viewModel.isResettingTCC)
                 }
@@ -247,7 +247,7 @@ struct PrivacyTCCView: View {
                 Button("privacy_tcc_reset_action".localized) {
                     viewModel.pendingReset = .single(entry: entry, group: group)
                 }
-                .secondaryGlassButtonStyle()
+                .rowButtonStyle()
                 .controlSize(.small)
                 .disabled(viewModel.isResettingTCC)
             } else {
@@ -282,7 +282,7 @@ struct PrivacyTCCView: View {
                             Text(log.timestamp.formatted(date: .omitted, time: .standard))
                                 .font(.system(.caption2, design: .monospaced))
                                 .foregroundStyle(.secondary)
-                            Text(log.message)
+                            Text(log.displayMessage)
                                 .font(.caption)
                         }
                     }

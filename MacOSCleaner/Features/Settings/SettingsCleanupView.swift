@@ -28,6 +28,7 @@ struct SettingsCleanupView: View {
                         GlassPillPicker(
                             items: ScanMode.allCases,
                             selection: $settings.uninstallerScanMode,
+                            surface: .content,
                             label: { $0.localizedName }
                         )
                     }
@@ -97,6 +98,7 @@ struct SettingsCleanupView: View {
                                 get: { ProjectArtifactsAgeLimit(rawValue: settings.projectArtifactsOlderThanDays) ?? .days60 },
                                 set: { settings.projectArtifactsOlderThanDays = $0.rawValue }
                             ),
+                            surface: .content,
                             label: { $0.localizedName }
                         )
                     }

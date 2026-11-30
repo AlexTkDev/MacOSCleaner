@@ -261,6 +261,31 @@ final class LocalizationCompletenessTests: XCTestCase {
         }
     }
 
+    func testNoDuplicateKeysInAnyLproj() throws {
+        let resourcesDir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources")
+        let locales = [
+            "en", "ru", "de", "es", "fr", "it", "ja", "pt-BR", "uk", "zh-Hans",
+            "ar", "zh-Hant", "ko", "pl"
+        ]
+        let pattern = #/^"(?<key>(?:\\.|[^"\\])*)"\s*=\s*"(?<value>(?:\\.|[^"\\])*)";/#
+
+        for locale in locales {
+            let url = resourcesDir.appendingPathComponent("\(locale).lproj/Localizable.strings")
+            let content = try String(contentsOf: url, encoding: .utf8)
+            var counts: [String: Int] = [:]
+            for line in content.split(whereSeparator: \.isNewline) {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                guard let match = trimmed.wholeMatch(of: pattern) else { continue }
+                counts[String(match.key), default: 0] += 1
+            }
+            let duplicates = counts.filter { $0.value > 1 }.keys.sorted()
+            XCTAssertTrue(duplicates.isEmpty, "\(locale) has duplicate keys: \(duplicates)")
+        }
+    }
+
     private func localizationMap(at url: URL) throws -> [String: String] {
         let content = try String(contentsOf: url, encoding: .utf8)
         var map: [String: String] = [:]

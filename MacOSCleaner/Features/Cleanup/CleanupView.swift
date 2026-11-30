@@ -20,42 +20,42 @@ public struct CleanupView: View {
     }
     
     public var body: some View {
-        GlassEffectContainer {
-            VStack(spacing: 0) {
-                if scanLimited {
-                    incompleteScanBanner
-                }
-                if viewModel.settings.isDebugMode && showLogs && !viewModel.scriptLogs.isEmpty && viewModel.state != .failed {
-                    VSplitView {
-                        content
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .frame(minHeight: 260)
-                            .clipped()
-                        
-                        logPanel
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 120, idealHeight: 180, maxHeight: 320)
-                            .clipped()
-                    }
-                } else {
+        VStack(spacing: 0) {
+            if scanLimited {
+                incompleteScanBanner
+            }
+            if viewModel.settings.isDebugMode && showLogs && !viewModel.scriptLogs.isEmpty && viewModel.state != .failed {
+                VSplitView {
                     content
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(minHeight: 260)
+                        .clipped()
+                    
+                    logPanel
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 120, idealHeight: 180, maxHeight: 320)
+                        .clipped()
                 }
-                
-                if shouldShowFooter {
-                    Divider()
+            } else {
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            
+            if shouldShowFooter {
+                Divider()
 
+                GlassEffectContainer {
                     footer
                 }
             }
-            .background {
-                if viewModel.state == .scanning || viewModel.state == .executing {
-                    LinearGradient(
-                        colors: [.accentColor.opacity(0.08), .accentColor.opacity(0.02), .clear],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
+        }
+        .background {
+            if viewModel.state == .scanning || viewModel.state == .executing {
+                LinearGradient(
+                    colors: [.accentColor.opacity(0.08), .accentColor.opacity(0.02), .clear],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
             }
         }
         .onAppear {
@@ -190,7 +190,7 @@ public struct CleanupView: View {
                         .frame(maxWidth: 280)
                         .frame(height: 32)
                 }
-                .prominentGlassButtonStyle()
+                .rowButtonStyle(prominent: true)
 
                 Spacer()
             }
@@ -559,14 +559,14 @@ public struct CleanupView: View {
                     Button("dashboard_view_all_history".localized) {
                         openWindow(id: "cleanup-history")
                     }
-                    .buttonStyle(.glass)
+                    .rowButtonStyle()
 
                     Button(action: { viewModel.reset() }) {
                         Text("done".localized)
                             .fontWeight(.semibold)
                             .frame(minWidth: 120)
                     }
-                    .prominentGlassButtonStyle(tint: .accentColor)
+                    .rowButtonStyle(prominent: true, tint: .accentColor)
                 }
                 .padding(.top, 4)
                 .padding(.bottom, 28)
@@ -609,8 +609,7 @@ public struct CleanupView: View {
                 Label("restart_mac_button".localized, systemImage: "power")
                     .font(.subheadline.weight(.medium))
             }
-            .buttonStyle(.glass)
-            .tint(accentColor)
+            .rowButtonStyle(tint: accentColor)
         }
         .padding(14)
         .background(

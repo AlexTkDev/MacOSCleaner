@@ -40,11 +40,67 @@ public enum TCCDatabaseScope: String, Sendable, Hashable {
     }
 }
 
+public struct PrivacyNotice: Sendable, Equatable {
+    public enum Argument: Sendable, Equatable {
+        case literal(String)
+        case localizedKey(String)
+        case tccService(TCCPermissionService)
+
+        var resolved: String {
+            switch self {
+            case .literal(let value): return value
+            case .localizedKey(let key): return key.localized
+            case .tccService(let service): return service.localizedTitle
+            }
+        }
+    }
+
+    public let key: String
+    public let arguments: [Argument]
+
+    public init(key: String, args: [String] = []) {
+        self.key = key
+        self.arguments = args.map(Argument.literal)
+    }
+
+    public init(key: String, arguments: [Argument]) {
+        self.key = key
+        self.arguments = arguments
+    }
+
+    public var text: String {
+        let template = key.localized
+        guard !arguments.isEmpty else { return template }
+        let resolved: [any CVarArg] = arguments.map { $0.resolved as any CVarArg }
+        return String(format: template, arguments: resolved)
+    }
+}
+
+public enum TCCUnavailableReason: Sendable, Equatable {
+    case databaseMissing
+    case schemaUnsupported
+    case sqliteError(code: Int32)
+    case queryFailed(message: String)
+
+    public var localizedDescription: String {
+        switch self {
+        case .databaseMissing:
+            return "privacy_tcc_db_missing".localized
+        case .schemaUnsupported:
+            return "privacy_tcc_schema_unsupported".localized
+        case .sqliteError(let code):
+            return "SQLite (\(code))"
+        case .queryFailed(let message):
+            return message
+        }
+    }
+}
+
 public enum TCCDatabaseStatus: Sendable, Equatable {
     case available(path: String)
     case requiresFullDiskAccess
     case sipProtected
-    case unavailable(reason: String)
+    case unavailable(TCCUnavailableReason)
 
     public var isAvailable: Bool {
         if case .available = self { return true }
@@ -329,6 +385,29 @@ public struct TCCSessionLogEntry: Identifiable, Sendable {
     public let serviceTitle: String
     public let succeeded: Bool
     public let message: String
+    public let notice: PrivacyNotice?
+
+    public init(
+        timestamp: Date,
+        client: String,
+        appName: String,
+        serviceTitle: String,
+        succeeded: Bool,
+        message: String,
+        notice: PrivacyNotice? = nil
+    ) {
+        self.timestamp = timestamp
+        self.client = client
+        self.appName = appName
+        self.serviceTitle = serviceTitle
+        self.succeeded = succeeded
+        self.message = message
+        self.notice = notice
+    }
+
+    public var displayMessage: String {
+        notice?.text ?? message
+    }
 }
 
 // MARK: - 1.2 Network Snapshot

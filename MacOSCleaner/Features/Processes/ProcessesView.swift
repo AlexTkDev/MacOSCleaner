@@ -12,37 +12,35 @@ public struct ProcessesView: View {
     }
 
     public var body: some View {
-        GlassEffectContainer {
-            VStack(spacing: 0) {
-                processesHeaderBar
+        VStack(spacing: 0) {
+            processesHeaderBar
 
-                Divider()
+            Divider()
 
-                if isEditMode {
-                    selectionToolbar
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
+            if isEditMode {
+                selectionToolbar
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
 
-                if viewModel.isLoading && viewModel.processes.isEmpty {
-                    AnimatedScanView(
-                        title: "processes_scanning".localized,
-                        subtitle: "",
-                        currentStep: 0,
-                        totalSteps: 1
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else if let error = viewModel.lastError, viewModel.processes.isEmpty {
-                    errorView(error)
-                } else if viewModel.filteredProcesses.isEmpty && !viewModel.searchText.isEmpty {
-                    emptySearchView
-                } else if viewModel.processes.isEmpty {
-                    emptyView
+            if viewModel.isLoading && viewModel.processes.isEmpty {
+                AnimatedScanView(
+                    title: "processes_scanning".localized,
+                    subtitle: "",
+                    currentStep: 0,
+                    totalSteps: 1
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let error = viewModel.lastError, viewModel.processes.isEmpty {
+                errorView(error)
+            } else if viewModel.filteredProcesses.isEmpty && !viewModel.searchText.isEmpty {
+                emptySearchView
+            } else if viewModel.processes.isEmpty {
+                emptyView
+            } else {
+                if viewModel.viewMode == .grouped {
+                    groupedProcessList
                 } else {
-                    if viewModel.viewMode == .grouped {
-                        groupedProcessList
-                    } else {
-                        flatProcessList
-                    }
+                    flatProcessList
                 }
             }
         }
@@ -75,126 +73,130 @@ public struct ProcessesView: View {
     }
 
     private var processesHeaderBar: some View {
-        WorkspaceHeaderBar {
-            if !viewModel.memoryHogs.isEmpty {
-                HStack(spacing: 4) {
-                    Image(systemName: "memorychip")
-                    Text(viewModel.totalMemoryFormatted)
-                        .monospacedDigit()
+        GlassEffectContainer {
+            WorkspaceHeaderBar {
+                if !viewModel.memoryHogs.isEmpty {
+                    HStack(spacing: 4) {
+                        Image(systemName: "memorychip")
+                        Text(viewModel.totalMemoryFormatted)
+                            .monospacedDigit()
+                    }
+                    .font(.caption)
+                    .fontWeight(.medium)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .foregroundStyle(Color.red)
+                    .background(Capsule().fill(Color.red.opacity(0.1)))
+                    .overlay(Capsule().strokeBorder(Color.red.opacity(0.3), lineWidth: 1))
                 }
-                .font(.caption)
-                .fontWeight(.medium)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .foregroundStyle(Color.red)
-                .background(Capsule().fill(Color.red.opacity(0.1)))
-                .overlay(Capsule().strokeBorder(Color.red.opacity(0.3), lineWidth: 1))
-            }
 
-            Spacer()
+                Spacer()
 
-            CompactSearchField(
-                placeholder: "processes_search".localized,
-                text: $viewModel.searchText,
-                width: 210
-            )
+                CompactSearchField(
+                    placeholder: "processes_search".localized,
+                    text: $viewModel.searchText,
+                    width: 210
+                )
 
-            Menu {
-                Picker("view_mode".localized, selection: $viewModel.viewMode) {
-                    ForEach(ProcessesViewModel.ViewMode.allCases) { mode in
-                        Text(mode.localizedName).tag(mode)
+                Menu {
+                    Picker("view_mode".localized, selection: $viewModel.viewMode) {
+                        ForEach(ProcessesViewModel.ViewMode.allCases) { mode in
+                            Text(mode.localizedName).tag(mode)
+                        }
+                    }
+                    Divider()
+                    Picker("sort_by".localized, selection: $viewModel.sortOption) {
+                        ForEach(ProcessSortOption.allCases) { option in
+                            Text(option.localizedName).tag(option)
+                        }
+                    }
+                    Divider()
+                    Button(action: {
+                        isEditMode.toggle()
+                        if !isEditMode {
+                            viewModel.deselectAll()
+                        }
+                    }) {
+                        Label(
+                            isEditMode ? "cancel_selection".localized : "select_multiple".localized,
+                            systemImage: isEditMode ? "xmark.circle" : "checkmark.circle"
+                        )
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .menuStyle(.borderlessButton)
+                .fixedSize()
+
+                Button(action: { viewModel.showBlacklistAlert = true }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "xmark.circle")
+                        if !viewModel.blacklist.isEmpty {
+                            Text("\(viewModel.blacklist.count)")
+                                .font(.system(size: 10, weight: .bold))
+                        }
                     }
                 }
-                Divider()
-                Picker("sort_by".localized, selection: $viewModel.sortOption) {
-                    ForEach(ProcessSortOption.allCases) { option in
-                        Text(option.localizedName).tag(option)
+                .glassButtonStyle()
+                .help("processes_tooltip_blacklist".localized)
+
+                Button(action: { viewModel.showWhitelistAlert = true }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "lock.circle")
+                        if !viewModel.whitelist.isEmpty {
+                            Text("\(viewModel.whitelist.count)")
+                                .font(.system(size: 10, weight: .bold))
+                        }
                     }
                 }
-                Divider()
-                Button(action: {
-                    isEditMode.toggle()
-                    if !isEditMode {
-                        viewModel.deselectAll()
-                    }
-                }) {
-                    Label(
-                        isEditMode ? "cancel_selection".localized : "select_multiple".localized,
-                        systemImage: isEditMode ? "xmark.circle" : "checkmark.circle"
-                    )
+                .glassButtonStyle()
+                .help("processes_tooltip_whitelist".localized)
+
+                ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
+
+                Button(action: { Task { await viewModel.scan() } }) {
+                    Image(systemName: "arrow.clockwise")
                 }
-            } label: {
-                Image(systemName: "ellipsis.circle")
+                .glassButtonStyle()
+                .help("processes_tooltip_refresh".localized)
             }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-
-            Button(action: { viewModel.showBlacklistAlert = true }) {
-                HStack(spacing: 4) {
-                    Image(systemName: "xmark.circle")
-                    if !viewModel.blacklist.isEmpty {
-                        Text("\(viewModel.blacklist.count)")
-                            .font(.system(size: 10, weight: .bold))
-                    }
-                }
-            }
-            .glassButtonStyle()
-            .help("processes_tooltip_blacklist".localized)
-
-            Button(action: { viewModel.showWhitelistAlert = true }) {
-                HStack(spacing: 4) {
-                    Image(systemName: "lock.circle")
-                    if !viewModel.whitelist.isEmpty {
-                        Text("\(viewModel.whitelist.count)")
-                            .font(.system(size: 10, weight: .bold))
-                    }
-                }
-            }
-            .glassButtonStyle()
-            .help("processes_tooltip_whitelist".localized)
-
-            ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
-
-            Button(action: { Task { await viewModel.scan() } }) {
-                Image(systemName: "arrow.clockwise")
-            }
-            .glassButtonStyle()
-            .help("processes_tooltip_refresh".localized)
         }
     }
 
     private var selectionToolbar: some View {
-        HStack(spacing: 12) {
-            Button(action: viewModel.selectAll) {
-                Label("select_all".localized, systemImage: "checkmark.circle")
+        GlassEffectContainer {
+            HStack(spacing: 12) {
+                Button(action: viewModel.selectAll) {
+                    Label("select_all".localized, systemImage: "checkmark.circle")
+                }
+                .glassButtonStyle()
+
+                Button(action: viewModel.deselectAll) {
+                    Label("deselect_all".localized, systemImage: "circle")
+                }
+                .glassButtonStyle()
+
+                Spacer()
+
+                Text(String(format: "processes_selected_count".localized, viewModel.selection.count))
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+
+                Button(action: { Task { await viewModel.terminateSelected() } }) {
+                    Label("terminate_selected".localized, systemImage: "xmark.circle")
+                }
+                .glassButtonStyle()
+                .disabled(viewModel.selection.isEmpty)
+
+                Button(role: .destructive, action: { Task { await viewModel.forceKillSelected() } }) {
+                    Label("force_kill_selected".localized, systemImage: "exclamationmark.triangle")
+                }
+                .destructiveGlassButtonStyle()
+                .disabled(viewModel.selection.isEmpty)
             }
-            .glassButtonStyle()
-
-            Button(action: viewModel.deselectAll) {
-                Label("deselect_all".localized, systemImage: "circle")
-            }
-            .glassButtonStyle()
-
-            Spacer()
-
-            Text(String(format: "processes_selected_count".localized, viewModel.selection.count))
-                .font(.caption)
-                .foregroundColor(.secondary)
-
-            Button(action: { Task { await viewModel.terminateSelected() } }) {
-                Label("terminate_selected".localized, systemImage: "xmark.circle")
-            }
-            .glassButtonStyle()
-            .disabled(viewModel.selection.isEmpty)
-
-            Button(role: .destructive, action: { Task { await viewModel.forceKillSelected() } }) {
-                Label("force_kill_selected".localized, systemImage: "exclamationmark.triangle")
-            }
-            .destructiveGlassButtonStyle()
-            .disabled(viewModel.selection.isEmpty)
+            .padding(.horizontal)
+            .padding(.vertical, 8)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
     }
 
     private var groupedProcessList: some View {

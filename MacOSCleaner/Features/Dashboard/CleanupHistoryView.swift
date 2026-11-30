@@ -84,61 +84,63 @@ public struct CleanupHistoryView: View {
             
             VStack(spacing: 0) {
                 // Header / Search & Filter bar
-                HStack(spacing: 10) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "magnifyingglass")
-                            .foregroundColor(.secondary)
-                            .font(.system(size: 13))
-                        
-                        TextField("history_search_placeholder".localized, text: $searchText)
-                            .textFieldStyle(.plain)
-                            .font(.system(size: 13))
-                        
-                        if !searchText.isEmpty {
-                            Button {
-                                searchText = ""
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundColor(.secondary)
-                                    .font(.system(size: 12))
+                GlassEffectContainer {
+                    HStack(spacing: 10) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "magnifyingglass")
+                                .foregroundColor(.secondary)
+                                .font(.system(size: 13))
+                            
+                            TextField("history_search_placeholder".localized, text: $searchText)
+                                .textFieldStyle(.plain)
+                                .font(.system(size: 13))
+                            
+                            if !searchText.isEmpty {
+                                Button {
+                                    searchText = ""
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .foregroundColor(.secondary)
+                                        .font(.system(size: 12))
+                                }
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
-                    }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .glassEffect(Glass.regular, in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.white.opacity(0.12), lineWidth: 0.5)
-                    )
-                    
-                    Menu {
-                        ForEach(HistorySortOption.allCases) { option in
-                            Button {
-                                sortOption = option
-                            } label: {
-                                HStack {
-                                    Text(option.localizedTitle)
-                                    if sortOption == option {
-                                        Image(systemName: "checkmark")
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .glassEffect(Glass.regular, in: RoundedRectangle(cornerRadius: 8))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8)
+                                .stroke(Color.white.opacity(0.12), lineWidth: 0.5)
+                        )
+                        
+                        Menu {
+                            ForEach(HistorySortOption.allCases) { option in
+                                Button {
+                                    sortOption = option
+                                } label: {
+                                    HStack {
+                                        Text(option.localizedTitle)
+                                        if sortOption == option {
+                                            Image(systemName: "checkmark")
+                                        }
                                     }
                                 }
                             }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Text(sortOption.localizedTitle)
+                                    .font(.system(size: 12, weight: .medium))
+                                Image(systemName: "chevron.up.chevron.down")
+                                    .font(.system(size: 10))
+                            }
                         }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(sortOption.localizedTitle)
-                                .font(.system(size: 12, weight: .medium))
-                            Image(systemName: "chevron.up.chevron.down")
-                                .font(.system(size: 10))
-                        }
+                        .secondaryGlassButtonStyle()
                     }
-                    .secondaryGlassButtonStyle()
+                    .padding(.horizontal, 16)
+                    .padding(.top, 14)
+                    .padding(.bottom, 8)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 14)
-                .padding(.bottom, 8)
                 
                 // Subheader: Sort direction toggle
                 HStack {

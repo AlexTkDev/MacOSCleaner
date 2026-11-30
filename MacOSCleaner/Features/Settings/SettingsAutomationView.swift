@@ -67,7 +67,7 @@ struct SettingsAutomationView: View {
                                     Text("settings_launch_shortcuts_button".localized)
                                 }
                             }
-                            .prominentGlassButtonStyle(tint: .accentColor)
+                            .rowButtonStyle(prominent: true, tint: .accentColor)
                         }
                     }
                 }
@@ -228,14 +228,14 @@ struct SettingsAutomationView: View {
         } label: {
             Label("settings_ai_open_apple_intelligence".localized, systemImage: "sparkles")
         }
-        .secondaryGlassButtonStyle()
+        .rowButtonStyle()
 
         Button {
             openSystemPreferenceURL("x-apple.systempreferences:com.apple.settings.Storage")
         } label: {
             Label("settings_ai_open_macos_storage".localized, systemImage: "internaldrive")
         }
-        .secondaryGlassButtonStyle()
+        .rowButtonStyle()
     }
 
     private func openAppleIntelligenceSettings() {
