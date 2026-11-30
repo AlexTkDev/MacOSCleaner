@@ -166,6 +166,51 @@ final class FileSystemIsolationTests: XCTestCase {
         )
     }
 
+    func test_productionAllowsCurrentUserDarwinCacheChildrenButProtectsRoots() throws {
+        let prod = FileSystemContext.production
+        let prodSafety = SafetyManager(homeDirectory: prod.homePath, fileSystemContext: prod)
+        let resolvedTemp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL
+        try XCTSkipUnless(resolvedTemp.lastPathComponent == "T", "Unexpected temporary directory layout: \(resolvedTemp.path)")
+
+        let darwinParent = resolvedTemp.deletingLastPathComponent()
+        let cacheRoot = darwinParent.appendingPathComponent("C", isDirectory: true)
+        let xpcRoot = darwinParent.appendingPathComponent("X", isDirectory: true)
+
+        XCTAssertNoThrow(
+            try prodSafety.validate(
+                url: cacheRoot.appendingPathComponent("com.example.App", isDirectory: true),
+                policy: .uninstall
+            )
+        )
+        XCTAssertNoThrow(
+            try prodSafety.validate(
+                url: xpcRoot.appendingPathComponent("com.example.App", isDirectory: true),
+                policy: .uninstall
+            )
+        )
+
+        if cacheRoot.path.hasPrefix("/private/var/folders/") {
+            let varAliasPath = cacheRoot.path.replacingOccurrences(of: "/private/var/folders/", with: "/var/folders/")
+            XCTAssertNoThrow(
+                try prodSafety.validate(
+                    url: URL(fileURLWithPath: varAliasPath).appendingPathComponent("com.example.App", isDirectory: true),
+                    policy: .uninstall
+                )
+            )
+        }
+
+        XCTAssertThrowsError(try prodSafety.validate(url: cacheRoot, policy: .uninstall))
+        XCTAssertThrowsError(try prodSafety.validate(url: xpcRoot, policy: .uninstall))
+        XCTAssertThrowsError(try prodSafety.validate(url: resolvedTemp, policy: .uninstall))
+        XCTAssertThrowsError(try prodSafety.validate(url: darwinParent, policy: .uninstall))
+        XCTAssertThrowsError(
+            try prodSafety.validate(
+                url: URL(fileURLWithPath: "/private/var/folders/zz/foreign_user/C/com.example.App"),
+                policy: .uninstall
+            )
+        )
+    }
+
     func test_cleanupPathExpanderDoesNotExpandForeignUsers() throws {
         let home = fileSystemContext.homePath
         let matches = CleanupPathExpander.expand("/Users/*", home: home)

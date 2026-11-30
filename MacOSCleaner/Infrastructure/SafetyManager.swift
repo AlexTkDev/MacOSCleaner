@@ -341,6 +341,8 @@ public struct SafetyManager: Sendable {
             "sessionstore.jsonlz4", "logins-backup.json",
         ]
 
+        let stdTemp = URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL
+        let resolvedTemp = stdTemp.resolvingSymlinksInPath().standardizedFileURL
         var exactRefuse: [String] = [
             "/Users",
             "/Library/Application Support",
@@ -350,9 +352,19 @@ public struct SafetyManager: Sendable {
             "/Library/PrivilegedHelperTools",
             "/tmp",
             "/private/tmp",
-            URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.path,
-            URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath().standardizedFileURL.path,
+            "/var/folders",
+            "/private/var/folders",
+            stdTemp.path,
+            resolvedTemp.path,
         ]
+        for tempURL in [stdTemp, resolvedTemp] where tempURL.lastPathComponent == "T" {
+            let parent = tempURL.deletingLastPathComponent()
+            exactRefuse.append(contentsOf: [
+                parent.path,
+                parent.appendingPathComponent("C", isDirectory: true).path,
+                parent.appendingPathComponent("X", isDirectory: true).path,
+            ])
+        }
         for h in homeVariants {
             exactRefuse.append(contentsOf: [
                 h,

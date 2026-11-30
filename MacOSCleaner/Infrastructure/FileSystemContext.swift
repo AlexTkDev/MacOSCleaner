@@ -20,7 +20,7 @@ public struct FileSystemContext: Sendable {
             self.allowedRoots = allowedRoots.map { $0.resolvingSymlinksInPath().standardizedFileURL }
         } else {
             let temp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL
-            self.allowedRoots = [
+            var roots = [
                 home,
                 URL(fileURLWithPath: "/Applications", isDirectory: true).resolvingSymlinksInPath().standardizedFileURL,
                 URL(fileURLWithPath: "/Library", isDirectory: true).resolvingSymlinksInPath().standardizedFileURL,
@@ -31,6 +31,13 @@ public struct FileSystemContext: Sendable {
                 URL(fileURLWithPath: "/opt/homebrew", isDirectory: true).resolvingSymlinksInPath().standardizedFileURL,
                 temp,
             ]
+            // Current-user Darwin dirs (…/C, …/X) sit alongside temp (…/T) and hold app caches/xpc data.
+            if temp.lastPathComponent == "T" {
+                let darwinParent = temp.deletingLastPathComponent()
+                roots.append(darwinParent.appendingPathComponent("C", isDirectory: true))
+                roots.append(darwinParent.appendingPathComponent("X", isDirectory: true))
+            }
+            self.allowedRoots = roots
         }
     }
 
