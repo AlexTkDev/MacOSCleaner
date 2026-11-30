@@ -4,6 +4,7 @@ public struct StartupServicesView: View {
     let settings: AppSettings
     @Bindable var viewModel: StartupServicesViewModel
     @State private var serviceToDelete: StartupService? = nil
+    @Environment(\.locale) private var locale
 
     public init(settings: AppSettings, viewModel: StartupServicesViewModel = StartupServicesViewModel()) {
         self.settings = settings
@@ -14,9 +15,8 @@ public struct StartupServicesView: View {
         VStack(spacing: 0) {
             GlassEffectContainer {
                 WorkspaceHeaderBar {
-                    Spacer()
                     filterPicker
-                    Spacer()
+                    Spacer(minLength: 8)
                     ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
                     Button(action: { Task { await viewModel.scan() } }) {
                         Image(systemName: "arrow.clockwise")
@@ -75,15 +75,49 @@ public struct StartupServicesView: View {
     }
 
     private var filterPicker: some View {
-        HStack(spacing: 6) {
-            filterButton(title: "startup_filter_all".localized, tag: .all, count: viewModel.services.count)
+        ViewThatFits(in: .horizontal) {
+            filterRow(horizontalPadding: 10, itemSpacing: 5, fontSize: 12, countFontSize: 11, showIcons: true)
+            filterRow(horizontalPadding: 7, itemSpacing: 3, fontSize: 11.5, countFontSize: 10.5, showIcons: true)
+            filterRow(horizontalPadding: 6, itemSpacing: 2, fontSize: 11, countFontSize: 10, showIcons: false)
+            ScrollView(.horizontal, showsIndicators: false) {
+                filterRow(horizontalPadding: 7, itemSpacing: 3, fontSize: 11.5, countFontSize: 10.5, showIcons: true)
+            }
+        }
+        .padding(.horizontal, 4)
+        .padding(.vertical, 3)
+        // Apply glassEffect outside ViewThatFits so probing candidate widths doesn't update multiple glass surfaces per frame.
+        .glassEffect(Glass.regular, in: Capsule())
+        .id(locale.identifier)
+    }
+
+    private func filterRow(
+        horizontalPadding: CGFloat,
+        itemSpacing: CGFloat,
+        fontSize: CGFloat,
+        countFontSize: CGFloat,
+        showIcons: Bool
+    ) -> some View {
+        HStack(spacing: itemSpacing) {
+            filterButton(
+                title: "startup_filter_all".localized,
+                tag: .all,
+                count: viewModel.services.count,
+                horizontalPadding: horizontalPadding,
+                fontSize: fontSize,
+                countFontSize: countFontSize,
+                showIcons: showIcons
+            )
 
             filterButton(
                 title: "startup_filter_attention".localized,
                 tag: .needsAttention,
                 count: viewModel.attentionCount,
                 icon: "exclamationmark.triangle.fill",
-                color: .orange
+                color: .orange,
+                horizontalPadding: horizontalPadding,
+                fontSize: fontSize,
+                countFontSize: countFontSize,
+                showIcons: showIcons
             )
 
             Divider().frame(height: 16)
@@ -93,7 +127,11 @@ public struct StartupServicesView: View {
                 tag: .user,
                 count: viewModel.userCount,
                 icon: ServiceCategory.user.icon,
-                color: ServiceCategory.user.color
+                color: ServiceCategory.user.color,
+                horizontalPadding: horizontalPadding,
+                fontSize: fontSize,
+                countFontSize: countFontSize,
+                showIcons: showIcons
             )
 
             filterButton(
@@ -101,7 +139,11 @@ public struct StartupServicesView: View {
                 tag: .thirdParty,
                 count: viewModel.thirdPartyCount,
                 icon: ServiceCategory.thirdParty.icon,
-                color: ServiceCategory.thirdParty.color
+                color: ServiceCategory.thirdParty.color,
+                horizontalPadding: horizontalPadding,
+                fontSize: fontSize,
+                countFontSize: countFontSize,
+                showIcons: showIcons
             )
 
             filterButton(
@@ -109,7 +151,11 @@ public struct StartupServicesView: View {
                 tag: .system,
                 count: viewModel.systemCount,
                 icon: ServiceCategory.system.icon,
-                color: ServiceCategory.system.color
+                color: ServiceCategory.system.color,
+                horizontalPadding: horizontalPadding,
+                fontSize: fontSize,
+                countFontSize: countFontSize,
+                showIcons: showIcons
             )
 
             Divider().frame(height: 16)
@@ -119,12 +165,13 @@ public struct StartupServicesView: View {
                 tag: .loginItems,
                 count: viewModel.loginItemsCount,
                 icon: "person.crop.circle.badge.checkmark",
-                color: .purple
+                color: .purple,
+                horizontalPadding: horizontalPadding,
+                fontSize: fontSize,
+                countFontSize: countFontSize,
+                showIcons: showIcons
             )
         }
-        .padding(.horizontal, 4)
-        .padding(.vertical, 3)
-        .glassEffect(Glass.regular, in: Capsule())
     }
 
     private func filterButton(
@@ -132,7 +179,11 @@ public struct StartupServicesView: View {
         tag: StartupFilter,
         count: Int,
         icon: String? = nil,
-        color: Color? = nil
+        color: Color? = nil,
+        horizontalPadding: CGFloat,
+        fontSize: CGFloat,
+        countFontSize: CGFloat,
+        showIcons: Bool
     ) -> some View {
         let isSelected = viewModel.filter == tag
         let buttonColor = color ?? Color.accentColor
@@ -141,19 +192,24 @@ public struct StartupServicesView: View {
                 viewModel.filter = tag
             }
         }) {
-            HStack(spacing: 5) {
-                if let icon, let color {
+            HStack(spacing: 4) {
+                if showIcons, let icon, let color {
                     Image(systemName: icon)
                         .font(.system(size: 10))
                         .foregroundColor(isSelected ? .white : color)
                 }
                 Text(title)
-                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
+                    .font(.system(size: fontSize, weight: isSelected ? .semibold : .medium))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 Text("\(count)")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: countFontSize, weight: .bold))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .opacity(isSelected ? 0.9 : 0.6)
             }
-            .padding(.horizontal, 10)
+            .padding(.horizontal, horizontalPadding)
             .padding(.vertical, 5)
             .foregroundStyle(isSelected ? Color.white : Color.primary.opacity(0.75))
             .background {

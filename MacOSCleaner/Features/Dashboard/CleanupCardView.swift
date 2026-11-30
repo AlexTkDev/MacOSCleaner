@@ -6,53 +6,173 @@ import SwiftUI
 
 public struct CleanupCardView: View {
     public let record: CleanupRecord
-    
+    private let maxFreedBytes: Int64?
+    private let deletionModeKey: String?
+    private let onTap: (() -> Void)?
+
+    @State private var isHovering = false
+    @Environment(\.colorScheme) private var colorScheme
+
     private var dateString: String {
         record.date.formatted(.dateTime.day().month(.abbreviated).year().locale(LanguageManager.shared.currentLocale))
     }
-    
+
     private var timeString: String {
         record.date.formatted(.dateTime.hour().minute().locale(LanguageManager.shared.currentLocale))
     }
-    
-    public init(record: CleanupRecord) {
-        self.record = record
+
+    private var relativeDateString: String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        formatter.locale = LanguageManager.shared.currentLocale
+        return formatter.localizedString(for: record.date, relativeTo: Date())
     }
-    
-    public var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: record.category.iconName)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(.accentColor)
-                .frame(width: 28, height: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Color.accentColor.opacity(0.14))
-                )
-            
-            VStack(alignment: .leading, spacing: 2) {
-                Text(dateString)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
-                
-                Text(timeString)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-            }
-            
-            Spacer(minLength: 8)
-            
-            Text(record.formattedSize)
-                .font(.system(size: 13, weight: .bold))
-                .foregroundColor(.green)
-                .lineLimit(1)
+
+    private var categoryColor: Color {
+        switch record.category {
+        case .dev: return Color(red: 0.15, green: 0.55, blue: 1.0)
+        case .caches: return Color(red: 0.0, green: 0.75, blue: 0.95)
+        case .media: return Color(red: 0.95, green: 0.30, blue: 0.55)
+        case .general: return .accentColor
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
+    }
+
+    private var barProgress: Double {
+        guard let maxFreedBytes, maxFreedBytes > 0 else { return 1.0 }
+        return max(0.08, min(1.0, Double(record.freedBytes) / Double(maxFreedBytes)))
+    }
+
+    public init(
+        record: CleanupRecord,
+        maxFreedBytes: Int64? = nil,
+        deletionModeKey: String? = nil,
+        onTap: (() -> Void)? = nil
+    ) {
+        self.record = record
+        self.maxFreedBytes = maxFreedBytes
+        self.deletionModeKey = deletionModeKey
+        self.onTap = onTap
+    }
+
+    public var body: some View {
+        Group {
+            if let onTap {
+                Button(action: onTap) {
+                    cardContent
+                }
+                .buttonStyle(.plain)
+                .onHover { isHovering = $0 }
+            } else {
+                cardContent
+            }
+        }
+    }
+
+    private var cardContent: some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        let baseOpacity = colorScheme == .dark ? 0.04 : 0.03
+        let hoverOpacity = colorScheme == .dark ? 0.07 : 0.055
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: record.category.iconName)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(categoryColor)
+                    .frame(width: 32, height: 32)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(categoryColor.opacity(0.14))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(categoryColor.opacity(0.24), lineWidth: 1)
+                    )
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(record.category.localizedTitle)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+
+                    Text(relativeDateString)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+
+                Spacer(minLength: 6)
+
+                Text(record.formattedSize)
+                    .font(.callout.weight(.bold).monospacedDigit())
+                    .foregroundStyle(.green)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(
+                        Capsule()
+                            .fill(Color.green.opacity(0.12))
+                    )
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(Color.green.opacity(0.22), lineWidth: 1)
+                    )
+            }
+
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule()
+                        .fill(Color.primary.opacity(0.08))
+                    Capsule()
+                        .fill(
+                            LinearGradient(
+                                colors: [categoryColor, .green],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        )
+                        .frame(width: max(4, proxy.size.width * barProgress))
+                }
+            }
+            .frame(height: 4)
+
+            HStack(spacing: 6) {
+                Text("\(dateString) · \(timeString)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 6)
+
+                chip(record.trigger.localizedTitle)
+
+                if let deletionModeKey {
+                    chip(deletionModeKey.localized)
+                }
+            }
+        }
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard(cornerRadius: 12)
+        .background(shape.fill(Color.primary.opacity(isHovering ? hoverOpacity : baseOpacity)))
+        .overlay(
+            shape.strokeBorder(
+                isHovering ? categoryColor.opacity(0.35) : Color.primary.opacity(0.07),
+                lineWidth: 1
+            )
+        )
+        .contentShape(shape)
+        .animation(.easeOut(duration: 0.15), value: isHovering)
+    }
+
+    private func chip(_ title: String) -> some View {
+        Text(title)
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color.primary.opacity(0.06)))
     }
 }
 
@@ -61,9 +181,12 @@ public struct CleanupCardView: View {
         record: CleanupRecord(
             freedBytes: 17_280_000_000,
             trigger: .manual,
-            category: .general
-        )
+            category: .dev
+        ),
+        maxFreedBytes: 25_000_000_000,
+        deletionModeKey: "history_mode_trash",
+        onTap: {}
     )
-    .frame(width: 250)
+    .frame(width: 300)
     .padding()
 }
