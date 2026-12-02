@@ -43,18 +43,30 @@ public struct HardwareProfile: Sendable, Equatable {
         physicalMemoryBytes: 8 * 1024 * 1024 * 1024
     )
 
+    /// Reference profile for an Intel Mac (4 cores, no Apple Silicon perf levels, 16 GB RAM).
+    public static let intel = HardwareProfile(
+        processorName: "Intel Core i5",
+        isAppleSilicon: false,
+        pCoreCount: 4,
+        eCoreCount: 0,
+        hasPerfLevels: false,
+        physicalMemoryBytes: 16 * 1024 * 1024 * 1024
+    )
+
+    private static let detected: HardwareProfile = detect(
+        sysctlInt: { SystemInfo.sysctlInt($0) },
+        sysctlString: { SystemInfo.sysctlString($0) },
+        physicalMemory: ProcessInfo.processInfo.physicalMemory,
+        fallbackProcessorCount: ProcessInfo.processInfo.activeProcessorCount
+    )
+
     public static var current: HardwareProfile {
         #if DEBUG
         if let simulated = HardwareSimulation.activeProfile() {
             return simulated
         }
         #endif
-        return detect(
-            sysctlInt: { SystemInfo.sysctlInt($0) },
-            sysctlString: { SystemInfo.sysctlString($0) },
-            physicalMemory: ProcessInfo.processInfo.physicalMemory,
-            fallbackProcessorCount: ProcessInfo.processInfo.activeProcessorCount
-        )
+        return detected
     }
 
     public static func detect(
@@ -116,6 +128,8 @@ public enum HardwareSimulation {
         switch arguments[idx + 1].lowercased() {
         case "basem1", "m1":
             return .baseM1
+        case "intel":
+            return .intel
         default:
             return nil
         }

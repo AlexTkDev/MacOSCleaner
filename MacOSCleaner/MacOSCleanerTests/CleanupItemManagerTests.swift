@@ -45,11 +45,11 @@ struct CleanupItemManagerTests {
         )
         
         manager.appendFileItem(
-            path: "command://font/cache-clear",
+            path: "command://dns/flush",
             sizeBytes: 2000,
             modificationDate: nil,
             isDirectory: false,
-            category: "Font Cache",
+            category: "DNS Cache",
             parentName: nil,
             isSelected: false,
             isCommandBacked: true
@@ -57,14 +57,14 @@ struct CleanupItemManagerTests {
         
         let selected = manager.allSelectedPaths()
         #expect(selected.contains("/Users/alex/Cache1"))
-        #expect(!selected.contains("command://font/cache-clear"))
+        #expect(!selected.contains("command://dns/flush"))
         
         // toggle selection
-        manager.setSelection(underParentLabel: "Font Cache", isSelected: true)
+        manager.setSelection(underParentLabel: "DNS Cache", isSelected: true)
         
         let selectedAfterToggle = manager.allSelectedPaths()
         #expect(selectedAfterToggle.contains("/Users/alex/Cache1"))
-        #expect(selectedAfterToggle.contains("command://font/cache-clear"))
+        #expect(selectedAfterToggle.contains("command://dns/flush"))
     }
     
     @Test("selectedCleanupCategories filters correctly")

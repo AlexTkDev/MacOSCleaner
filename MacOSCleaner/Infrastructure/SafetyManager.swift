@@ -91,6 +91,17 @@ public struct SafetyManager: Sendable {
     // anywhere under Application Support during cleanup.
     private let credentialFileNames: Set<String>
 
+    // Lowercased current-user Darwin …/C and …/X cache/xpc roots.
+    private let darwinCacheAndXPCRootsLower: [String]
+
+    public static let protectedFontAndIconComponents: Set<String> = [
+        "com.apple.fontd",
+        "com.apple.fontregistry",
+        "com.apple.ats",
+        "com.apple.iconservices",
+        "com.apple.iconservices.store",
+    ]
+
     private static let chromiumRootCacheDirs: Set<String> = [
         "grshadercache", "shadercache", "graphite_dawn_cache", "crashpad",
     ]
@@ -343,6 +354,11 @@ public struct SafetyManager: Sendable {
 
         let stdTemp = URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL
         let resolvedTemp = stdTemp.resolvingSymlinksInPath().standardizedFileURL
+        let darwinVariants = DarwinUserDirectories.pathVariants(tempDirectory: stdTemp)
+        self.darwinCacheAndXPCRootsLower = Self.dedupePreservingOrder(
+            (darwinVariants.caches + darwinVariants.xpcs).map { $0.lowercased() }
+        )
+
         var exactRefuse: [String] = [
             "/Users",
             "/Library/Application Support",
@@ -357,14 +373,9 @@ public struct SafetyManager: Sendable {
             stdTemp.path,
             resolvedTemp.path,
         ]
-        for tempURL in [stdTemp, resolvedTemp] where tempURL.lastPathComponent == "T" {
-            let parent = tempURL.deletingLastPathComponent()
-            exactRefuse.append(contentsOf: [
-                parent.path,
-                parent.appendingPathComponent("C", isDirectory: true).path,
-                parent.appendingPathComponent("X", isDirectory: true).path,
-            ])
-        }
+        exactRefuse.append(contentsOf: darwinVariants.parents)
+        exactRefuse.append(contentsOf: darwinVariants.caches)
+        exactRefuse.append(contentsOf: darwinVariants.xpcs)
         for h in homeVariants {
             exactRefuse.append(contentsOf: [
                 h,
@@ -426,6 +437,14 @@ public struct SafetyManager: Sendable {
                 if NormalizedPath.isEqualOrDescendant(lowerP, of: refused.lowercased()) {
                     throw SafetyError.protectedPath(refused)
                 }
+            }
+
+            if let refusedFontOrIcon = Self.protectedFontOrIconMatch(p, homeVariants: homeVariants) {
+                throw SafetyError.protectedPath(refusedFontOrIcon)
+            }
+
+            if let refusedDarwin = darwinCacheOrXPCProtectedPath(p, lowerP: lowerP, policy: policy) {
+                throw SafetyError.protectedPath(refusedDarwin)
             }
 
             // Apple system group containers must never be removed
@@ -926,6 +945,81 @@ public struct SafetyManager: Sendable {
         guard path.hasPrefix("/"), path != "/" else { return false }
         let components = path.split(separator: "/", omittingEmptySubsequences: true)
         return components.count <= 1
+    }
+
+    /// True for macOS font/icon caches and font directories that must never be deleted or reset.
+    public static func isProtectedFontOrIconPath(_ path: String, homeVariants: [String] = []) -> Bool {
+        protectedFontOrIconMatch(path, homeVariants: homeVariants) != nil
+    }
+
+    private static func protectedFontOrIconMatch(_ path: String, homeVariants: [String]) -> String? {
+        let normalized = NormalizedPath.string(path)
+        let lower = normalized.lowercased()
+
+        if NormalizedPath.isEqualOrDescendant(lower, of: "/library/fonts") {
+            return "/Library/Fonts"
+        }
+        if NormalizedPath.isEqualOrDescendant(lower, of: "~/library/fonts") {
+            return "~/Library/Fonts"
+        }
+        for h in homeVariants {
+            let trimmed = h.hasSuffix("/") ? String(h.dropLast()) : h
+            let target = "\(trimmed.lowercased())/library/fonts"
+            if NormalizedPath.isEqualOrDescendant(lower, of: target) {
+                return "\(trimmed)/Library/Fonts"
+            }
+        }
+
+        for component in lower.split(separator: "/", omittingEmptySubsequences: true) {
+            if protectedFontAndIconComponents.contains(String(component)) {
+                return normalized
+            }
+        }
+        return nil
+    }
+
+    private func darwinCacheOrXPCProtectedPath(_ path: String, lowerP: String, policy: DeletionPolicy) -> String? {
+        for rootLower in darwinCacheAndXPCRootsLower {
+            if lowerP == rootLower {
+                return path
+            }
+            if lowerP.hasPrefix(rootLower + "/") {
+                guard policy.isUninstall else { return path }
+                let remainder = lowerP.dropFirst(rootLower.count + 1)
+                let firstChild = remainder
+                    .split(separator: "/", maxSplits: 1, omittingEmptySubsequences: true)
+                    .first
+                    .map(String.init) ?? ""
+                if firstChild == "com.apple" || firstChild.hasPrefix("com.apple.") {
+                    return path
+                }
+                return nil
+            }
+        }
+
+        // Fallback structural check for Darwin /var/folders/<bucket>/<id>/(C|X)/... layouts
+        // when SafetyManager is constructed without a FileSystemContext.
+        let components = lowerP.split(separator: "/", omittingEmptySubsequences: true).map(String.init)
+        let varIdx: Int?
+        if components.count >= 5, components[0] == "private", components[1] == "var", components[2] == "folders" {
+            varIdx = 1
+        } else if components.count >= 4, components[0] == "var", components[1] == "folders" {
+            varIdx = 0
+        } else {
+            varIdx = nil
+        }
+        if let idx = varIdx, components.count >= idx + 5 {
+            let dirType = components[idx + 4]
+            if dirType == "c" || dirType == "x" {
+                guard components.count >= idx + 6 else { return path }
+                guard policy.isUninstall else { return path }
+                let firstChild = components[idx + 5]
+                if firstChild == "com.apple" || firstChild.hasPrefix("com.apple.") {
+                    return path
+                }
+            }
+        }
+        return nil
     }
 
     /// True when `path` matches a known regenerable dot-cache template from `EmbeddedCleanupPaths`.

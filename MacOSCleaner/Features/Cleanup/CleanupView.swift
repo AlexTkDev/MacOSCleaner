@@ -8,7 +8,6 @@ public struct CleanupView: View {
     @State private var showLogs = false
     @State private var showCopiedHint = false
     @State private var scrollTaskBox = ScrollTaskBox()
-    @State private var showingFontCacheAlert = false
 
     private var shouldShowFooter: Bool {
         viewModel.state == .preview || (viewModel.settings.isDebugMode && !viewModel.scriptLogs.isEmpty)
@@ -225,16 +224,6 @@ public struct CleanupView: View {
                 binding: Binding(
                     get: { vm.options.cleanTimeMachineSnapshots },
                     set: { vm.options.cleanTimeMachineSnapshots = $0 }
-                )
-            ),
-            CleanupOptionItem(
-                title: "cleanup_option_font_cache".localized,
-                subtitle: "cleanup_option_font_cache_sub".localized,
-                icon: "textformat",
-                requiresAdmin: false,
-                binding: Binding(
-                    get: { vm.options.cleanFontCache },
-                    set: { vm.options.cleanFontCache = $0 }
                 )
             )
         ]
@@ -551,7 +540,7 @@ public struct CleanupView: View {
                     }
                 }
 
-                if !viewModel.cleanedItems.isEmpty || viewModel.cleanedFontCache {
+                if !viewModel.cleanedItems.isEmpty {
                     restartRecommendationCard
                 }
 
@@ -580,22 +569,18 @@ public struct CleanupView: View {
 
     @ViewBuilder
     private var restartRecommendationCard: some View {
-        let isRequired = viewModel.cleanedFontCache
-        let accentColor: Color = isRequired ? .orange : .accentColor
-        let iconName = isRequired ? "exclamationmark.triangle.fill" : "arrow.trianglehead.2.clockwise.rotate.90"
-        let titleKey = isRequired ? "cleanup_restart_required_title" : "cleanup_restart_recommended_title"
-        let bodyKey = isRequired ? "cleanup_restart_font_cache_body" : "cleanup_restart_recommended_body"
+        let accentColor: Color = .accentColor
 
         HStack(alignment: .center, spacing: 14) {
-            Image(systemName: iconName)
+            Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90")
                 .font(.system(size: 20, weight: .semibold))
                 .foregroundStyle(accentColor)
                 .frame(width: 28, height: 28)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(titleKey.localized)
+                Text("cleanup_restart_recommended_title".localized)
                     .font(.subheadline.weight(.semibold))
-                Text(bodyKey.localized)
+                Text("cleanup_restart_recommended_body".localized)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -614,11 +599,11 @@ public struct CleanupView: View {
         .padding(14)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(accentColor.opacity(isRequired ? 0.10 : 0.06))
+                .fill(accentColor.opacity(0.06))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(accentColor.opacity(isRequired ? 0.30 : 0.18), lineWidth: 1)
+                .strokeBorder(accentColor.opacity(0.18), lineWidth: 1)
         )
     }
     
@@ -993,11 +978,7 @@ public struct CleanupView: View {
                 .keyboardShortcut(.cancelAction)
                 
                 Button(action: {
-                    if viewModel.isFontCacheSelectedForCleanup {
-                        showingFontCacheAlert = true
-                    } else {
-                        viewModel.executeCleanup()
-                    }
+                    viewModel.executeCleanup()
                 }) {
                     HStack(spacing: 6) {
                         Image(systemName: "sparkles")
@@ -1008,15 +989,7 @@ public struct CleanupView: View {
                 }
                 .prominentGlassButtonStyle()
                 .keyboardShortcut(.defaultAction)
-                .disabled(viewModel.selectedSizeBytes == 0)
-                .alert("cleanup_font_cache_confirm_title".localized, isPresented: $showingFontCacheAlert) {
-                    Button("cleanup_font_cache_confirm_action".localized, role: .destructive) {
-                        viewModel.executeCleanup()
-                    }
-                    Button("cancel".localized, role: .cancel) {}
-                } message: {
-                    Text("cleanup_font_cache_confirm_message".localized)
-                }
+                .disabled(!viewModel.hasSelectedItems)
             }
         }
         .padding(.horizontal, 20)

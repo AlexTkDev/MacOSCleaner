@@ -347,11 +347,6 @@
 "cleanup_option_imovie_final_cut_sub" = "Usuwa pamięci podręczne iMovie i Final Cut Pro. Biblioteki w Filmów zostają.";
 "cleanup_option_sleep_image" = "Wyczyść obraz uśpienia";
 "cleanup_option_sleep_image_sub" = "Usuwa plik obrazu hibernacji. macOS utworzy go ponownie przy następnym uśpieniu.";
-"cleanup_option_font_cache" = "Wyczyść pamięć podręczną czcionek";
-"cleanup_option_font_cache_sub" = "Czyści pamięci podręczne bazy czcionek (atsutil). Zmiana wymaga ponownego uruchomienia systemu.";
-"cleanup_font_cache_confirm_title" = "Wyczyścić pamięć podręczną czcionek?";
-"cleanup_font_cache_confirm_message" = "Czyszczenie pamięci podręcznej czcionek może zepsuć renderowanie tekstu i czcionek w otwartych aplikacjach, dopóki nie uruchomisz Maca ponownie.";
-"cleanup_font_cache_confirm_action" = "Wyczyść — wymagane ponowne uruchomienie";
 "cleanup_extended_title" = "Czyszczenie rozszerzone";
 "cleanup_start_scan" = "Rozpocznij skanowanie";
 "cleanup_failed" = "Czyszczenie nie powiodło się";
@@ -609,7 +604,6 @@
 "category.ai_models" = "Modele AI i dane LLM";
 "category.installer_packages" = "Pakiety instalacyjne";
 "category.dns_flush" = "Pamięć podręczna DNS";
-"category.font_cache" = "Pamięć podręczna czcionek";
 "category.sleep_image" = "Obraz uśpienia";
 "category.duplicate_files" = "Zduplikowane pliki";
 "category.unused_apps" = "Nieużywane aplikacje";
@@ -1205,8 +1199,6 @@
 "scan_updated_just_now" = "przed chwilą";
 "cleanup_restart_recommended_title" = "Zalecane ponowne uruchomienie";
 "cleanup_restart_recommended_body" = "Usługi systemowe macOS mogą utrzymywać w pamięci odwołania do usuniętych pamięci podręcznych. Ponowne uruchomienie zwalnia bloki APFS i odświeża indeksy.";
-"cleanup_restart_required_title" = "Wymagane ponowne uruchomienie";
-"cleanup_restart_font_cache_body" = "Wyczyszczono systemową pamięć podręczną czcionek. Uruchom ponownie Maca, aby uniknąć błędów renderowania tekstu w otwartych aplikacjach.";
 "uninstaller_restart_recommended_title" = "Zalecane ponowne uruchomienie";
 "uninstaller_restart_recommended_body" = "Usunięto komponenty systemowe (demony, rozszerzenia lub wtyczki). Uruchom ponownie Maca, aby całkowicie usunąć je z pamięci.";
 "restart_mac_button" = "Uruchom ponownie Maca…";
@@ -1226,20 +1218,20 @@
 /* Scan Resource Performance & Economy Banner (3.1.0) */
 "cleanup_size_unknown" = "Rozmiar nieznany";
 "scan_resource_mode.economy" = "Economy";
-"scan_resource_mode.balanced" = "Balanced";
 "scan_resource_mode.power" = "Power";
-"scan_resource_mode.economy.desc" = "Działa tylko na rdzeniach energooszczędnych, dzięki czemu macOS i inne aplikacje działają płynnie. Skanowanie i czyszczenie trwa dłużej, ale wyniki i jakość są takie same.";
-"scan_resource_mode.balanced.desc" = "Wykorzystuje część rdzeni z priorytetem w tle, łącząc szybkość i responsywność. Automatycznie przełącza się na Economy w trybie niskiego zużycia energii lub przy przegrzaniu.";
-"scan_resource_mode.power.desc" = "Używa wszystkich rdzeni wydajnościowych z wysokim priorytetem. Szybszy na Macach z większą liczbą rdzeni i szybkim SSD. Może powodować nagrzewanie, hałas wentylatorów i spowolnienia innych aplikacji.";
-"resource_mode_banner_message" = "Włączono tryb skanowania Economy: Twój %1$@ ma %2$d rdzenie wydajnościowe. Skanowanie działa na rdzeniach energooszczędnych, aby system nie zwalniał. Wyniki będą takie same, ale potrwa to dłużej. Zmiana: Ustawienia → Czyszczenie → Wydajność skanowania. Dotyczy wszystkich sekcji.";
+"scan_resource_mode.economy.desc" = "Używa umiarkowanego priorytetu CPU, dzięki czemu macOS i inne aplikacje działają płynnie. Wyniki i jakość są takie same.";
+"scan_resource_mode.power.desc" = "Używa wszystkich rdzeni wydajnościowych z wysokim priorytetem. Szybszy na wielordzeniowym Apple Silicon z szybkim SSD. Przełącza się na Economy w trybie niskiego zużycia energii lub przy przegrzaniu.";
+"resource_mode_banner_message" = "Włączono tryb skanowania Economy (%1$@, rdzenie wydajnościowe: %2$d). Skanowanie działa ze zmniejszonym obciążeniem CPU, aby system nie zwalniał. Wyniki będą takie same. Zmiana: Ustawienia → Czyszczenie → Wydajność skanowania. Dotyczy wszystkich sekcji.";
+"resource_mode_banner_message_intel" = "Włączono tryb skanowania Economy: procesor %@ (Intel) nie jest przystosowany do trybu Power, dlatego domyślnie wybrano Economy. Tryb Power można włączyć ręcznie: Ustawienia → Czyszczenie → Wydajność skanowania. Dotyczy wszystkich sekcji.";
 "resource_mode_banner_open_settings" = "Otwórz ustawienia";
 "settings_scan_perf_title" = "Wydajność skanowania";
 "settings_scan_perf_sub" = "Dotyczy wszystkich sekcji: Czyszczenie, Dezinstalator, Analizator dysku, Duplikaty, Panel";
 "settings_scan_perf_mode_label" = "Tryb zasobów";
-"settings_scan_perf_mode_sub" = "Steruje priorytetem CPU, równoległością i limitami czasu bez zmiany jakości skanowania";
+"settings_scan_perf_mode_sub" = "Steruje priorytetem CPU i równoległością bez zmiany jakości skanowania";
 "settings_scan_perf_recommended" = "Zalecane dla Twojego Maca";
 "settings_scan_perf_power_warning" = "Wybrano tryb Power, choć dla tego Maca zalecany jest Economy. Skanowanie może powodować zauważalne obciążenie CPU i spowolnienia innych aplikacji.";
+"settings_scan_perf_power_warning_intel" = "Wybrano tryb Power na Macu z procesorem Intel, który nie jest przystosowany do takiego obciążenia. Może to powodować wysokie zużycie CPU, hałas wentylatorów i spowolnienia.";
 "settings_scan_perf_limits_title" = "Ważne ograniczenia";
-"settings_scan_perf_limit_disk" = "Szybkość skanowania zależy od dysku i systemu plików, więc na Macach z 4 rdzeniami wydajnościowymi tryb Power zwykle przyspiesza skan nieznacznie, a wyraźnie zwiększa obciążenie.";
+"settings_scan_perf_limit_disk" = "Szybkość skanowania zależy od dysku i systemu plików, więc na bazowych Macach Apple Silicon oraz Intel tryb Power przyspiesza skan nieznacznie, a wyraźnie zwiększa obciążenie.";
 "settings_scan_perf_limit_fda" = "Bez pełnego dostępu do dysku chronione lokalizacje nie mogą być skanowane w żadnym trybie.";
 "settings_scan_perf_limit_next_scan" = "Zmiana trybu podczas aktywnego skanowania zadziała od następnego skanowania.";

@@ -216,8 +216,6 @@ public actor UninstallerService {
 
     // MARK: - Scan All Applications (Discovery only)
 
-    public static let maxConcurrentDiscoveryTasks = 6
-
     public func scanAllApplications() async throws -> [AppInfo] {
         // Keep distinct bundle URLs separate even when bundle IDs collide.
         let listable = uniqueApplicationURLs(await appDiscovery.findAll())
@@ -233,8 +231,8 @@ public actor UninstallerService {
         }
 
         let maxConcurrent = max(1, ScanResourcePolicy.current.maxParallelCategories)
-        let results: [AppInfo?] = try await Self.mapWithBoundedConcurrency(
-            items: listable,
+        let results: [AppInfo?] = try await BoundedConcurrency.map(
+            listable,
             maxConcurrent: maxConcurrent
         ) { url -> AppInfo? in
             do {
@@ -277,33 +275,6 @@ public actor UninstallerService {
         }
 
         return collapsed.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
-    }
-
-    static func mapWithBoundedConcurrency<Item: Sendable, Output: Sendable>(
-        items: [Item],
-        maxConcurrent: Int = maxConcurrentDiscoveryTasks,
-        operation: @Sendable @escaping (Item) async throws -> Output
-    ) async throws -> [Output] {
-        guard !items.isEmpty else { return [] }
-        let limit = max(1, maxConcurrent)
-        return try await withThrowingTaskGroup(of: Output.self) { group in
-            var iterator = items.makeIterator()
-            for _ in 0..<min(limit, items.count) {
-                guard let next = iterator.next() else { break }
-                group.addTask { try await operation(next) }
-            }
-
-            var results: [Output] = []
-            results.reserveCapacity(items.count)
-            while let value = try await group.next() {
-                results.append(value)
-                try Task.checkCancellation()
-                if let next = iterator.next() {
-                    group.addTask { try await operation(next) }
-                }
-            }
-            return results
-        }
     }
 
     /// Keep one entry per physical app bundle path.

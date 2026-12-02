@@ -124,10 +124,9 @@ public enum HelperAppCollapser {
 
     private static func darwinCacheURLs(forBundleID bundleID: String) -> [URL] {
         let fm = FileManager.default
-        let cacheRoot = fm.temporaryDirectory
-            .deletingLastPathComponent()
-            .appendingPathComponent("C", isDirectory: true)
-            .resolvingSymlinksInPath()
+        guard let cacheRoot = DarwinUserDirectories.current(fileManager: fm).cacheURL else {
+            return []
+        }
         guard let contents = try? fm.contentsOfDirectory(
             at: cacheRoot,
             includingPropertiesForKeys: nil,

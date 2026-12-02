@@ -1014,9 +1014,9 @@ extension CleanupEngineTests {
     func selectedPathsFiltersCommandBackedItems() async throws {
         let engine = CleanupEngine()
         var options = CleanupOptions.default
-        options.selectedPaths = ["command://font/cache-clear"] // Only font cache selected
+        options.selectedPaths = ["command://dns/flush"] // Only DNS flush selected
         
-        let results = try await engine.run(categories: [.fontCache, .timeMachineSnapshots], dryRun: false, options: options)
+        let results = try await engine.run(categories: [.dnsFlush, .timeMachineSnapshots], dryRun: false, options: options)
         
         // Time Machine wasn't in selectedPaths so it should be skipped
         let tmResult = results.first { $0.label == "Time Machine Snapshots" }

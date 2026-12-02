@@ -12,13 +12,13 @@ final class MockCommandRunner: CommandRunning, @unchecked Sendable {
     private let metricsLock = OSAllocatedUnfairLock(initialState: Metrics())
 
     struct Metrics: Sendable {
-        var runCalls: [(command: String, arguments: [String], environment: [String: String]?, qos: QualityOfService?)] = []
+        var runCalls: [(command: String, arguments: [String], environment: [String: String]?, qos: QualityOfService?, timeout: Duration)] = []
         var commandExistsCalls: [String] = []
     }
 
     var runCallCount: Int { metricsLock.withLock { $0.runCalls.count } }
     var commandExistsCallCount: Int { metricsLock.withLock { $0.commandExistsCalls.count } }
-    var recordedRunCalls: [(command: String, arguments: [String], environment: [String: String]?, qos: QualityOfService?)] {
+    var recordedRunCalls: [(command: String, arguments: [String], environment: [String: String]?, qos: QualityOfService?, timeout: Duration)] {
         metricsLock.withLock { $0.runCalls }
     }
     var recordedCommandExistsCalls: [String] {
@@ -43,7 +43,7 @@ final class MockCommandRunner: CommandRunning, @unchecked Sendable {
         timeout: Duration = .seconds(30)
     ) async throws -> CommandResult {
         metricsLock.withLock {
-            $0.runCalls.append((command, arguments, environment, qualityOfService))
+            $0.runCalls.append((command, arguments, environment, qualityOfService, timeout))
         }
         if let handler = runHandler {
             return try await handler(command, arguments)

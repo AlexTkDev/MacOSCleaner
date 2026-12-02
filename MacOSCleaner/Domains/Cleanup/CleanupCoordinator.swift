@@ -43,6 +43,8 @@ public final class CleanupCoordinator {
     private let availableCapacityProvider: @Sendable () -> Int64?
     private let policyProvider: @Sendable () -> ScanResourcePolicy
     private var currentTask: Task<Void, Never>?
+    private var activeFlushTask: Task<Void, Never>?
+    private var activeRunID = UUID()
 
     public var state: CleanupState { stateMachine.state }
     public var currentStep: Int = 0
@@ -51,7 +53,6 @@ public final class CleanupCoordinator {
     public var totalFreedBytes: Int64 = 0
     public var apfsDeltaBytes: Int64? = nil
     public var usedPermanentDeletion: Bool = false
-    public var cleanedFontCache: Bool = false
     public var cleanedItems: [CleanupResultItem] = []
     public var skippedItems: [SkippedCleanupItem] = []
     public var lastError: String? = nil
@@ -81,6 +82,9 @@ public final class CleanupCoordinator {
 
     @MainActor
     public func cancel() {
+        activeRunID = UUID()
+        activeFlushTask?.cancel()
+        activeFlushTask = nil
         currentTask?.cancel()
         currentTask = nil
         do {
@@ -92,8 +96,44 @@ public final class CleanupCoordinator {
     }
 
     @MainActor
+    private func startFlushTask(
+        batcher: CleanupEventBatcher,
+        policy: ScanResourcePolicy,
+        runID: UUID
+    ) -> Task<Void, Never> {
+        activeFlushTask?.cancel()
+        let task = Task.detached(priority: policy.taskPriority) { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(120))
+                guard !Task.isCancelled else { break }
+                let batch = batcher.drain()
+                if !batch.isEmpty {
+                    await MainActor.run { [weak self] in
+                        guard let self, self.activeRunID == runID else { return }
+                        self.applyEngineEvents(batch)
+                    }
+                }
+            }
+        }
+        activeFlushTask = task
+        return task
+    }
+
+    private nonisolated func stopAndDrain(
+        flushTask: Task<Void, Never>,
+        batcher: CleanupEventBatcher
+    ) async -> [CleanupEngineEvent] {
+        flushTask.cancel()
+        await flushTask.value
+        return batcher.drain()
+    }
+
+    @MainActor
     public func startScan(options: CleanupOptions) {
         currentTask?.cancel()
+
+        let runID = UUID()
+        activeRunID = runID
 
         let policy = policyProvider()
         let emptyTrash = settings.emptyTrashDuringCleanup
@@ -103,84 +143,82 @@ public final class CleanupCoordinator {
         let trashManager = self.trashManager
         let trashURL = self.trashDirectoryURL
         let trashLabel = "trash_user_label".localized
+        let batcher = CleanupEventBatcher()
+        let flushTask = startFlushTask(batcher: batcher, policy: policy, runID: runID)
 
         currentTask = Task.detached(priority: policy.taskPriority) { [weak self] in
-            guard let self else { return }
-            let batcher = CleanupEventBatcher()
-            let flushTask = Task.detached(priority: policy.taskPriority) { [weak self] in
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(120))
-                    guard !Task.isCancelled else { break }
-                    let batch = batcher.drain()
-                    if !batch.isEmpty {
-                        await MainActor.run { [weak self] in
-                            self?.applyEngineEvents(batch)
-                        }
-                    }
-                }
+            guard let self else {
+                flushTask.cancel()
+                return
             }
 
             await ScanResourcePolicy.$active.withValue(policy) {
-                do {
-                    if emptyTrash {
-                        try await trashManager.requestTrashAccess()
-                    }
-                    try Task.checkCancellation()
-
-                    try await MainActor.run {
-                        try self.stateMachine.transition(to: .scanning)
-                        self.itemManager.clear()
-                        FileManager.clearSizeCache()
-                        self.lastError = nil
-                        self.scriptLogs = []
-                        self.skippedItems = []
-                    }
-
-                    _ = try await engine.scan(categories: categories, options: options) { event in
-                        batcher.append(event)
-                    }
-
-                    flushTask.cancel()
-                    let remaining = batcher.drain()
-                    let trashEntries: [(path: String, size: Int64, modified: Date?, isDir: Bool)] = emptyTrash
-                        ? await Self.scanTrashEntriesOffMain(trashURL: trashURL, qos: policy.dispatchQoS)
-                        : []
-
-                    try Task.checkCancellation()
-
-                    await MainActor.run {
-                        if !remaining.isEmpty {
-                            self.applyEngineEvents(remaining)
-                        }
-                        self.deselectReviewOnlyGroups()
+                await ScanActivity.run(policy: policy, reason: "Cleanup scan") {
+                    do {
                         if emptyTrash {
-                            self.applyScannedTrashEntries(trashEntries, trashLabel: trashLabel)
+                            try await trashManager.requestTrashAccess()
                         }
-                        do {
-                            try self.stateMachine.transition(to: .preview)
-                            self.notifier.sendScanComplete(
-                                selectedSizeBytes: self.itemManager.selectedSizeBytes,
-                                showNotifications: showNotifications
-                            )
-                        } catch {
-                            Logger.coordinator.error("Failed to transition to preview: \(error.localizedDescription)")
+                        try Task.checkCancellation()
+
+                        try await MainActor.run {
+                            guard self.activeRunID == runID else { throw CancellationError() }
+                            try self.stateMachine.transition(to: .scanning)
+                            self.itemManager.clear()
+                            FileManager.clearSizeCache()
+                            self.lastError = nil
+                            self.scriptLogs = []
+                            self.skippedItems = []
                         }
-                    }
-                } catch is CancellationError {
-                    flushTask.cancel()
-                } catch let error {
-                    flushTask.cancel()
-                    let remaining = batcher.drain()
-                    Logger.coordinator.error("startScan failed: \(error.localizedDescription, privacy: .public)")
-                    await MainActor.run {
-                        if !remaining.isEmpty {
-                            self.applyEngineEvents(remaining)
+
+                        _ = try await engine.scan(categories: categories, options: options) { event in
+                            batcher.append(event)
                         }
-                        self.lastError = error.localizedDescription
-                        do {
-                            try self.stateMachine.transition(to: .failed)
-                        } catch {
-                            Logger.coordinator.error("Failed to transition to failed: \(error.localizedDescription)")
+
+                        let remaining = await self.stopAndDrain(flushTask: flushTask, batcher: batcher)
+                        let trashEntries: [(path: String, size: Int64, modified: Date?, isDir: Bool)] = emptyTrash
+                            ? await Self.scanTrashEntriesOffMain(trashURL: trashURL, qos: policy.dispatchQoS)
+                            : []
+
+                        try Task.checkCancellation()
+
+                        await MainActor.run {
+                            guard self.activeRunID == runID else { return }
+                            self.activeFlushTask = nil
+                            if !remaining.isEmpty {
+                                self.applyEngineEvents(remaining)
+                            }
+                            self.deselectReviewOnlyGroups()
+                            if emptyTrash {
+                                self.applyScannedTrashEntries(trashEntries, trashLabel: trashLabel)
+                            }
+                            do {
+                                try self.stateMachine.transition(to: .preview)
+                                self.notifier.sendScanComplete(
+                                    selectedSizeBytes: self.itemManager.selectedSizeBytes,
+                                    showNotifications: showNotifications
+                                )
+                            } catch {
+                                Logger.coordinator.error("Failed to transition to preview: \(error.localizedDescription)")
+                            }
+                        }
+                    } catch is CancellationError {
+                        flushTask.cancel()
+                        await flushTask.value
+                    } catch let error {
+                        let remaining = await self.stopAndDrain(flushTask: flushTask, batcher: batcher)
+                        Logger.coordinator.error("startScan failed: \(error.localizedDescription, privacy: .public)")
+                        await MainActor.run {
+                            guard self.activeRunID == runID else { return }
+                            self.activeFlushTask = nil
+                            if !remaining.isEmpty {
+                                self.applyEngineEvents(remaining)
+                            }
+                            self.lastError = error.localizedDescription
+                            do {
+                                try self.stateMachine.transition(to: .failed)
+                            } catch {
+                                Logger.coordinator.error("Failed to transition to failed: \(error.localizedDescription)")
+                            }
                         }
                     }
                 }
@@ -191,6 +229,9 @@ public final class CleanupCoordinator {
     @MainActor
     public func executeCleanup(options: CleanupOptions) {
         currentTask?.cancel()
+
+        let runID = UUID()
+        activeRunID = runID
 
         let policy = policyProvider()
         let emptyTrash = settings.emptyTrashDuringCleanup
@@ -220,273 +261,312 @@ public final class CleanupCoordinator {
         let journal = self.journal
         let trashManager = self.trashManager
         let availableCapacityProvider = self.availableCapacityProvider
+        let batcher = CleanupEventBatcher()
+        let flushTask = startFlushTask(batcher: batcher, policy: policy, runID: runID)
 
         currentTask = Task.detached(priority: policy.taskPriority) { [weak self] in
-            guard let self else { return }
-            let batcher = CleanupEventBatcher()
-            let flushTask = Task.detached(priority: policy.taskPriority) { [weak self] in
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(120))
-                    guard !Task.isCancelled else { break }
-                    let batch = batcher.drain()
-                    if !batch.isEmpty {
-                        await MainActor.run { [weak self] in
-                            self?.applyEngineEvents(batch)
-                        }
-                    }
-                }
+            guard let self else {
+                flushTask.cancel()
+                return
             }
 
             await ScanResourcePolicy.$active.withValue(policy) {
-                do {
-                    let quit = await AppQuitter.quit(AppQuitter.cleanupTargets())
-                    try Task.checkCancellation()
-
-                    let isImmediatePermanent = bypassTrash || emptyTrash
-                    let sessionDeletionMode: OperationRecord.DeletionMode = isImmediatePermanent ? .permanent : .trash
-                    let availableBefore = isImmediatePermanent ? availableCapacityProvider() : nil
-
-                    try await MainActor.run {
-                        try self.stateMachine.transition(to: .executing)
-                        self.totalFreedBytes = 0
-                        self.apfsDeltaBytes = nil
-                        self.cleanedFontCache = safeCategories.contains(.fontCache)
-                        self.usedPermanentDeletion = isImmediatePermanent
-                        self.cleanedItems = []
-                        self.lastError = nil
-                        self.scriptLogs = []
-                        self.skippedItems = []
-                        for name in quit.forced {
-                            self.scriptLogs.append("Force terminated: \(name)")
-                            Logger.coordinator.info("Force terminated: \(name, privacy: .public)")
-                        }
-                        for name in quit.stillRunning {
-                            self.skippedItems.append(SkippedCleanupItem(
-                                label: name,
-                                reason: "still running after force terminate"
-                            ))
-                            Logger.coordinator.warning("Still running after force terminate: \(name, privacy: .public)")
-                        }
-                    }
-
-                    if emptyTrash && isTrashSelected {
-                        try await trashManager.requestTrashAccess()
-                    }
-
-                    var runOptions = options
-                    runOptions.selectedPaths = selectedPaths
-                    runOptions.bypassTrash = bypassTrash
-                    FileManager.clearSizeCache()
-                    await engine.invalidateSizeCache()
-
-                    let results = try await engine.run(categories: safeCategories, dryRun: false, options: runOptions) { event in
-                        batcher.append(event)
-                    }
-
-                    flushTask.cancel()
-                    let remaining = batcher.drain()
-
+                await ScanActivity.run(policy: policy, reason: "Cleanup execution") {
                     var records: [OperationRecord] = []
-                    var hadPartialFailure = false
-                    var newCleanedItems: [CleanupResultItem] = []
-                    var newSkippedItems: [SkippedCleanupItem] = []
-                    var accumulatedFreed: Int64 = 0
+                    var trashEmptyStarted = false
+                    do {
+                        let quit = await AppQuitter.quit(AppQuitter.cleanupTargets())
+                        try Task.checkCancellation()
 
-                    for result in results {
-                        accumulatedFreed += result.freedBytes
-                        if result.freedBytes > 0 {
-                            newCleanedItems.append(CleanupResultItem(
-                                label: result.label,
-                                freedMB: result.freedMB,
-                                freedBytes: result.freedBytes,
-                                iconName: CleanupCategory.iconName(forResultLabel: result.label)
-                            ))
-                        }
-                        if result.isPartialFailure {
-                            hadPartialFailure = true
-                            newSkippedItems.append(SkippedCleanupItem(
-                                label: result.label,
-                                reason: "cleanup_partial_reason".localizedWithArgs(Int64(result.removedCount), Int64(result.failedCount))
-                            ))
-                        }
-                        records.append(OperationRecord.from(result: result, deletionMode: sessionDeletionMode))
-                    }
+                        let isImmediatePermanent = bypassTrash || emptyTrash
+                        let sessionDeletionMode: OperationRecord.DeletionMode = isImmediatePermanent ? .permanent : .trash
+                        let availableBefore = isImmediatePermanent ? availableCapacityProvider() : nil
 
-                    await MainActor.run {
-                        if !remaining.isEmpty {
-                            self.applyEngineEvents(remaining)
-                        }
-                        self.totalFreedBytes += accumulatedFreed
-                        self.cleanedItems.append(contentsOf: newCleanedItems)
-                        self.skippedItems.append(contentsOf: newSkippedItems)
-                        for log in self.scriptLogs {
-                            if log.contains("⚠️"), log.contains("skipped") {
-                                if let item = self.parseSkippedFromLog(log) {
-                                    self.skippedItems.append(item)
-                                }
+                        try await MainActor.run {
+                            guard self.activeRunID == runID else { throw CancellationError() }
+                            try self.stateMachine.transition(to: .executing)
+                            self.totalFreedBytes = 0
+                            self.apfsDeltaBytes = nil
+                            self.usedPermanentDeletion = isImmediatePermanent
+                            self.cleanedItems = []
+                            self.lastError = nil
+                            self.scriptLogs = []
+                            self.skippedItems = []
+                            for name in quit.forced {
+                                self.scriptLogs.append("Force terminated: \(name)")
+                                Logger.coordinator.info("Force terminated: \(name, privacy: .public)")
+                            }
+                            for name in quit.stillRunning {
+                                self.skippedItems.append(SkippedCleanupItem(
+                                    label: name,
+                                    reason: "still running after force terminate"
+                                ))
+                                Logger.coordinator.warning("Still running after force terminate: \(name, privacy: .public)")
                             }
                         }
-                    }
 
-                    // Move selected review-only items to Trash (or delete directly if bypassTrashOnUninstall).
-                    var trashedThisRun: [URL] = []
-                    for target in selectedReviewTargets {
-                        let category = target.category
-                        let logLabel = category.localizedTitle
-                        await MainActor.run {
-                            self.currentStep += 1
-                            self.stepTitle = category.localizedTitle
+                        if emptyTrash && isTrashSelected {
+                            try await trashManager.requestTrashAccess()
                         }
-                        var freed: Int64 = 0
-                        var categoryPartialFailure = false
-                        var categoryFailedCount = 0
-                        for entry in target.entries {
-                            do {
-                                try Task.checkCancellation()
-                                let size: Int64
-                                if entry.sizeBytes > 0 && !entry.isSizeUnknown {
-                                    size = entry.sizeBytes
-                                } else {
-                                    size = await BlockingIO.run(qos: policy.dispatchQoS) { _ in
-                                        Self.physicalDirectorySize(entry.url)
+
+                        var runOptions = options
+                        runOptions.selectedPaths = selectedPaths
+                        runOptions.bypassTrash = bypassTrash
+                        FileManager.clearSizeCache()
+                        await engine.invalidateSizeCache()
+
+                        let results = try await engine.run(categories: safeCategories, dryRun: false, options: runOptions) { event in
+                            batcher.append(event)
+                        }
+
+                        let remaining = await self.stopAndDrain(flushTask: flushTask, batcher: batcher)
+
+                        var hadPartialFailure = false
+                        var newCleanedItems: [CleanupResultItem] = []
+                        var newSkippedItems: [SkippedCleanupItem] = []
+                        var accumulatedFreed: Int64 = 0
+
+                        for result in results {
+                            accumulatedFreed += result.freedBytes
+                            if result.freedBytes > 0 {
+                                newCleanedItems.append(CleanupResultItem(
+                                    label: result.label,
+                                    freedMB: result.freedMB,
+                                    freedBytes: result.freedBytes,
+                                    iconName: CleanupCategory.iconName(forResultLabel: result.label)
+                                ))
+                            }
+                            if result.isPartialFailure {
+                                hadPartialFailure = true
+                                newSkippedItems.append(SkippedCleanupItem(
+                                    label: result.label,
+                                    reason: "cleanup_partial_reason".localizedWithArgs(Int64(result.removedCount), Int64(result.failedCount))
+                                ))
+                            }
+                            records.append(OperationRecord.from(result: result, deletionMode: sessionDeletionMode))
+                        }
+
+                        try Task.checkCancellation()
+
+                        try await MainActor.run {
+                            guard self.activeRunID == runID else { throw CancellationError() }
+                            self.activeFlushTask = nil
+                            if !remaining.isEmpty {
+                                self.applyEngineEvents(remaining)
+                            }
+                            self.totalFreedBytes += accumulatedFreed
+                            self.cleanedItems.append(contentsOf: newCleanedItems)
+                            self.skippedItems.append(contentsOf: newSkippedItems)
+                            for log in self.scriptLogs {
+                                if log.contains("⚠️"), log.contains("skipped") {
+                                    if let item = self.parseSkippedFromLog(log) {
+                                        self.skippedItems.append(item)
                                     }
                                 }
-                                if bypassTrash {
-                                    try await trashManager.removeItem(at: entry.url, bypassTrash: true, policy: .cleanup)
-                                } else {
-                                    let trashed = try await trashManager.trashItem(at: entry.url, policy: .cleanup)
-                                    trashedThisRun.append(trashed)
-                                }
-                                freed += size
-                            } catch is CancellationError {
-                                throw CancellationError()
-                            } catch {
-                                categoryPartialFailure = true
-                                categoryFailedCount += 1
-                                hadPartialFailure = true
-                                let skipped = SkippedCleanupItem(
-                                    label: entry.url.lastPathComponent,
-                                    reason: Self.humanReadableSkipReason(from: error.localizedDescription)
-                                )
-                                await MainActor.run {
-                                    self.skippedItems.append(skipped)
-                                }
-                                Logger.coordinator.error("\(logLabel, privacy: .public) delete failed: \(error.localizedDescription, privacy: .public)")
                             }
                         }
-                        let mb = Int(freed / (1024 * 1024))
-                        let catFreed = freed
-                        await MainActor.run {
-                            self.totalFreedBytes += catFreed
-                            if catFreed > 0 {
-                                self.cleanedItems.append(CleanupResultItem(
-                                    label: category.localizedTitle,
-                                    freedMB: mb,
-                                    freedBytes: catFreed,
-                                    iconName: category.iconName
-                                ))
-                            }
-                        }
-                        records.append(OperationRecord(
-                            id: UUID(),
-                            itemPath: category.localizedTitle,
-                            status: categoryPartialFailure ? "partial" : "success",
-                            bytesFreed: freed,
-                            categoryCode: category.rawValue,
-                            deletionMode: sessionDeletionMode.rawValue,
-                            skipped: 0,
-                            failed: categoryFailedCount
-                        ))
-                    }
 
-                    // Final step: permanently delete selected Trash children and items moved this run.
-                    if emptyTrash && (isTrashSelected || !trashedThisRun.isEmpty) {
-                        let selectedTrashSet = Set(selectedTrash.map { $0.standardizedFileURL.path })
-                        let uniqueTrashedThisRun = trashedThisRun.filter { !selectedTrashSet.contains($0.standardizedFileURL.path) }
-                        if !selectedTrash.isEmpty || !uniqueTrashedThisRun.isEmpty {
-                            await MainActor.run {
-                                self.totalSteps = self.currentStep + 1
+                        // Move selected review-only items to Trash (or delete directly if bypassTrashOnUninstall).
+                        var trashedThisRun: [URL] = []
+                        for target in selectedReviewTargets {
+                            let category = target.category
+                            let logLabel = category.localizedTitle
+                            try await MainActor.run {
+                                guard self.activeRunID == runID else { throw CancellationError() }
                                 self.currentStep += 1
-                                self.stepTitle = "cleanup_emptying_trash".localized
+                                self.stepTitle = category.localizedTitle
                             }
-                            try await trashManager.requestTrashAccess()
-                            let deletedBytes = selectedTrash.isEmpty
-                                ? 0
-                                : try await trashManager.permanentlyDelete(urls: selectedTrash, measureFreed: true)
-                            if !uniqueTrashedThisRun.isEmpty {
-                                // Freed bytes for these items were already counted above; avoid a second recursive traversal.
-                                _ = try await trashManager.permanentlyDelete(urls: uniqueTrashedThisRun, measureFreed: false)
-                            }
-                            let deletedMB = Int(deletedBytes / (1024 * 1024))
-                            await MainActor.run {
-                                self.totalFreedBytes += deletedBytes
-                                if deletedBytes > 0 {
-                                    self.cleanedItems.append(CleanupResultItem(label: trashLabel, freedMB: deletedMB, freedBytes: deletedBytes, iconName: "trash"))
+                            var freed: Int64 = 0
+                            var categoryPartialFailure = false
+                            var categoryFailedCount = 0
+                            var categoryFinished = false
+                            // Single journal point: also runs when cancellation escapes mid-category.
+                            defer {
+                                if categoryFinished || freed > 0 {
+                                    records.append(OperationRecord(
+                                        id: UUID(),
+                                        itemPath: category.localizedTitle,
+                                        status: categoryPartialFailure ? "partial" : "success",
+                                        bytesFreed: freed,
+                                        categoryCode: category.rawValue,
+                                        deletionMode: sessionDeletionMode.rawValue,
+                                        skipped: 0,
+                                        failed: categoryFailedCount
+                                    ))
                                 }
                             }
-                            if !selectedTrash.isEmpty {
-                                records.append(OperationRecord(
-                                    id: UUID(),
-                                    itemPath: trashLabel,
-                                    status: "success",
-                                    bytesFreed: deletedBytes,
-                                    categoryCode: "trash",
-                                    deletionMode: OperationRecord.DeletionMode.permanent.rawValue,
-                                    skipped: 0,
-                                    failed: 0
-                                ))
+                            for entry in target.entries {
+                                do {
+                                    try Task.checkCancellation()
+                                    let size: Int64
+                                    var sizeUnknown = false
+                                    if entry.sizeBytes > 0 && !entry.isSizeUnknown {
+                                        size = entry.sizeBytes
+                                    } else {
+                                        switch await engine.measureForRemoval(entry.url.path) {
+                                        case .measured(let measured):
+                                            size = measured
+                                        case .timedOut:
+                                            size = 0
+                                            sizeUnknown = true
+                                        }
+                                    }
+                                    if bypassTrash {
+                                        try await trashManager.removeItem(at: entry.url, bypassTrash: true, policy: .cleanup)
+                                    } else {
+                                        let trashed = try await trashManager.trashItem(at: entry.url, policy: .cleanup)
+                                        trashedThisRun.append(trashed)
+                                    }
+                                    freed += size
+                                    if sizeUnknown {
+                                        let line = FileCleanupActor.removedSizeUnknownLog(entry.url.path)
+                                        await MainActor.run {
+                                            guard self.activeRunID == runID else { return }
+                                            self.scriptLogs.append(line)
+                                        }
+                                    }
+                                } catch is CancellationError {
+                                    throw CancellationError()
+                                } catch {
+                                    categoryPartialFailure = true
+                                    categoryFailedCount += 1
+                                    hadPartialFailure = true
+                                    let skipped = SkippedCleanupItem(
+                                        label: entry.url.lastPathComponent,
+                                        reason: Self.humanReadableSkipReason(from: error.localizedDescription)
+                                    )
+                                    try await MainActor.run {
+                                        guard self.activeRunID == runID else { throw CancellationError() }
+                                        self.skippedItems.append(skipped)
+                                    }
+                                    Logger.coordinator.error("\(logLabel, privacy: .public) delete failed: \(error.localizedDescription, privacy: .public)")
+                                }
+                            }
+                            categoryFinished = true
+                            let mb = Int(freed / (1024 * 1024))
+                            let catFreed = freed
+                            try await MainActor.run {
+                                guard self.activeRunID == runID else { throw CancellationError() }
+                                self.totalFreedBytes += catFreed
+                                if catFreed > 0 {
+                                    self.cleanedItems.append(CleanupResultItem(
+                                        label: category.localizedTitle,
+                                        freedMB: mb,
+                                        freedBytes: catFreed,
+                                        iconName: category.iconName
+                                    ))
+                                }
                             }
                         }
-                    }
 
-                    let deltaBytes: Int64?
-                    if isImmediatePermanent, let before = availableBefore, let after = availableCapacityProvider() {
-                        deltaBytes = max(0, after - before)
-                    } else {
-                        deltaBytes = nil
-                    }
-
-                    let transaction = CleanupTransaction(id: UUID(), timestamp: Date(), operations: records)
-                    try await journal.log(transaction: transaction)
-
-                    let finalPartialFailure = hadPartialFailure
-                    await MainActor.run {
-                        self.apfsDeltaBytes = deltaBytes
-                        if !self.skippedItems.isEmpty || finalPartialFailure {
-                            let skippedList = self.skippedItems.map { "\($0.label) (\($0.reason))" }.joined(separator: ", ")
-                            self.scriptLogs.append("⚠️ Cleanup completed with partial results. Skipped: \(skippedList)")
-                            if finalPartialFailure {
-                                self.lastError = "Cleanup finished with partial failures"
-                                Logger.coordinator.warning("Cleanup completed with partial failures")
+                        // Final step: permanently delete selected Trash children and items moved this run.
+                        if emptyTrash && (isTrashSelected || !trashedThisRun.isEmpty) {
+                            let selectedTrashSet = Set(selectedTrash.map { $0.standardizedFileURL.path })
+                            let uniqueTrashedThisRun = trashedThisRun.filter { !selectedTrashSet.contains($0.standardizedFileURL.path) }
+                            if !selectedTrash.isEmpty || !uniqueTrashedThisRun.isEmpty {
+                                try await MainActor.run {
+                                    guard self.activeRunID == runID else { throw CancellationError() }
+                                    self.totalSteps = self.currentStep + 1
+                                    self.currentStep += 1
+                                    self.stepTitle = "cleanup_emptying_trash".localized
+                                }
+                                try await trashManager.requestTrashAccess()
+                                trashEmptyStarted = true
+                                let deletedBytes = selectedTrash.isEmpty
+                                    ? 0
+                                    : try await trashManager.permanentlyDelete(urls: selectedTrash, measureFreed: true)
+                                if !uniqueTrashedThisRun.isEmpty {
+                                    // Freed bytes for these items were already counted above; avoid a second recursive traversal.
+                                    _ = try await trashManager.permanentlyDelete(urls: uniqueTrashedThisRun, measureFreed: false)
+                                }
+                                let deletedMB = Int(deletedBytes / (1024 * 1024))
+                                try await MainActor.run {
+                                    guard self.activeRunID == runID else { throw CancellationError() }
+                                    self.totalFreedBytes += deletedBytes
+                                    if deletedBytes > 0 {
+                                        self.cleanedItems.append(CleanupResultItem(label: trashLabel, freedMB: deletedMB, freedBytes: deletedBytes, iconName: "trash"))
+                                    }
+                                }
+                                if !selectedTrash.isEmpty {
+                                    records.append(OperationRecord(
+                                        id: UUID(),
+                                        itemPath: trashLabel,
+                                        status: "success",
+                                        bytesFreed: deletedBytes,
+                                        categoryCode: "trash",
+                                        deletionMode: OperationRecord.DeletionMode.permanent.rawValue,
+                                        skipped: 0,
+                                        failed: 0
+                                    ))
+                                }
                             }
                         }
 
-                        self.notifier.sendCleanupComplete(
-                            totalFreedBytes: self.totalFreedBytes,
-                            showNotifications: showNotifications
-                        )
+                        let deltaBytes: Int64?
+                        if isImmediatePermanent, let before = availableBefore, let after = availableCapacityProvider() {
+                            deltaBytes = max(0, after - before)
+                        } else {
+                            deltaBytes = nil
+                        }
 
-                        do {
-                            try self.stateMachine.transition(to: .completed)
-                        } catch {
-                            Logger.coordinator.error("Failed to transition to completed: \(error.localizedDescription)")
+                        let transaction = CleanupTransaction(id: UUID(), timestamp: Date(), operations: records)
+                        try await journal.log(transaction: transaction)
+
+                        let finalPartialFailure = hadPartialFailure
+                        await MainActor.run {
+                            guard self.activeRunID == runID else { return }
+                            self.apfsDeltaBytes = deltaBytes
+                            if !self.skippedItems.isEmpty || finalPartialFailure {
+                                let skippedList = self.skippedItems.map { "\($0.label) (\($0.reason))" }.joined(separator: ", ")
+                                self.scriptLogs.append("⚠️ Cleanup completed with partial results. Skipped: \(skippedList)")
+                                if finalPartialFailure {
+                                    self.lastError = "Cleanup finished with partial failures"
+                                    Logger.coordinator.warning("Cleanup completed with partial failures")
+                                }
+                            }
+
+                            self.notifier.sendCleanupComplete(
+                                totalFreedBytes: self.totalFreedBytes,
+                                showNotifications: showNotifications
+                            )
+
+                            do {
+                                try self.stateMachine.transition(to: .completed)
+                            } catch {
+                                Logger.coordinator.error("Failed to transition to completed: \(error.localizedDescription)")
+                            }
                         }
-                    }
-                } catch is CancellationError {
-                    flushTask.cancel()
-                } catch let error {
-                    flushTask.cancel()
-                    let remaining = batcher.drain()
-                    Logger.coordinator.error("executeCleanup failed: \(error.localizedDescription, privacy: .public)")
-                    await MainActor.run {
-                        if !remaining.isEmpty {
-                            self.applyEngineEvents(remaining)
+                    } catch is CancellationError {
+                        flushTask.cancel()
+                        await flushTask.value
+                        if !records.isEmpty {
+                            let adjusted = Self.recordsForCancelledCleanup(
+                                records,
+                                bypassTrash: bypassTrash,
+                                trashEmptyStarted: trashEmptyStarted
+                            )
+                            let transaction = CleanupTransaction(id: UUID(), timestamp: Date(), operations: adjusted)
+                            do {
+                                try await journal.log(transaction: transaction)
+                            } catch {
+                                Logger.coordinator.error("Failed to journal cancelled cleanup: \(error.localizedDescription, privacy: .public)")
+                            }
                         }
-                        self.lastError = error.localizedDescription
-                        do {
-                            try self.stateMachine.transition(to: .failed)
-                        } catch {
-                            Logger.coordinator.error("Failed to transition to failed: \(error.localizedDescription)")
+                    } catch let error {
+                        let remaining = await self.stopAndDrain(flushTask: flushTask, batcher: batcher)
+                        Logger.coordinator.error("executeCleanup failed: \(error.localizedDescription, privacy: .public)")
+                        await MainActor.run {
+                            guard self.activeRunID == runID else { return }
+                            self.activeFlushTask = nil
+                            if !remaining.isEmpty {
+                                self.applyEngineEvents(remaining)
+                            }
+                            self.lastError = error.localizedDescription
+                            do {
+                                try self.stateMachine.transition(to: .failed)
+                            } catch {
+                                Logger.coordinator.error("Failed to transition to failed: \(error.localizedDescription)")
+                            }
                         }
                     }
                 }
@@ -580,6 +660,9 @@ public final class CleanupCoordinator {
 
     @MainActor
     public func reset() {
+        activeRunID = UUID()
+        activeFlushTask?.cancel()
+        activeFlushTask = nil
         currentTask?.cancel()
         currentTask = nil
         stateMachine.reset()
@@ -589,7 +672,6 @@ public final class CleanupCoordinator {
         totalFreedBytes = 0
         apfsDeltaBytes = nil
         usedPermanentDeletion = false
-        cleanedFontCache = false
         currentStep = 0
         stepTitle = ""
         lastError = nil
@@ -672,6 +754,25 @@ public final class CleanupCoordinator {
         FileManager.default.getPhysicalDirectorySize(url: url)
     }
 
+    /// Files trashed before the empty-trash step are still in the Trash when the run is cancelled.
+    /// Direct command cleanups stay permanent because those tools never move files to the Trash.
+    nonisolated private static func recordsForCancelledCleanup(
+        _ records: [OperationRecord],
+        bypassTrash: Bool,
+        trashEmptyStarted: Bool
+    ) -> [OperationRecord] {
+        guard !bypassTrash, !trashEmptyStarted else { return records }
+        return records.map { record in
+            guard record.deletionMode == OperationRecord.DeletionMode.permanent.rawValue else { return record }
+            if let code = record.categoryCode,
+               let category = CleanupCategory(rawValue: code),
+               category.isDirectCommandCleanup {
+                return record
+            }
+            return record.withDeletionMode(.trash)
+        }
+    }
+
     nonisolated private static func currentAPFSAvailableBytes() -> Int64? {
         let homeURL = FileManager.default.homeDirectoryForCurrentUser
         return try? homeURL.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
@@ -688,8 +789,9 @@ public final class CleanupCoordinator {
                 self.totalSteps = total
                 self.stepTitle = title
             case .preview(let label, let sizeMB, let deletable, let parentName, let description):
-                Logger.coordinator.debug("Preview event: label=\(label, privacy: .public), size=\(sizeMB), parent=\(parentName ?? "none", privacy: .public), description=\(description ?? "none", privacy: .public)")
-                self.itemManager.appendPreviewItem(label, size: sizeMB, deletable: deletable, parentName: parentName, description: description)
+                let effectiveParent = parentName.map { CleanupCategory.localizedGroupTitle(for: $0) }
+                Logger.coordinator.debug("Preview event: label=\(label, privacy: .public), size=\(sizeMB), parent=\(effectiveParent ?? "none", privacy: .public), description=\(description ?? "none", privacy: .public)")
+                self.itemManager.appendPreviewItem(label, size: sizeMB, deletable: deletable, parentName: effectiveParent, description: description)
             case .result(let label, let freedMB):
                 Logger.coordinator.debug("Result event: label=\(label, privacy: .public), freed=\(freedMB)")
                 if freedMB > 0 {

@@ -86,7 +86,11 @@ public actor DuplicateFinderEngine {
     }
 
     /// Checks if a file path is safe to scan and recommend for user duplicate removal.
-    func isSafeUserFilePath(_ path: String, allowExternalVolumes: Bool = false) -> Bool {
+    nonisolated static func isSafeUserFilePath(
+        _ path: String,
+        home: String = FileManager.default.homeDirectoryForCurrentUser.path,
+        allowExternalVolumes: Bool = false
+    ) -> Bool {
         // User temp (`/var/folders/…`, `/private/var/folders/…`) is a valid scan root.
         if path.hasPrefix("/var/folders/") || path.hasPrefix("/private/var/folders/") {
             return true
@@ -106,7 +110,6 @@ public actor DuplicateFinderEngine {
             }
         }
 
-        let home = fm.homeDirectoryForCurrentUser.path
         let userForbiddenPrefixes = [
             "\(home)/Library",
             "\(home)/.ssh",
@@ -120,6 +123,10 @@ public actor DuplicateFinderEngine {
         }
 
         return true
+    }
+
+    func isSafeUserFilePath(_ path: String, allowExternalVolumes: Bool = false) -> Bool {
+        Self.isSafeUserFilePath(path, home: fm.homeDirectoryForCurrentUser.path, allowExternalVolumes: allowExternalVolumes)
     }
 
     private static func isExplicitExternalVolumeRoot(_ directory: URL) -> Bool {
@@ -140,19 +147,12 @@ public actor DuplicateFinderEngine {
         try Task.checkCancellation()
 
         let policy = ScanResourcePolicy.current
-        let activity = ProcessInfo.processInfo.beginActivity(
-            options: policy.activityOptions,
-            reason: "Scanning duplicates at \(directory.lastPathComponent)"
-        )
-        defer {
-            ProcessInfo.processInfo.endActivity(activity)
-        }
+        return try await ScanActivity.run(policy: policy, reason: "Scanning duplicates at \(directory.lastPathComponent)") {
+            let allowExternalVolumes = Self.isExplicitExternalVolumeRoot(directory)
+            progress?(Progress(stage: .collectingFiles, filesScanned: 0, duplicateGroupsFound: 0))
 
-        let allowExternalVolumes = Self.isExplicitExternalVolumeRoot(directory)
-        progress?(Progress(stage: .collectingFiles, filesScanned: 0, duplicateGroupsFound: 0))
-
-        let homePath = fm.homeDirectoryForCurrentUser.path
-        let rawGroups: [(fileSize: Int64, hash: String, items: [(url: URL, date: Date?)])] = try await BlockingIO.runThrowing(qos: policy.dispatchQoS) { cancelFlag in
+            let homePath = fm.homeDirectoryForCurrentUser.path
+            let rawGroups: [(fileSize: Int64, hash: String, items: [(url: URL, date: Date?)])] = try await BlockingIO.runThrowing(qos: policy.dispatchQoS) { cancelFlag in
             let localFM = FileManager.default
             var filesBySize: [Int64: [URL]] = [:]
             var totalScanned = 0
@@ -188,7 +188,7 @@ public actor DuplicateFinderEngine {
                 if resourceValues.isDirectory == true {
                     if Self.excludedDirectoryNames.contains(dirName)
                         || Self.excludedDirectoryExtensions.contains(dirExt)
-                        || !Self.isSafeUserFilePathStatic(path, home: homePath, allowExternalVolumes: allowExternalVolumes) {
+                        || !Self.isSafeUserFilePath(path, home: homePath, allowExternalVolumes: allowExternalVolumes) {
                         enumerator.skipDescendants()
                     }
                     continue
@@ -202,7 +202,7 @@ public actor DuplicateFinderEngine {
                     continue
                 }
 
-                guard Self.isSafeUserFilePathStatic(path, home: homePath, allowExternalVolumes: allowExternalVolumes) else { continue }
+                guard Self.isSafeUserFilePath(path, home: homePath, allowExternalVolumes: allowExternalVolumes) else { continue }
 
                 let pathExt = fileURL.pathExtension.lowercased()
                 if Self.excludedExtensions.contains(pathExt) { continue }
@@ -314,36 +314,7 @@ public actor DuplicateFinderEngine {
         // Default smart selection: Keep Oldest
         resultGroups = applySmartSelect(groups: resultGroups, strategy: .keepOldest)
         return resultGroups
-    }
-
-    private nonisolated static func isSafeUserFilePathStatic(_ path: String, home: String, allowExternalVolumes: Bool) -> Bool {
-        if path.hasPrefix("/var/folders/") || path.hasPrefix("/private/var/folders/") {
-            return true
         }
-        if allowExternalVolumes && SafetyManager.isAllowedExternalVolumePath(path, policy: .userSelected) {
-            return true
-        }
-        let forbiddenPrefixes = [
-            "/System", "/Library", "/Applications", "/usr", "/bin", "/sbin",
-            "/private", "/etc", "/var", "/tmp", "/opt", "/dev", "/Volumes", "/Network", "/cores"
-        ]
-        for prefix in forbiddenPrefixes {
-            if path == prefix || path.hasPrefix(prefix + "/") {
-                return false
-            }
-        }
-        let userForbiddenPrefixes = [
-            "\(home)/Library",
-            "\(home)/.ssh",
-            "\(home)/.gnupg",
-            "\(home)/.Trash"
-        ]
-        for prefix in userForbiddenPrefixes {
-            if path == prefix || path.hasPrefix(prefix + "/") {
-                return false
-            }
-        }
-        return true
     }
 
     private nonisolated static func computeHeaderHashStatic(fileURL: URL) -> String? {

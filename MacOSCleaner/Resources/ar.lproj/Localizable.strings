@@ -347,11 +347,6 @@
 "cleanup_option_imovie_final_cut_sub" = "يزيل ذاكرة iMovie وFinal Cut Pro المؤقتة فقط. تبقى المكتبات في الأفلام.";
 "cleanup_option_sleep_image" = "تنظيف صورة الإسبات";
 "cleanup_option_sleep_image_sub" = "يزيل ملف صورة الإسبات. يعيد macOS إنشاءه عند الإسبات التالي.";
-"cleanup_option_font_cache" = "مسح ذاكرة الخطوط المؤقتة";
-"cleanup_option_font_cache_sub" = "يمسح ذاكرات قاعدة بيانات الخطوط المؤقتة (atsutil). يتطلب إعادة تشغيل النظام ليصبح ساريًا.";
-"cleanup_font_cache_confirm_title" = "مسح ذاكرة الخطوط المؤقتة؟";
-"cleanup_font_cache_confirm_message" = "قد يُفسد مسح ذاكرات الخطوط المؤقتة رسم النص والخطوط في التطبيقات المفتوحة إلى أن تعيد تشغيل جهاز Mac.";
-"cleanup_font_cache_confirm_action" = "مسح وإعادة التشغيل مطلوبة";
 "cleanup_extended_title" = "تنظيف موسّع";
 "cleanup_start_scan" = "بدء الفحص";
 "cleanup_failed" = "فشل التنظيف";
@@ -609,7 +604,6 @@
 "category.ai_models" = "نماذج الذكاء الاصطناعي وبيانات LLM";
 "category.installer_packages" = "حزم التثبيت";
 "category.dns_flush" = "ذاكرة DNS المؤقتة";
-"category.font_cache" = "ذاكرة الخطوط المؤقتة";
 "category.sleep_image" = "صورة الإسبات";
 "category.duplicate_files" = "ملفات مكررة";
 "category.unused_apps" = "تطبيقات غير مستخدمة";
@@ -1205,8 +1199,6 @@
 "scan_updated_just_now" = "الآن";
 "cleanup_restart_recommended_title" = "يُوصى بإعادة التشغيل";
 "cleanup_restart_recommended_body" = "قد تحتفظ خدمات macOS الخلفية بمراجع في الذاكرة للملفات المؤقتة المحذوفة. تساعد إعادة التشغيل في تحرير كتل APFS المتبقية وتحديث فهارس النظام.";
-"cleanup_restart_required_title" = "يلزم إعادة التشغيل";
-"cleanup_restart_font_cache_body" = "تم مسح ذاكرة التخزين المؤقت لخطوط النظام. أعد تشغيل Mac لتجنب أخطاء عرض النص في التطبيقات المفتوحة.";
 "uninstaller_restart_recommended_title" = "يُوصى بإعادة التشغيل";
 "uninstaller_restart_recommended_body" = "تمت إزالة مكونات النظام (الخدمات الخلفية أو الملحقات أو الإضافات). أعد تشغيل Mac لإفراغها بالكامل من الذاكرة.";
 "restart_mac_button" = "إعادة تشغيل Mac…";
@@ -1226,20 +1218,20 @@
 /* Scan Resource Performance & Economy Banner (3.1.0) */
 "cleanup_size_unknown" = "الحجم غير معروف";
 "scan_resource_mode.economy" = "Economy";
-"scan_resource_mode.balanced" = "Balanced";
 "scan_resource_mode.power" = "Power";
-"scan_resource_mode.economy.desc" = "يعمل على أنوية الكفاءة فقط ليبقى النظام والتطبيقات الأخرى سريعة الاستجابة. يستغرق الفحص والتنظيف وقتًا أطول، لكن النتائج وجودة التنظيف متطابقتان.";
-"scan_resource_mode.balanced.desc" = "يستخدم جزءًا من الأنوية بأولوية خلفية لتحقيق توازن بين السرعة والاستجابة. يتحول تلقائيًا إلى Economy في نمط الطاقة المنخفضة أو عند ارتفاع الحرارة.";
-"scan_resource_mode.power.desc" = "يستخدم جميع أنوية الأداء بأولوية عالية. أسرع على أجهزة Mac ذات الأنوية الأكثر وقرص SSD السريع. قد يسبب حرارة وضجيج المراوح وبطئًا في التطبيقات الأخرى.";
-"resource_mode_banner_message" = "تم تفعيل وضع الفحص Economy: يحتوي %1$@ على %2$d أنوية أداء. يجري الفحص على أنوية الكفاءة للحفاظ على سلاسة النظام. ستكون النتائج مطابقة، لكنه سيستغرق وقتًا أطول. للتغيير: الإعدادات ← التنظيف ← أداء الفحص. ينطبق على جميع الأقسام.";
+"scan_resource_mode.economy.desc" = "يعمل بأولوية معالج معتدلة ليبقى النظام والتطبيقات الأخرى سريعة الاستجابة. النتائج وجودة التنظيف متطابقتان.";
+"scan_resource_mode.power.desc" = "يستخدم جميع أنوية الأداء بأولوية عالية. أسرع على أجهزة Apple Silicon متعددة الأنوية مع SSD سريع. يتحول تلقائيًا إلى Economy في نمط الطاقة المنخفضة أو عند ارتفاع الحرارة.";
+"resource_mode_banner_message" = "تم تفعيل وضع الفحص Economy ‏(%1$@، أنوية الأداء: %2$d). يجري الفحص بحمل منخفض على المعالج للحفاظ على سلاسة النظام. النتائج مطابقة تمامًا. للتغيير: الإعدادات ← التنظيف ← أداء الفحص. ينطبق على جميع الأقسام.";
+"resource_mode_banner_message_intel" = "تم تفعيل وضع الفحص Economy: معالج %@ ‏(Intel) غير مهيأ لوضع Power، لذا تم اختيار Economy افتراضيًا للحفاظ على سلاسة النظام. يمكنك التبديل إلى Power من الإعدادات ← التنظيف ← أداء الفحص. ينطبق على جميع الأقسام.";
 "resource_mode_banner_open_settings" = "فتح الإعدادات";
 "settings_scan_perf_title" = "أداء الفحص";
 "settings_scan_perf_sub" = "ينطبق على جميع الأقسام: التنظيف، إلغاء التثبيت، تحليل القرص، الملفات المكررة، لوحة المعلومات";
 "settings_scan_perf_mode_label" = "وضع الموارد";
-"settings_scan_perf_mode_sub" = "يتحكم في أولوية المعالج والتوازي والمهل الزمنية دون تغيير جودة الفحص";
+"settings_scan_perf_mode_sub" = "يتحكم في أولوية المعالج والتوازي دون تغيير جودة الفحص";
 "settings_scan_perf_recommended" = "موصى به لجهاز Mac هذا";
 "settings_scan_perf_power_warning" = "تم اختيار وضع Power، بينما يوصى بوضع Economy لجهاز Mac هذا. قد يؤدي الفحص إلى حمل ملحوظ على المعالج وبطء في التطبيقات الأخرى.";
+"settings_scan_perf_power_warning_intel" = "تم اختيار وضع Power على جهاز Mac بمعالج Intel وهو غير مهيأ لهذا الحمل. قد يؤدي الفحص إلى استهلاك مرتفع للمعالج وضجيج المراوح وبطء في التطبيقات الأخرى.";
 "settings_scan_perf_limits_title" = "ملاحظات مهمة";
-"settings_scan_perf_limit_disk" = "تعتمد سرعة الفحص على القرص ونظام الملفات، لذا على أجهزة Mac ذات 4 أنوية أداء لا يسرّع وضع Power الفحص كثيرًا بينما يرفع الحمل بشكل ملحوظ.";
+"settings_scan_perf_limit_disk" = "تعتمد سرعة الفحص على القرص ونظام الملفات، لذا على أجهزة Apple Silicon الأساسية أو Intel لا يسرّع وضع Power الفحص كثيرًا بينما يرفع الحمل بشكل ملحوظ.";
 "settings_scan_perf_limit_fda" = "بدون الوصول الكامل إلى القرص، لا يمكن فحص المواقع المحمية في أي وضع.";
 "settings_scan_perf_limit_next_scan" = "يسري تغيير الوضع أثناء الفحص النشط بدءًا من الفحص التالي.";

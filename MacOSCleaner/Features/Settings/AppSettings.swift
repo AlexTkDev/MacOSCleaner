@@ -193,7 +193,7 @@ public final class AppSettings {
     }
 
     private let defaults: UserDefaults
-    private let syncPolicyCenter: Bool
+    private let policyCenter: ScanResourcePolicyCenter?
     public let hardwareProfile: HardwareProfile
 
     /// Transient navigation request (not persisted) used to jump directly to a settings section.
@@ -332,9 +332,7 @@ public final class AppSettings {
     public var scanResourceMode: ScanResourceMode {
         didSet {
             defaults.set(scanResourceMode.rawValue, forKey: Keys.scanResourceMode)
-            if syncPolicyCenter {
-                ScanResourcePolicyCenter.shared.setConfiguredMode(scanResourceMode)
-            }
+            policyCenter?.setConfiguredMode(scanResourceMode)
         }
     }
 
@@ -399,11 +397,12 @@ public final class AppSettings {
 
     public init(
         defaults: UserDefaults = .standard,
-        hardware: HardwareProfile = .current
+        hardware: HardwareProfile = .current,
+        policyCenter: ScanResourcePolicyCenter? = .shared
     ) {
         self.defaults = defaults
         self.hardwareProfile = hardware
-        self.syncPolicyCenter = (defaults === UserDefaults.standard)
+        self.policyCenter = policyCenter
 
         let lang = AppLanguage(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .english
         self.language = lang
@@ -428,9 +427,7 @@ public final class AppSettings {
             defaults.set(true, forKey: Keys.scanResourceModeAutoAssigned)
         }
         self.hasShownResourceModeBanner = defaults.bool(forKey: Keys.hasShownResourceModeBanner)
-        if defaults === UserDefaults.standard {
-            ScanResourcePolicyCenter.shared.setConfiguredMode(resolvedResourceMode)
-        }
+        policyCenter?.setConfiguredMode(resolvedResourceMode)
 
         self.bypassTrashOnUninstall = defaults.bool(forKey: Keys.bypassTrashOnUninstall)
         self.showRelatedFiles = defaults.object(forKey: Keys.showRelatedFiles) as? Bool ?? true

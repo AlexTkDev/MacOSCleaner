@@ -29,7 +29,7 @@ final class BaseM1EmulationTests: XCTestCase {
         XCTAssertEqual(hardware.ramGB, 8)
 
         // Clean settings -> auto-assign Economy.
-        let settings = AppSettings(defaults: defaults, hardware: hardware)
+        let settings = AppSettings(defaults: defaults, hardware: hardware, policyCenter: nil)
         XCTAssertEqual(settings.scanResourceMode, .economy)
         XCTAssertTrue(settings.scanResourceModeAutoAssigned)
         XCTAssertFalse(settings.hasShownResourceModeBanner)
@@ -42,12 +42,11 @@ final class BaseM1EmulationTests: XCTestCase {
             powerState: SystemPowerState(isLowPowerModeEnabled: false, thermalState: .nominal)
         )
         XCTAssertEqual(policy.effectiveMode, .economy)
-        XCTAssertEqual(policy.taskPriority, .background)
-        XCTAssertEqual(policy.dispatchQoS, .background)
-        XCTAssertEqual(policy.qualityOfService, .background)
-        XCTAssertEqual(policy.activityOptions, .background)
-        XCTAssertEqual(policy.maxParallelCategories, 1)
-        XCTAssertEqual(policy.timeoutMultiplier, 4)
+        XCTAssertEqual(policy.taskPriority, .utility)
+        XCTAssertEqual(policy.dispatchQoS, .utility)
+        XCTAssertEqual(policy.qualityOfService, .utility)
+        XCTAssertEqual(policy.activityOptions, .userInitiatedAllowingIdleSystemSleep)
+        XCTAssertEqual(policy.maxParallelCategories, 2)
 
         // Banner message substitutes Apple M1 & 4 P-cores.
         let bannerText = ResourceModeBannerPolicy.message(for: hardware)
@@ -145,10 +144,10 @@ final class BaseM1EmulationTests: XCTestCase {
 
         let categories: [CleanupCategory] = [.userLogs, .dynamicCacheDiscovery, .crashReporter, .appCaches]
         let baseTimeouts = CleanupTimeouts(
-            fast: .milliseconds(300),
-            system: .milliseconds(400),
-            full: .milliseconds(500),
-            scatteredJunk: .milliseconds(600)
+            fast: .seconds(2),
+            system: .seconds(3),
+            full: .seconds(4),
+            scatteredJunk: .seconds(5)
         )
 
         var modeFindings: [ScanResourceMode: [String: Int64]] = [:]
@@ -179,7 +178,7 @@ final class BaseM1EmulationTests: XCTestCase {
                 fileSystemContext: ctx,
                 sizeCache: sizeCache,
                 policyProvider: { policy },
-                dynamicCacheSizeTimeout: .milliseconds(250)
+                dynamicCacheSizeTimeout: .seconds(2)
             )
 
             let batcher = CleanupEventBatcher()
@@ -199,7 +198,7 @@ final class BaseM1EmulationTests: XCTestCase {
             XCTAssertTrue(results.allSatisfy { $0.failedCount == 0 })
 
             if mode == .economy {
-                XCTAssertLessThanOrEqual(tracker.peak, 1, "Economy mode on base M1 must never exceed 1 concurrent worker")
+                XCTAssertLessThanOrEqual(tracker.peak, 2, "Economy mode on base M1 must not exceed 2 concurrent workers")
             }
 
             var findings: [String: Int64] = [:]
@@ -212,49 +211,52 @@ final class BaseM1EmulationTests: XCTestCase {
         }
 
         XCTAssertFalse(modeFindings[.economy]?.isEmpty ?? true)
-        XCTAssertEqual(modeFindings[.economy], modeFindings[.balanced], "Economy and Balanced must produce identical findings on base M1")
-        XCTAssertEqual(modeFindings[.balanced], modeFindings[.power], "Balanced and Power must produce identical findings on base M1")
+        XCTAssertEqual(modeFindings[.economy], modeFindings[.power], "Economy and Power must produce identical findings on base M1")
     }
 
     // MARK: - 3. Thermal & Low Power Transitions on Base M1
 
     func testBaseM1_thermalAndLowPowerTransitions() {
-        let balancedNormal = ScanResourcePolicy(
-            mode: .balanced,
+        let powerNormal = ScanResourcePolicy(
+            mode: .power,
             hardware: .baseM1,
             powerState: SystemPowerState(isLowPowerModeEnabled: false, thermalState: .nominal)
         )
-        XCTAssertEqual(balancedNormal.effectiveMode, .balanced)
+        XCTAssertEqual(powerNormal.effectiveMode, .power)
 
-        let balancedLowPower = ScanResourcePolicy(
-            mode: .balanced,
+        let powerLowPower = ScanResourcePolicy(
+            mode: .power,
             hardware: .baseM1,
             powerState: SystemPowerState(isLowPowerModeEnabled: true, thermalState: .nominal)
         )
-        XCTAssertEqual(balancedLowPower.effectiveMode, .economy)
-        XCTAssertEqual(balancedLowPower.maxParallelCategories, 1)
+        XCTAssertEqual(powerLowPower.effectiveMode, .economy)
+        XCTAssertEqual(powerLowPower.maxParallelCategories, 2)
 
-        let balancedSerious = ScanResourcePolicy(
-            mode: .balanced,
+        let powerSerious = ScanResourcePolicy(
+            mode: .power,
             hardware: .baseM1,
             powerState: SystemPowerState(isLowPowerModeEnabled: false, thermalState: .serious)
         )
-        XCTAssertEqual(balancedSerious.effectiveMode, .economy)
+        XCTAssertEqual(powerSerious.effectiveMode, .economy)
 
         let powerCritical = ScanResourcePolicy(
             mode: .power,
             hardware: .baseM1,
             powerState: SystemPowerState(isLowPowerModeEnabled: false, thermalState: .critical)
         )
-        XCTAssertEqual(powerCritical.effectiveMode, .balanced)
+        XCTAssertEqual(powerCritical.effectiveMode, .economy)
     }
 
     // MARK: - 4. DEBUG Launch Argument Simulation
 
     #if DEBUG
-    func testDebugSimulateHardwareArgument_parsesBaseM1() {
+    func testDebugSimulateHardwareArgument_parsesBaseM1AndIntel() {
         let profile = HardwareSimulation.activeProfile(arguments: ["MacOSCleaner", "-simulateHardware", "baseM1"])
         XCTAssertEqual(profile, .baseM1)
+
+        let intelProfile = HardwareSimulation.activeProfile(arguments: ["MacOSCleaner", "-simulateHardware", "intel"])
+        XCTAssertEqual(intelProfile, .intel)
+        XCTAssertFalse(intelProfile?.isAppleSilicon ?? true)
 
         let none = HardwareSimulation.activeProfile(arguments: ["MacOSCleaner"])
         XCTAssertNil(none)

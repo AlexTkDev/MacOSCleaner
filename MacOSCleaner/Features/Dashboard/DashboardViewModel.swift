@@ -200,43 +200,22 @@ class DashboardViewModel: ObservableObject {
         let stream = AsyncStream<(key: String, bytes: Int64, finished: Bool)> { continuation in
             let producer = Task.detached(priority: policy.taskPriority) {
                 await ScanResourcePolicy.$active.withValue(policy) {
-                    await withTaskGroup(of: Void.self) { group in
-                        var iterator = scanSpecs.makeIterator()
-                        var launched = 0
-                        while launched < maxConcurrent, let spec = iterator.next() {
-                            launched += 1
-                            group.addTask(priority: policy.taskPriority) {
-                                var completedPathBytes: Int64 = 0
-                                for path in spec.paths {
-                                    if Task.isCancelled { break }
-                                    let baseBytes = completedPathBytes
-                                    let pathSize = await Self.calculatePathSize(path) { partial in
-                                        continuation.yield((spec.id, baseBytes + partial, false))
-                                    }
-                                    completedPathBytes += pathSize
-                                    continuation.yield((spec.id, completedPathBytes, false))
-                                }
-                                continuation.yield((spec.id, completedPathBytes, true))
+                    await BoundedConcurrency.forEach(
+                        scanSpecs,
+                        maxConcurrent: maxConcurrent,
+                        priority: policy.taskPriority
+                    ) { spec in
+                        var completedPathBytes: Int64 = 0
+                        for path in spec.paths {
+                            if Task.isCancelled { break }
+                            let baseBytes = completedPathBytes
+                            let pathSize = await Self.calculatePathSize(path) { partial in
+                                continuation.yield((spec.id, baseBytes + partial, false))
                             }
+                            completedPathBytes += pathSize
+                            continuation.yield((spec.id, completedPathBytes, false))
                         }
-
-                        for await _ in group {
-                            if !Task.isCancelled, let spec = iterator.next() {
-                                group.addTask(priority: policy.taskPriority) {
-                                    var completedPathBytes: Int64 = 0
-                                    for path in spec.paths {
-                                        if Task.isCancelled { break }
-                                        let baseBytes = completedPathBytes
-                                        let pathSize = await Self.calculatePathSize(path) { partial in
-                                            continuation.yield((spec.id, baseBytes + partial, false))
-                                        }
-                                        completedPathBytes += pathSize
-                                        continuation.yield((spec.id, completedPathBytes, false))
-                                    }
-                                    continuation.yield((spec.id, completedPathBytes, true))
-                                }
-                            }
-                        }
+                        continuation.yield((spec.id, completedPathBytes, true))
                     }
                     continuation.finish()
                 }

@@ -35,6 +35,19 @@ public struct OperationRecord: Identifiable, Codable, Sendable {
         self.failed = failed
     }
 
+    public func withDeletionMode(_ mode: DeletionMode) -> OperationRecord {
+        OperationRecord(
+            id: id,
+            itemPath: itemPath,
+            status: status,
+            bytesFreed: bytesFreed,
+            categoryCode: categoryCode,
+            deletionMode: mode.rawValue,
+            skipped: skipped,
+            failed: failed
+        )
+    }
+
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.id = try container.decode(UUID.self, forKey: .id)

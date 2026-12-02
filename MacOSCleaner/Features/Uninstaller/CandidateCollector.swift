@@ -63,12 +63,7 @@ public actor CandidateCollector {
         if let darwinCacheDirectory {
             self.darwinUserDirectories = [darwinCacheDirectory.resolvingSymlinksInPath()]
         } else {
-            let parent = fileManager.temporaryDirectory
-                .deletingLastPathComponent()
-                .resolvingSymlinksInPath()
-            self.darwinUserDirectories = ["C", "T", "X"].map {
-                parent.appendingPathComponent($0, isDirectory: true)
-            }
+            self.darwinUserDirectories = DarwinUserDirectories.current(fileManager: fileManager).allDirectories
         }
         self.receiptsDirectory = (receiptsDirectory
             ?? URL(fileURLWithPath: "/private/var/db/receipts", isDirectory: true))

@@ -452,9 +452,9 @@ public actor TCCService {
     private func resolveIdentities(for bundleIndex: [String: URL]) async -> [String: AppIdentity] {
         let runner = (commandRunner as? CommandRunner) ?? CommandRunner()
         let entries = bundleIndex.map { BundleEntry(bundleID: $0.key, url: $0.value) }
-        let resolved: [ResolvedIdentity] = (try? await UninstallerService.mapWithBoundedConcurrency(
-            items: entries,
-            maxConcurrent: UninstallerService.maxConcurrentDiscoveryTasks
+        let resolved: [ResolvedIdentity] = (try? await BoundedConcurrency.map(
+            entries,
+            maxConcurrent: ScanResourcePolicy.current.maxParallelCategories
         ) { entry in
             let identity = await AppIdentity.resolve(from: entry.url, commandRunner: runner)
             return ResolvedIdentity(bundleID: entry.bundleID, identity: identity)

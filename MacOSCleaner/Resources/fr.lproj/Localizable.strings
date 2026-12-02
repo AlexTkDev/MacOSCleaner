@@ -336,11 +336,6 @@
 "cleanup_option_imovie_final_cut_sub" = "Supprime les caches iMovie et Final Cut Pro. Les bibliothèques dans Films sont conservées.";
 "cleanup_option_sleep_image" = "Nettoyer l'image de veille (Sleep Image)";
 "cleanup_option_sleep_image_sub" = "Supprime le fichier d’hibernation. macOS le recrée à la prochaine mise en veille.";
-"cleanup_option_font_cache" = "Vider le cache des polices";
-"cleanup_option_font_cache_sub" = "Supprime les bases de données de polices (atsutil). Redémarrage requis.";
-"cleanup_font_cache_confirm_title" = "Vider le cache des polices ?";
-"cleanup_font_cache_confirm_message" = "La suppression du cache des polices peut dégrader l'affichage du texte dans les applications ouvertes jusqu'au redémarrage du Mac.";
-"cleanup_font_cache_confirm_action" = "Vider (redémarrage requis)";
 "cleanup_extended_title" = "Nettoyage étendu";
 "cleanup_start_scan" = "Démarrer l'analyse";
 "cleanup_failed" = "Échec du nettoyage";
@@ -587,7 +582,6 @@
 "category.ai_models" = "Modèles IA & Données LLM";
 "category.installer_packages" = "Paquets d'installation";
 "category.dns_flush" = "Cache DNS";
-"category.font_cache" = "Cache des polices";
 "category.sleep_image" = "Image de veille";
 "category.duplicate_files" = "Fichiers en doublon";
 "category.unused_apps" = "Applications inutilisées";
@@ -1167,8 +1161,6 @@
 "scan_updated_just_now" = "à l'instant";
 "cleanup_restart_recommended_title" = "Redémarrage recommandé";
 "cleanup_restart_recommended_body" = "Les services macOS peuvent conserver des références aux caches supprimés en mémoire. Un redémarrage libère les blocs APFS et actualise les index système.";
-"cleanup_restart_required_title" = "Redémarrage requis";
-"cleanup_restart_font_cache_body" = "Le cache des polices système a été vidé. Redémarrez votre Mac pour éviter des anomalies d'affichage du texte dans les apps ouvertes.";
 "uninstaller_restart_recommended_title" = "Redémarrage recommandé";
 "uninstaller_restart_recommended_body" = "Des composants système (daemons, extensions ou modules) ont été supprimés. Redémarrez votre Mac pour les décharger complètement de la mémoire.";
 "restart_mac_button" = "Redémarrer le Mac…";
@@ -1188,20 +1180,20 @@
 /* Scan Resource Performance & Economy Banner (3.1.0) */
 "cleanup_size_unknown" = "Taille inconnue";
 "scan_resource_mode.economy" = "Economy";
-"scan_resource_mode.balanced" = "Balanced";
 "scan_resource_mode.power" = "Power";
-"scan_resource_mode.economy.desc" = "Fonctionne uniquement sur les cœurs économes afin que macOS et vos autres apps restent réactifs. L'analyse et le nettoyage prennent plus de temps, avec des résultats identiques.";
-"scan_resource_mode.balanced.desc" = "Utilise une partie des cœurs en priorité d'arrière-plan pour équilibrer vitesse et fluidité. Bascule automatiquement en Economy en mode économie d'énergie ou en cas de chauffe.";
-"scan_resource_mode.power.desc" = "Utilise tous les cœurs de performance à priorité élevée. Plus rapide sur les Mac dotés de nombreux cœurs et d'un SSD rapide. Peut entraîner chauffe, bruit de ventilation et ralentissements.";
-"resource_mode_banner_message" = "Le mode d'analyse Economy est activé : votre %1$@ dispose de %2$d cœurs de performance. L'analyse s'exécute sur les cœurs économes pour préserver la fluidité. Les éléments trouvés sont identiques, mais l'analyse est plus longue. Modifier dans Réglages → Nettoyage → Performances d'analyse. S'applique à toutes les sections.";
+"scan_resource_mode.economy.desc" = "Utilise une priorité CPU modérée afin que macOS et vos autres apps restent réactifs. Résultats et qualité identiques.";
+"scan_resource_mode.power.desc" = "Utilise tous les cœurs de performance à priorité élevée. Plus rapide sur Apple Silicon multicœur avec un SSD rapide. Bascule en Economy en mode économie d'énergie ou en cas de chauffe.";
+"resource_mode_banner_message" = "Le mode d'analyse Economy est activé (%1$@, cœurs de performance : %2$d). L'analyse réduit la charge CPU pour préserver la fluidité. Les résultats sont identiques. Modifier dans Réglages → Nettoyage → Performances d'analyse. S'applique à toutes les sections.";
+"resource_mode_banner_message_intel" = "Le mode Economy est activé : votre %@ (Intel) n'est pas adapté au mode Power, Economy est donc choisi par défaut pour garder macOS réactif. Vous pouvez activer Power dans Réglages → Nettoyage → Performances d'analyse. S'applique à toutes les sections.";
 "resource_mode_banner_open_settings" = "Ouvrir les réglages";
 "settings_scan_perf_title" = "Performances d'analyse";
 "settings_scan_perf_sub" = "S'applique à toutes les sections : Nettoyage, Désinstalleur, Analyse du disque, Doublons, Tableau de bord";
 "settings_scan_perf_mode_label" = "Mode de ressources";
-"settings_scan_perf_mode_sub" = "Contrôle la priorité CPU, le parallélisme et les délais d'expiration sans réduire la qualité d'analyse";
+"settings_scan_perf_mode_sub" = "Contrôle la priorité CPU et le parallélisme sans réduire la qualité d'analyse";
 "settings_scan_perf_recommended" = "Recommandé pour votre Mac";
 "settings_scan_perf_power_warning" = "Le mode Power est sélectionné alors qu'Economy est recommandé pour ce Mac. Les analyses peuvent entraîner une charge CPU notable et des ralentissements.";
+"settings_scan_perf_power_warning_intel" = "Le mode Power est activé sur un Mac Intel qui n'est pas conçu pour cette charge. Les analyses peuvent provoquer une forte charge CPU, du bruit de ventilation et des ralentissements.";
 "settings_scan_perf_limits_title" = "Limites à connaître";
-"settings_scan_perf_limit_disk" = "La vitesse d'analyse dépend du disque et du système de fichiers : sur un Mac à 4 cœurs de performance, Power accélère peu l'analyse tout en augmentant nettement la charge.";
+"settings_scan_perf_limit_disk" = "La vitesse d'analyse dépend du disque et du système de fichiers : sur les Mac Apple Silicon d'entrée de gamme ou Intel, Power accélère peu l'analyse tout en augmentant nettement la charge.";
 "settings_scan_perf_limit_fda" = "Sans Accès complet au disque, certains emplacements protégés ne peuvent être analysés dans aucun mode.";
 "settings_scan_perf_limit_next_scan" = "Un changement de mode pendant une analyse prendra effet lors de la prochaine analyse.";

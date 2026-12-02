@@ -5,7 +5,6 @@ import os
 
 public enum ScanResourceMode: String, CaseIterable, Identifiable, Sendable {
     case economy
-    case balanced
     case power
 
     public var id: String { rawValue }
@@ -13,7 +12,6 @@ public enum ScanResourceMode: String, CaseIterable, Identifiable, Sendable {
     public var localizedName: String {
         switch self {
         case .economy: return "scan_resource_mode.economy".localized
-        case .balanced: return "scan_resource_mode.balanced".localized
         case .power: return "scan_resource_mode.power".localized
         }
     }
@@ -21,12 +19,11 @@ public enum ScanResourceMode: String, CaseIterable, Identifiable, Sendable {
     public var localizedDescription: String {
         switch self {
         case .economy: return "scan_resource_mode.economy.desc".localized
-        case .balanced: return "scan_resource_mode.balanced.desc".localized
         case .power: return "scan_resource_mode.power.desc".localized
         }
     }
 
-    /// Pure hardware recommendation. Never auto-selects `.power`.
+    /// Pure hardware recommendation: Economy on Intel, VMs without perf levels, <=8 GB RAM, or <=4 P-cores; Power otherwise.
     public static func recommended(for hardware: HardwareProfile) -> ScanResourceMode {
         let eightGB: UInt64 = 8 * 1024 * 1024 * 1024
         if !hardware.isAppleSilicon
@@ -35,7 +32,7 @@ public enum ScanResourceMode: String, CaseIterable, Identifiable, Sendable {
             || hardware.pCoreCount <= 4 {
             return .economy
         }
-        return .balanced
+        return .power
     }
 }
 
@@ -81,7 +78,6 @@ public struct ScanResourcePolicy: Sendable, Equatable {
     public let powerState: SystemPowerState
 
     public let maxParallelCategories: Int
-    public let timeoutMultiplier: Int
 
     @TaskLocal public static var active: ScanResourcePolicy?
 
@@ -102,45 +98,36 @@ public struct ScanResourcePolicy: Sendable, Equatable {
 
         switch resolved {
         case .economy:
-            self.maxParallelCategories = 1
-            self.timeoutMultiplier = 4
-        case .balanced:
-            self.maxParallelCategories = min(4, max(2, hardware.totalPhysicalCores / 2))
-            self.timeoutMultiplier = 2
+            self.maxParallelCategories = min(2, max(1, hardware.pCoreCount / 2))
         case .power:
-            self.maxParallelCategories = min(8, max(1, hardware.pCoreCount))
-            self.timeoutMultiplier = 1
+            self.maxParallelCategories = min(8, max(2, hardware.pCoreCount))
         }
     }
 
     public var taskPriority: TaskPriority {
         switch effectiveMode {
-        case .economy: return .background
-        case .balanced: return .utility
+        case .economy: return .utility
         case .power: return .userInitiated
         }
     }
 
     public var dispatchQoS: DispatchQoS {
         switch effectiveMode {
-        case .economy: return .background
-        case .balanced: return .utility
+        case .economy: return .utility
         case .power: return .userInitiated
         }
     }
 
     public var qualityOfService: QualityOfService {
         switch effectiveMode {
-        case .economy: return .background
-        case .balanced: return .utility
+        case .economy: return .utility
         case .power: return .userInitiated
         }
     }
 
     public var activityOptions: ProcessInfo.ActivityOptions {
         switch effectiveMode {
-        case .economy: return .background
-        case .balanced: return .automaticTerminationDisabled
+        case .economy: return .userInitiatedAllowingIdleSystemSleep
         case .power: return .userInitiated
         }
     }
@@ -152,14 +139,9 @@ public struct ScanResourcePolicy: Sendable, Equatable {
         switch configured {
         case .economy:
             return .economy
-        case .balanced:
+        case .power:
             if powerState.isLowPowerModeEnabled || powerState.isThermalSeriousOrHigher {
                 return .economy
-            }
-            return .balanced
-        case .power:
-            if powerState.thermalState == .critical {
-                return .balanced
             }
             return .power
         }
@@ -229,9 +211,9 @@ public final class CancellationFlag: Sendable {
 /// Runs blocking filesystem/POSIX calls off the Swift Concurrency cooperative thread pool
 /// with the QoS dictated by `ScanResourcePolicy`.
 public enum BlockingIO {
+    // Omit queue-level QoS so submitted blocks honor the per-call DispatchQoS instead of inheriting .utility.
     private static let queue = DispatchQueue(
         label: "com.macos-cleaner.blocking-io",
-        qos: .utility,
         attributes: .concurrent
     )
 

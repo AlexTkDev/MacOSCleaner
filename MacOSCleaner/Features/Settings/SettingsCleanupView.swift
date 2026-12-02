@@ -67,57 +67,64 @@ struct SettingsCleanupView: View {
                             let isSelected = settings.scanResourceMode == mode
                             let tintColor: Color = switch mode {
                             case .economy: .green
-                            case .balanced: .blue
                             case .power: .orange
                             }
 
-                            HStack(alignment: .top, spacing: 10) {
-                                Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(isSelected ? tintColor : Color.secondary)
-                                    .font(.subheadline)
-                                    .padding(.top, 2)
-
-                                VStack(alignment: .leading, spacing: 3) {
-                                    HStack(spacing: 6) {
-                                        Text(mode.localizedName)
-                                            .font(.callout.weight(.medium))
-                                            .foregroundStyle(isSelected ? .primary : .secondary)
-
-                                        if mode == recommended {
-                                            Text("settings_scan_perf_recommended".localized)
-                                                .font(.caption2.bold())
-                                                .padding(.horizontal, 6)
-                                                .padding(.vertical, 2)
-                                                .background(Color.green.opacity(0.15))
-                                                .foregroundStyle(.green)
-                                                .clipShape(Capsule())
-                                        }
-                                    }
-
-                                    Text(mode.localizedDescription)
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                            .padding(10)
-                            .background(isSelected ? Color.primary.opacity(0.04) : Color.clear)
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .contentShape(Rectangle())
-                            .onTapGesture {
+                            Button {
                                 withAnimation(.easeInOut(duration: 0.15)) {
                                     settings.selectScanResourceMode(mode)
                                 }
+                            } label: {
+                                HStack(alignment: .top, spacing: 10) {
+                                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(isSelected ? tintColor : Color.secondary)
+                                        .font(.subheadline)
+                                        .padding(.top, 2)
+
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        HStack(spacing: 6) {
+                                            Text(mode.localizedName)
+                                                .font(.callout.weight(.medium))
+                                                .foregroundStyle(isSelected ? .primary : .secondary)
+
+                                            if mode == recommended {
+                                                Text("settings_scan_perf_recommended".localized)
+                                                    .font(.caption2.bold())
+                                                    .padding(.horizontal, 6)
+                                                    .padding(.vertical, 2)
+                                                    .background(Color.green.opacity(0.15))
+                                                    .foregroundStyle(.green)
+                                                    .clipShape(Capsule())
+                                            }
+                                        }
+
+                                        Text(mode.localizedDescription)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(isSelected ? Color.primary.opacity(0.04) : Color.clear)
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
                         }
                     }
 
                     if settings.scanResourceMode == .power && recommended == .economy {
+                        let warningKey = settings.hardwareProfile.isAppleSilicon
+                            ? "settings_scan_perf_power_warning"
+                            : "settings_scan_perf_power_warning_intel"
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .foregroundStyle(.orange)
                                 .padding(.top, 1)
-                            Text("settings_scan_perf_power_warning".localized)
+                            Text(warningKey.localized)
                                 .font(.caption)
                                 .foregroundStyle(.primary)
                                 .fixedSize(horizontal: false, vertical: true)

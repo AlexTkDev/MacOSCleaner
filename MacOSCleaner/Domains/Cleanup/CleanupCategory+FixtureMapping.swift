@@ -9,7 +9,7 @@ extension CleanupCategory {
     /// Categories backed by native CLI tools that reclaim space directly without Trash.
     public var isDirectCommandCleanup: Bool {
         switch self {
-        case .packageManagers, .docker, .iosSimulators, .timeMachineSnapshots, .dnsFlush, .fontCache:
+        case .packageManagers, .docker, .iosSimulators, .timeMachineSnapshots, .dnsFlush:
             return true
         default:
             return false
@@ -48,7 +48,7 @@ extension CleanupCategory {
             return "sparkles"
         case .installerPackages:
             return "shippingbox.fill"
-        case .dnsFlush, .fontCache:
+        case .dnsFlush:
             return "gearshape.2"
         default:
             return "folder.fill"
@@ -168,8 +168,6 @@ extension CleanupCategory {
             labels.insert("Installer Packages")
         case .dnsFlush:
             labels.insert("DNS Cache")
-        case .fontCache:
-            labels.insert("Font Cache")
         case .projectBuildArtifacts:
             labels.insert("Project build artifacts")
             labels.insert("Project-local build artifacts")

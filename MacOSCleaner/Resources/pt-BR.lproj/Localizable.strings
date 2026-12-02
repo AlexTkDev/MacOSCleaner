@@ -336,11 +336,6 @@
 "cleanup_option_imovie_final_cut_sub" = "Remove os caches do iMovie e do Final Cut Pro. As bibliotecas em Filmes são mantidas.";
 "cleanup_option_sleep_image" = "Limpar imagem de repouso (Sleep Image)";
 "cleanup_option_sleep_image_sub" = "Remove o arquivo de imagem de hibernação. O macOS o recria na próxima suspensão.";
-"cleanup_option_font_cache" = "Limpar cache de fontes";
-"cleanup_option_font_cache_sub" = "Limpa bancos de dados de fontes (atsutil). É necessário reiniciar.";
-"cleanup_font_cache_confirm_title" = "Limpar cache de fontes?";
-"cleanup_font_cache_confirm_message" = "A limpeza do cache de fontes pode corromper a renderização do texto nos aplicativos abertos até que o Mac seja reiniciado.";
-"cleanup_font_cache_confirm_action" = "Limpar (reinicialização necessária)";
 "cleanup_extended_title" = "Limpeza Estendida";
 "cleanup_start_scan" = "Iniciar Escaneamento";
 "cleanup_failed" = "Falha na Limpeza";
@@ -587,7 +582,6 @@
 "category.ai_models" = "Modelos de IA e dados LLM";
 "category.installer_packages" = "Pacotes de instalação";
 "category.dns_flush" = "Cache DNS";
-"category.font_cache" = "Cache de fontes";
 "category.sleep_image" = "Imagem de repouso";
 "category.duplicate_files" = "Arquivos duplicados";
 "category.unused_apps" = "Aplicativos não utilizados";
@@ -1168,8 +1162,6 @@
 "scan_updated_just_now" = "agora mesmo";
 "cleanup_restart_recommended_title" = "Reinicialização recomendada";
 "cleanup_restart_recommended_body" = "Serviços do macOS podem manter referências em memória aos caches apagados. Reiniciar libera os blocos APFS restantes e atualiza os índices do sistema.";
-"cleanup_restart_required_title" = "Reinicialização necessária";
-"cleanup_restart_font_cache_body" = "O cache de fontes do sistema foi limpo. Reinicie o Mac para evitar falhas de exibição de texto nos apps abertos.";
 "uninstaller_restart_recommended_title" = "Reinicialização recomendada";
 "uninstaller_restart_recommended_body" = "Componentes do sistema (daemons, extensões ou plug-ins) foram removidos. Reinicie o Mac para descarregá-los completamente da memória.";
 "restart_mac_button" = "Reiniciar Mac…";
@@ -1189,20 +1181,20 @@
 /* Scan Resource Performance & Economy Banner (3.1.0) */
 "cleanup_size_unknown" = "Tamanho desconhecido";
 "scan_resource_mode.economy" = "Economy";
-"scan_resource_mode.balanced" = "Balanced";
 "scan_resource_mode.power" = "Power";
-"scan_resource_mode.economy.desc" = "Executa apenas nos núcleos de eficiência para manter o macOS e outros apps responsivos. A análise e a limpeza demoram mais, com os mesmos resultados e qualidade.";
-"scan_resource_mode.balanced.desc" = "Usa parte dos núcleos com prioridade em segundo plano, equilibrando velocidade e fluidez. Muda automaticamente para Economy no Modo Pouca Energia ou sob aquecimento.";
-"scan_resource_mode.power.desc" = "Usa todos os núcleos de desempenho com alta prioridade. Mais rápido em Macs com mais núcleos e SSD rápido. Pode gerar calor, ruído das ventoinhas e lentidão em outros apps.";
-"resource_mode_banner_message" = "Modo de análise Economy ativado: seu %1$@ tem %2$d núcleos de desempenho. A análise roda nos núcleos de eficiência para o sistema não travar. Os resultados são idênticos, mas leva mais tempo. Altere em Ajustes → Limpeza → Desempenho da análise. Vale para todas as seções.";
+"scan_resource_mode.economy.desc" = "Usa prioridade moderada de CPU para manter o macOS e outros apps responsivos. Resultados e qualidade idênticos.";
+"scan_resource_mode.power.desc" = "Usa todos os núcleos de desempenho com alta prioridade. Mais rápido em Apple Silicon multicore com SSD rápido. Muda para Economy no Modo Pouca Energia ou sob aquecimento.";
+"resource_mode_banner_message" = "Modo de análise Economy ativado (%1$@, núcleos de desempenho: %2$d). A análise reduz a carga de CPU para o sistema não travar. Os resultados são idênticos. Altere em Ajustes → Limpeza → Desempenho da análise. Vale para todas as seções.";
+"resource_mode_banner_message_intel" = "Modo Economy ativado: seu %@ (Intel) não é adequado para o modo Power, então Economy está ativo por padrão para manter o macOS responsivo. Você pode mudar para Power em Ajustes → Limpeza → Desempenho da análise. Vale para todas as seções.";
 "resource_mode_banner_open_settings" = "Abrir ajustes";
 "settings_scan_perf_title" = "Desempenho da análise";
 "settings_scan_perf_sub" = "Vale para todas as seções: Limpeza, Desinstalador, Analisador de disco, Duplicados, Painel";
 "settings_scan_perf_mode_label" = "Modo de recursos";
-"settings_scan_perf_mode_sub" = "Controla prioridade de CPU, paralelismo e tempos limite sem alterar a qualidade da análise";
+"settings_scan_perf_mode_sub" = "Controla prioridade de CPU e paralelismo sem alterar a qualidade da análise";
 "settings_scan_perf_recommended" = "Recomendado para seu Mac";
 "settings_scan_perf_power_warning" = "O modo Power está selecionado, mas Economy é o recomendado para este Mac. As análises podem causar carga perceptível de CPU e lentidão em outros apps.";
+"settings_scan_perf_power_warning_intel" = "O modo Power foi escolhido em um Mac Intel que não comporta essa carga. As análises podem causar alto uso de CPU, ruído das ventoinhas e lentidão em outros apps.";
 "settings_scan_perf_limits_title" = "Limitações";
-"settings_scan_perf_limit_disk" = "A velocidade da análise depende do disco e do sistema de arquivos; em Macs com 4 núcleos de desempenho, Power costuma acelerar pouco enquanto aumenta bastante a carga.";
+"settings_scan_perf_limit_disk" = "A velocidade depende do disco e do sistema de arquivos; em Macs Apple Silicon básicos ou Intel, Power costuma acelerar pouco enquanto aumenta bastante a carga.";
 "settings_scan_perf_limit_fda" = "Sem Acesso Total ao Disco, áreas protegidas não podem ser analisadas em nenhum modo.";
 "settings_scan_perf_limit_next_scan" = "Alterar o modo durante uma análise entra em vigor na próxima análise.";

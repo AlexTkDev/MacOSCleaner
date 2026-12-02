@@ -124,6 +124,9 @@ struct RootView: View {
             appSettings.applyTheme()
         }
         .task {
+            Task.detached(priority: .userInitiated) {
+                await UserShellEnvironment.shared.prewarm()
+            }
             permissionsManager.refresh()
             permissionsManager.showGuidanceIfNeeded()
             presentUpdateIfReady()

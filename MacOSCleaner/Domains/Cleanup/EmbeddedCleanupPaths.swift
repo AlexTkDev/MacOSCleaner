@@ -278,8 +278,6 @@ public enum EmbeddedCleanupPaths {
     // MARK: - System Caches
 
     public static let systemCaches: [CleanupPath] = [
-        CleanupPath(path: "~/Library/Caches/com.apple.fontd", category: .systemCaches),
-        CleanupPath(path: "~/Library/Caches/com.apple.iconservices", category: .systemCaches),
         CleanupPath(path: "~/Library/Caches/com.apple.parsecd", category: .systemCaches),
     ]
 

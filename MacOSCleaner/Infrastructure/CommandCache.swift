@@ -2,30 +2,16 @@ import Foundation
 
 public actor CommandCache {
     private var known: Set<String> = []
-    private var checked: Set<String> = []
 
     public init() {}
 
-    public func cachedValue(for command: String) -> Bool? {
-        if known.contains(command) { return true }
-        if checked.contains(command) { return false }
-        return nil
-    }
-
-    public func store(_ exists: Bool, for command: String) {
-        if exists {
-            known.insert(command)
-        } else {
-            known.remove(command)
-        }
-        checked.insert(command)
-    }
-
+    /// Caches only confirmed tools. A miss is not stored: a later install or a recovered shell probe must be visible.
     public func resolve(_ command: String, runner: any CommandRunning) async -> Bool {
         if known.contains(command) { return true }
-        if checked.contains(command) { return false }
         let result = await runner.commandExists(command)
-        store(result, for: command)
+        if result {
+            known.insert(command)
+        }
         return result
     }
 }

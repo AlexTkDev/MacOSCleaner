@@ -22,10 +22,13 @@ public struct CleanupCardView: View {
     }
 
     private var relativeDateString: String {
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .short
-        formatter.locale = LanguageManager.shared.currentLocale
-        return formatter.localizedString(for: record.date, relativeTo: Date())
+        record.date.formatted(
+            Date.RelativeFormatStyle(
+                presentation: .numeric,
+                unitsStyle: .abbreviated,
+                locale: LanguageManager.shared.currentLocale
+            )
+        )
     }
 
     private var categoryColor: Color {

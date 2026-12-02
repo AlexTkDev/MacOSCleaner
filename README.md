@@ -53,8 +53,8 @@
 | Principle | Technical Implementation |
 | :--- | :--- |
 | **No Telemetry** | No background daemons, analytics, or remote logging. Only optional GitHub Releases update checks use the network (configurable in Settings). |
-| **Safe Deletion** | Cleanup, Uninstaller, Disk Analyzer, Duplicates, and Startup Services move files to Trash (`trashItem(at:)`) by default. Permanent deletion is opt-in. |
-| **Protected Paths** | Blocklists guard SIP paths, `/System`, `/Library`, `/usr`, `~/.ssh`, user documents, `.env` / `.npmrc` / `.yarnrc` / `.pypirc`, IDE folders (`.vscode`, `.idea`, `.zed`), and Finder favorites (`FavoriteItems.sfl3` / `.sfl4`). |
+| **Safe Deletion** | Cleanup, Uninstaller, Disk Analyzer, Duplicates, and Startup Services move files to Trash (`trashItem(at:)`) by default. Bypass Trash is a Settings switch and is off by default. Package managers, Docker, simulator runtimes, DNS flush, and Time Machine thinning run the tool's own command and do not go through Trash. |
+| **Protected Paths** | Refuses SIP paths, `/System`, `/bin`, `/sbin`, `/private`, `~/.ssh`, `~/.gnupg`, and the user folders Documents, Desktop, Downloads, Movies, Music, and Pictures. `/Library` and `/usr` are refused except known cache and tool locations. Also blocks `.env` / `.npmrc` / `.yarnrc` / `.pypirc`, IDE folders (`.vscode`, `.idea`, `.zed`), and Finder favorites (`FavoriteItems.sfl3` / `.sfl4`). |
 | **Non-Destructive Scan** | Scanning never quits apps or changes files. Cleaning waits up to 3 seconds on soft quit before force-quitting. |
 | **Open Core** | Native Swift 6 with actors and structured concurrency. Core cleanup and scan rules live in readable source. |
 | **On-Device AI** | File hashes and `FoundationModels` explanations run locally on your Mac with no cloud calls. |
@@ -110,14 +110,15 @@
 ## ✨ Features
 
 ### 🧹 Smart Cleanup
-- Scans **42 cleanup categories** across system caches, user logs, browser caches, **305** applications, and **105** developer toolchains (Xcode, Docker, `uv`, `mise`, Rust, Go `modcache`, Python, Node, CocoaPods).
-- Detects old project build folders (checked by project markers), forgotten installers (`.dmg`, `.pkg`, `.iso`, `.zip` inspected without mounting), local AI models (Claude Code, Ollama, MLX, Hugging Face, WhisperKit), and safe Time Machine snapshot thinning (`thinlocalsnapshots`).
+- Scans **41 cleanup categories** across system caches, user logs, browser caches, **305** applications, and **105** developer toolchains (Xcode, Docker, `uv`, `mise`, Rust, Go `modcache`, Python, Node, CocoaPods).
+- Detects old project build folders (checked by project markers), forgotten installers (`.dmg`, `.pkg`, `.iso`, `.zip` inspected without mounting), local AI models (Ollama, Hugging Face, LM Studio, MLX, Whisper), Claude Code and WhisperKit caches, and safe Time Machine snapshot thinning (`thinlocalsnapshots`).
 - Browser cleanup targets exact cache templates per bundle ID — profiles and extensions stay untouched. Review-only items are unchecked by default.
-- Shows live APFS reclaimable space delta, adaptive debug logs, History (`⌘Y`), guarded Font Cache reset with confirmation, and post-cleanup restart prompts (`loginwindow` dialog).
+- Scan performance in Settings → Cleanup is **Economy** (utility priority) or **Power** (performance cores, high priority). Power switches to Economy in Low Power Mode or under thermal pressure. Both modes scan the same categories.
+- After a cleanup that deletes permanently, shows the APFS free-space change. History is `⌘Y`. Debug logs appear only when debug mode is on. A restart uses the system `loginwindow` dialog.
 
 ### 🗑️ App Uninstaller & Leftovers
 - Finds apps in `/Applications`, `~/Applications`, and writable `/Volumes/.../Applications` (including symlinked `.app` targets), even when Spotlight indexing is off.
-- Runs a fast indexed deep scan across **30** evidence signals and **2,427** known remnant paths using bounded concurrency and low memory.
+- Runs a fast indexed deep scan across **30** evidence signals and **2,422** known remnant paths using bounded concurrency and low memory.
 - Uses a 3-stage removal pipeline (soft quit → `launchd` bootout → Trash) with automatic Dock cleanup, inline TCC chips, Intel-only badges, and word-boundary matching to avoid false positives.
 - Standalone Leftovers scanner supports admin escalation, groups `LaunchAgents`/`LaunchDaemons` under `Launch Agents`, preserves versioned plist names (such as `python3.8.plist`), and checks active Homebrew (`homebrew.mxcl.*`, `homebrew.cask.*`), MacPorts, and Nix services so CLI tools are not flagged.
 - Shows a restart banner when removing system daemons, `.kext`/`.systemextension` bundles, privileged helpers, or hardware plug-ins.

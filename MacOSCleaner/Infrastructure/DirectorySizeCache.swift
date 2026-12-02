@@ -19,7 +19,7 @@ public struct CachedDirectoryInfo: Sendable {
 public actor DirectorySizeCache {
     private struct InFlightEntry {
         let task: Task<CachedDirectoryInfo?, Never>
-        var waiters: Int
+        var waiters: Set<UUID>
     }
 
     private var cache: [String: CachedDirectoryInfo] = [:]
@@ -45,9 +45,10 @@ public actor DirectorySizeCache {
             return cached.size
         }
 
+        let waiterID = UUID()
         let task: Task<CachedDirectoryInfo?, Never>
         if var existing = inFlight[path] {
-            existing.waiters += 1
+            existing.waiters.insert(waiterID)
             inFlight[path] = existing
             task = existing.task
         } else {
@@ -61,7 +62,7 @@ public actor DirectorySizeCache {
                     return Self.computeSize(path, cancelFlag: cancelFlag)
                 }
             }
-            inFlight[path] = InFlightEntry(task: created, waiters: 1)
+            inFlight[path] = InFlightEntry(task: created, waiters: [waiterID])
             task = created
         }
 
@@ -69,11 +70,11 @@ public actor DirectorySizeCache {
             await task.value
         } onCancel: {
             Task {
-                await self.releaseWaiter(for: path, cancelIfLast: true)
+                await self.releaseWaiter(id: waiterID, for: path, cancelIfLast: true)
             }
         }
 
-        await releaseWaiter(for: path, cancelIfLast: false)
+        await releaseWaiter(id: waiterID, for: path, cancelIfLast: false)
 
         guard let info, !Task.isCancelled else {
             return nil
@@ -83,10 +84,10 @@ public actor DirectorySizeCache {
         return info.size
     }
 
-    private func releaseWaiter(for path: String, cancelIfLast: Bool) {
+    private func releaseWaiter(id waiterID: UUID, for path: String, cancelIfLast: Bool) {
         guard var entry = inFlight[path] else { return }
-        entry.waiters = max(0, entry.waiters - 1)
-        if entry.waiters == 0 {
+        guard entry.waiters.remove(waiterID) != nil else { return }
+        if entry.waiters.isEmpty {
             if cancelIfLast {
                 entry.task.cancel()
             }

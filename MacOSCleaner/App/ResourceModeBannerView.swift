@@ -26,7 +26,13 @@ enum ResourceModeBannerPolicy {
     }
 
     static func message(for hardware: HardwareProfile) -> String {
-        String(
+        guard hardware.isAppleSilicon else {
+            return String(
+                format: "resource_mode_banner_message_intel".localized,
+                hardware.processorName
+            )
+        }
+        return String(
             format: "resource_mode_banner_message".localized,
             hardware.processorName,
             hardware.pCoreCount

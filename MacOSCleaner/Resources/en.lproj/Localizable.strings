@@ -347,11 +347,6 @@
 "cleanup_option_imovie_final_cut_sub" = "Removes iMovie and Final Cut Pro caches. Libraries stay in Movies.";
 "cleanup_option_sleep_image" = "Clean Sleep Image";
 "cleanup_option_sleep_image_sub" = "Removes the hibernation image file. macOS recreates it on next sleep.";
-"cleanup_option_font_cache" = "Clear Font Cache";
-"cleanup_option_font_cache_sub" = "Clears font database caches (atsutil). Requires a system restart to take effect.";
-"cleanup_font_cache_confirm_title" = "Clear Font Cache?";
-"cleanup_font_cache_confirm_message" = "Clearing font caches can corrupt text and font rendering in open applications until you restart your Mac.";
-"cleanup_font_cache_confirm_action" = "Clear & Restart Required";
 "cleanup_extended_title" = "Extended Cleanup";
 "cleanup_start_scan" = "Start Scan";
 "cleanup_failed" = "Cleanup Failed";
@@ -609,7 +604,6 @@
 "category.ai_models" = "AI Models & LLM Data";
 "category.installer_packages" = "Installer Packages";
 "category.dns_flush" = "DNS Cache";
-"category.font_cache" = "Font Cache";
 "category.sleep_image" = "Sleep Image";
 "category.duplicate_files" = "Duplicate Files";
 "category.unused_apps" = "Unused Apps";
@@ -1205,8 +1199,6 @@
 "scan_updated_just_now" = "just now";
 "cleanup_restart_recommended_title" = "Restart Recommended";
 "cleanup_restart_recommended_body" = "macOS background daemons may hold open handles to deleted caches in memory. Restarting frees remaining APFS blocks and refreshes system indexes.";
-"cleanup_restart_required_title" = "Restart Required";
-"cleanup_restart_font_cache_body" = "The system font cache was cleared. Restart your Mac so open apps rebuild font tables and avoid text rendering glitches.";
 "uninstaller_restart_recommended_title" = "Restart Recommended";
 "uninstaller_restart_recommended_body" = "System components (daemons, extensions, or plug-ins) were removed. Restart your Mac to unload them completely from memory.";
 "restart_mac_button" = "Restart Mac…";
@@ -1226,20 +1218,20 @@
 /* Scan Resource Performance & Economy Banner (3.1.0) */
 "cleanup_size_unknown" = "Size unknown";
 "scan_resource_mode.economy" = "Economy";
-"scan_resource_mode.balanced" = "Balanced";
 "scan_resource_mode.power" = "Power";
-"scan_resource_mode.economy.desc" = "Runs on efficiency cores only so macOS and other apps stay responsive. Scans and cleanup take longer, with identical findings and cleanup quality.";
-"scan_resource_mode.balanced.desc" = "Uses a portion of CPU cores at utility priority for a balance of speed and responsiveness. Automatically switches to Economy in Low Power Mode or under thermal pressure.";
-"scan_resource_mode.power.desc" = "Uses all performance cores at high priority. Faster on Macs with more cores and a fast SSD. May cause heat, fan noise, and slowdowns in other apps during scans.";
-"resource_mode_banner_message" = "Economy scan mode is enabled: your %1$@ has %2$d performance cores. Scanning runs on efficiency cores so your Mac stays responsive. Findings are identical, though scans take longer. Change in Settings → Cleanup → Scan Performance. Applies to all sections.";
+"scan_resource_mode.economy.desc" = "Uses moderate CPU priority so macOS and other apps stay responsive. Identical findings and cleanup quality.";
+"scan_resource_mode.power.desc" = "Uses all performance cores at high priority. Faster on multi-core Apple Silicon with a fast SSD. Automatically switches to Economy in Low Power Mode or under thermal pressure.";
+"resource_mode_banner_message" = "Economy scan mode is enabled (%1$@, performance cores: %2$d). Scanning runs with reduced CPU load so your Mac stays responsive. Findings are identical. Change in Settings → Cleanup → Scan Performance. Applies to all sections.";
+"resource_mode_banner_message_intel" = "Economy scan mode is enabled: your %@ (Intel) isn't suited for Power mode, so Economy is active by default to keep macOS responsive. You can switch to Power in Settings → Cleanup → Scan Performance. Applies to all sections.";
 "resource_mode_banner_open_settings" = "Open Settings";
 "settings_scan_perf_title" = "Scan Performance";
 "settings_scan_perf_sub" = "Applies to all sections: Cleanup, Uninstaller, Disk Analyzer, Duplicates, Dashboard";
 "settings_scan_perf_mode_label" = "Resource Mode";
-"settings_scan_perf_mode_sub" = "Controls CPU priority, parallelism, and timeouts without changing scan quality";
+"settings_scan_perf_mode_sub" = "Controls CPU priority and parallelism without changing scan quality";
 "settings_scan_perf_recommended" = "Recommended for your Mac";
 "settings_scan_perf_power_warning" = "Power mode is selected, while Economy is recommended for this Mac. Scans may cause noticeable CPU load and UI slowdowns in other apps.";
+"settings_scan_perf_power_warning_intel" = "Power mode is selected on an Intel Mac, which isn't suited for this load. Scans may cause heavy CPU usage, fan noise, and slowdowns in other apps.";
 "settings_scan_perf_limits_title" = "Important notes";
-"settings_scan_perf_limit_disk" = "Scanning speed is limited by disk and filesystem I/O, so on Macs with 4 performance cores Power usually speeds up scans only slightly while noticeably increasing load.";
+"settings_scan_perf_limit_disk" = "Scanning speed is limited by disk and filesystem I/O, so on base Apple Silicon or Intel Macs Power usually speeds up scans slightly while noticeably increasing load.";
 "settings_scan_perf_limit_fda" = "Without Full Disk Access, protected locations cannot be scanned in any mode.";
 "settings_scan_perf_limit_next_scan" = "Changing the mode during an active scan takes effect on the next scan.";

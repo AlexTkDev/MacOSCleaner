@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import os
 
 private let scannerLog = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.macos-cleaner", category: "PosixScanner")
 
@@ -51,42 +52,24 @@ public struct PosixScanner: Sendable {
                 let allRoots = safeRoots.filter { fm.fileExists(atPath: $0) }
                 let uniqueRoots = Self.deduplicateRoots(allRoots)
                 let maxConcurrentRoots = max(1, activePolicy.maxParallelCategories)
-                var totalScanned = 0
-                var totalFound = 0
+                let totalsLock = OSAllocatedUnfairLock(initialState: (scanned: 0, found: 0))
 
-                await withTaskGroup(of: (Int, Int).self) { group in
-                    var iterator = uniqueRoots.makeIterator()
-                    var launched = 0
-
-                    while launched < maxConcurrentRoots, let root = iterator.next() {
-                        launched += 1
-                        group.addTask {
-                            await BlockingIO.run(qos: activePolicy.dispatchQoS) { cancelFlag in
-                                Self.scanRoot(root, config: safeConfig, cancelFlag: cancelFlag) { batch in
-                                    continuation.yield(batch)
-                                }
-                            }
+                await BoundedConcurrency.forEach(uniqueRoots, maxConcurrent: maxConcurrentRoots) { root in
+                    let (scanned, found) = await BlockingIO.run(qos: activePolicy.dispatchQoS) { cancelFlag in
+                        Self.scanRoot(root, config: safeConfig, cancelFlag: cancelFlag) { batch in
+                            continuation.yield(batch)
                         }
                     }
-
-                    for await (scanned, found) in group {
-                        totalScanned += scanned
-                        totalFound += found
-                        safeProgress?(totalScanned, totalFound)
-
-                        if !Task.isCancelled, let nextRoot = iterator.next() {
-                            group.addTask {
-                                await BlockingIO.run(qos: activePolicy.dispatchQoS) { cancelFlag in
-                                    Self.scanRoot(nextRoot, config: safeConfig, cancelFlag: cancelFlag) { batch in
-                                        continuation.yield(batch)
-                                    }
-                                }
-                            }
-                        }
+                    let totals = totalsLock.withLock { state -> (Int, Int) in
+                        state.scanned += scanned
+                        state.found += found
+                        return (state.scanned, state.found)
                     }
+                    safeProgress?(totals.0, totals.1)
                 }
 
-                safeProgress?(totalScanned, totalFound)
+                let finalTotals = totalsLock.withLock { ($0.scanned, $0.found) }
+                safeProgress?(finalTotals.0, finalTotals.1)
                 continuation.finish()
             }
 

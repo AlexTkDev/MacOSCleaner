@@ -336,11 +336,6 @@
 "cleanup_option_imovie_final_cut_sub" = "仅清理 iMovie 和 Final Cut Pro 的缓存。影片中的资源库会保留。";
 "cleanup_option_sleep_image" = "清理休眠镜像 (Sleep Image)";
 "cleanup_option_sleep_image_sub" = "删除休眠镜像文件。macOS 下次休眠时会自动重建。";
-"cleanup_option_font_cache" = "清理字体缓存";
-"cleanup_option_font_cache_sub" = "清理字体数据库缓存 (atsutil)。需要重启生效。";
-"cleanup_font_cache_confirm_title" = "确定清理字体缓存？";
-"cleanup_font_cache_confirm_message" = "清理字体缓存可能导致当前打开的应用程序中的文本渲染异常，直到重新启动 Mac。";
-"cleanup_font_cache_confirm_action" = "清理（需要重启）";
 "cleanup_extended_title" = "深度扩展清理";
 "cleanup_start_scan" = "开始扫描";
 "cleanup_failed" = "清理失败";
@@ -587,7 +582,6 @@
 "category.ai_models" = "AI 模型与 LLM 数据";
 "category.installer_packages" = "安装包镜像";
 "category.dns_flush" = "DNS 缓存";
-"category.font_cache" = "字体缓存";
 "category.sleep_image" = "休眠镜像";
 "category.duplicate_files" = "重复文件";
 "category.unused_apps" = "未使用应用";
@@ -1168,8 +1162,6 @@
 "scan_updated_just_now" = "刚刚";
 "cleanup_restart_recommended_title" = "建议重新启动";
 "cleanup_restart_recommended_body" = "macOS 后台服务可能仍在内存中持有已删除缓存的句柄。重新启动可彻底释放剩余的 APFS 块并刷新系统索引。";
-"cleanup_restart_required_title" = "需要重新启动";
-"cleanup_restart_font_cache_body" = "系统字体缓存已清除。请重新启动 Mac，以避免已打开的应用出现文字渲染异常。";
 "uninstaller_restart_recommended_title" = "建议重新启动";
 "uninstaller_restart_recommended_body" = "已移除系统组件（守护进程、扩展或插件）。请重新启动 Mac 以将其从内存中完全卸载。";
 "restart_mac_button" = "重新启动 Mac…";
@@ -1189,20 +1181,20 @@
 /* Scan Resource Performance & Economy Banner (3.1.0) */
 "cleanup_size_unknown" = "大小未知";
 "scan_resource_mode.economy" = "Economy";
-"scan_resource_mode.balanced" = "Balanced";
 "scan_resource_mode.power" = "Power";
-"scan_resource_mode.economy.desc" = "仅在能效核心上运行，保持 macOS 和其他应用流畅响应。扫描与清理耗时更长，但发现项和清理质量完全一致。";
-"scan_resource_mode.balanced.desc" = "以常规后台优先级使用部分核心，兼顾速度与流畅度。低电量模式或机身过热时会自动切换为 Economy。";
-"scan_resource_mode.power.desc" = "以高优先级调用全部性能核心。在核心更多、SSD 更快的 Mac 上速度更快，扫描期间可能出现发热、风扇噪音或其他应用卡顿。";
-"resource_mode_banner_message" = "已启用 Economy 扫描模式：您的 %1$@ 拥有 %2$d 个性能核心。扫描将在能效核心上运行以避免系统卡顿。扫描结果完全相同，但耗时更长。可在 设置 → 清理 → 扫描性能 中更改，对所有板块生效。";
+"scan_resource_mode.economy.desc" = "以适中的 CPU 优先级运行，保持 macOS 和其他应用流畅响应。发现项和清理质量完全一致。";
+"scan_resource_mode.power.desc" = "以高优先级调用全部性能核心。在多核 Apple Silicon 和高速 SSD 上速度更快，低电量模式或过热时会自动切换为 Economy。";
+"resource_mode_banner_message" = "已启用 Economy 扫描模式（%1$@，性能核心：%2$d）。扫描会降低 CPU 负载以避免系统卡顿，扫描结果完全相同。可在 设置 → 清理 → 扫描性能 中更改，对所有板块生效。";
+"resource_mode_banner_message_intel" = "已启用 Economy 扫描模式：您的 %@（Intel）不适合运行 Power 模式，因此默认启用 Economy 以保持系统流畅。如需切换，可前往 设置 → 清理 → 扫描性能。对所有板块生效。";
 "resource_mode_banner_open_settings" = "打开设置";
 "settings_scan_perf_title" = "扫描性能";
 "settings_scan_perf_sub" = "适用于所有板块：清理、卸载器、磁盘分析、重复文件、概览";
 "settings_scan_perf_mode_label" = "资源模式";
-"settings_scan_perf_mode_sub" = "在不降低扫描质量的前提下调整 CPU 优先级、并发数和超时时间";
+"settings_scan_perf_mode_sub" = "在不降低扫描质量的前提下调整 CPU 优先级与并发数";
 "settings_scan_perf_recommended" = "推荐用于您的 Mac";
 "settings_scan_perf_power_warning" = "当前选择了 Power 模式，但此 Mac 推荐使用 Economy。扫描期间可能导致明显 CPU 占用和其他应用卡顿。";
+"settings_scan_perf_power_warning_intel" = "当前在 Intel Mac 上选择了 Power 模式，该处理器不适合承受此负载。扫描期间可能出现高 CPU 占用、风扇噪音及其他应用卡顿。";
 "settings_scan_perf_limits_title" = "说明与限制";
-"settings_scan_perf_limit_disk" = "扫描速度受磁盘和文件系统 I/O 限制，因此在 4 个性能核心的 Mac 上，Power 模式通常提速有限，但负载会明显上升。";
+"settings_scan_perf_limit_disk" = "扫描速度受磁盘和文件系统 I/O 限制，因此在基础款 Apple Silicon 或 Intel Mac 上，Power 模式通常提速有限，但负载会明显上升。";
 "settings_scan_perf_limit_fda" = "未授予完全磁盘访问权限时，任何模式都无法扫描受保护的位置。";
 "settings_scan_perf_limit_next_scan" = "扫描进行中切换模式将在下一次扫描时生效。";

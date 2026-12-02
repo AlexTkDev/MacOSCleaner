@@ -112,9 +112,9 @@ public actor OrphanScanner {
         // 1. Discover installed apps & Homebrew formulae
         let installedURLs = await appDiscovery.findAll()
         let runner = commandRunner
-        let identities = (try? await UninstallerService.mapWithBoundedConcurrency(
-            items: installedURLs,
-            maxConcurrent: UninstallerService.maxConcurrentDiscoveryTasks
+        let identities = (try? await BoundedConcurrency.map(
+            installedURLs,
+            maxConcurrent: ScanResourcePolicy.current.maxParallelCategories
         ) { url in
             await AppIdentity.resolve(from: url, commandRunner: runner)
         }) ?? []

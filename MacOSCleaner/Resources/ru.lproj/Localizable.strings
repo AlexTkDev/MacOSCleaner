@@ -346,11 +346,6 @@
 "cleanup_option_imovie_final_cut_sub" = "Удаляет кэши iMovie и Final Cut Pro. Библиотеки в «Фильмах» не трогает.";
 "cleanup_option_sleep_image" = "Очистить образ сна";
 "cleanup_option_sleep_image_sub" = "Удаляет файл гибернации (/var/vm/sleepimage). macOS воссоздаст его при следующем сне.";
-"cleanup_option_font_cache" = "Очистить кэш шрифтов";
-"cleanup_option_font_cache_sub" = "Очищает базу шрифтов (atsutil). Для вступления в силу требуется перезагрузка.";
-"cleanup_font_cache_confirm_title" = "Очистить кэш шрифтов?";
-"cleanup_font_cache_confirm_message" = "Очистка кэша шрифтов может нарушить отображение текста в открытых приложениях до перезагрузки Mac.";
-"cleanup_font_cache_confirm_action" = "Очистить (нужна перезагрузка)";
 "cleanup_extended_title" = "Расширенная очистка";
 "cleanup_start_scan" = "Начать сканирование";
 "cleanup_failed" = "Ошибка очистки";
@@ -610,7 +605,6 @@
 "category.ai_models" = "AI-модели и LLM-данные";
 "category.installer_packages" = "Установочные пакеты";
 "category.dns_flush" = "Кэш DNS";
-"category.font_cache" = "Кэш шрифтов";
 "category.sleep_image" = "Образ сна";
 "category.duplicate_files" = "Дубликаты файлов";
 "category.unused_apps" = "Неиспользуемые приложения";
@@ -1204,8 +1198,6 @@
 "scan_updated_just_now" = "только что";
 "cleanup_restart_recommended_title" = "Рекомендуется перезагрузка";
 "cleanup_restart_recommended_body" = "Системные службы macOS могут удерживать удалённые кэши в памяти. Перезагрузка полностью освободит блоки APFS и обновит индексы.";
-"cleanup_restart_required_title" = "Требуется перезагрузка";
-"cleanup_restart_font_cache_body" = "Системный кэш шрифтов очищен. Перезагрузите Mac, чтобы избежать искажений текста в открытых приложениях.";
 "uninstaller_restart_recommended_title" = "Рекомендуется перезагрузка";
 "uninstaller_restart_recommended_body" = "Удалены системные компоненты (демоны, расширения или плагины). Перезагрузите Mac для их полной выгрузки из памяти.";
 "restart_mac_button" = "Перезагрузить Mac…";
@@ -1225,20 +1217,20 @@
 /* Scan Resource Performance & Economy Banner (3.1.0) */
 "cleanup_size_unknown" = "Размер не определён";
 "scan_resource_mode.economy" = "Economy";
-"scan_resource_mode.balanced" = "Balanced";
 "scan_resource_mode.power" = "Power";
-"scan_resource_mode.economy.desc" = "Работает только на энергоэффективных ядрах, система и другие приложения остаются отзывчивыми. Скан и очистка идут дольше. Находки и качество очистки те же.";
-"scan_resource_mode.balanced.desc" = "Использует часть ядер с обычным фоновым приоритетом, баланс скорости и отзывчивости. При Low Power Mode и перегреве сам переходит в Economy.";
-"scan_resource_mode.power.desc" = "Все производительные ядра и высокий приоритет. Быстрее на Mac с большим числом ядер и быстрым SSD. Во время скана возможны нагрев, шум вентиляторов и подтормаживания других приложений.";
-"resource_mode_banner_message" = "Включён режим сканирования Economy: у вашего %1$@ %2$d производительных ядра. Сканирование идёт на энергоэффективных ядрах, чтобы система не тормозила. Найдено будет столько же, но займёт больше времени. Изменить: Настройки → Очистка → Производительность сканирования. Настройка действует на все разделы.";
+"scan_resource_mode.economy.desc" = "Сниженная нагрузка на CPU, система и другие приложения остаются отзывчивыми. Находки и качество очистки те же.";
+"scan_resource_mode.power.desc" = "Все производительные ядра и высокий приоритет. Быстрее на многоядерном Apple Silicon с быстрым SSD. При Low Power Mode и перегреве сам переходит в Economy.";
+"resource_mode_banner_message" = "Включён режим сканирования Economy (%1$@, производительных ядер: %2$d). Сканирование идёт со сниженной нагрузкой на CPU, чтобы система не тормозила. Найдено будет столько же. Изменить: Настройки → Очистка → Производительность сканирования. Действует на все разделы.";
+"resource_mode_banner_message_intel" = "Включён режим сканирования Economy: процессор %@ (Intel) не рассчитан на производительный режим Power, поэтому по умолчанию выбран Economy. При желании Power можно включить: Настройки → Очистка → Производительность сканирования. Действует на все разделы.";
 "resource_mode_banner_open_settings" = "Открыть настройки";
 "settings_scan_perf_title" = "Производительность сканирования";
 "settings_scan_perf_sub" = "Действует на все разделы: Очистка, Деинсталлятор, Анализ диска, Дубликаты, Обзор";
 "settings_scan_perf_mode_label" = "Режим ресурсов";
-"settings_scan_perf_mode_sub" = "Управляет приоритетом CPU, параллелизмом и таймаутами без снижения качества сканирования";
+"settings_scan_perf_mode_sub" = "Управляет приоритетом CPU и параллелизмом без снижения качества сканирования";
 "settings_scan_perf_recommended" = "Рекомендуется для вашего Mac";
 "settings_scan_perf_power_warning" = "Выбран режим Power, хотя для этого Mac рекомендован Economy. Во время сканирования возможны заметная нагрузка на CPU и подтормаживания других приложений.";
+"settings_scan_perf_power_warning_intel" = "Выбран режим Power на Mac с процессором Intel — он не рассчитан на такую нагрузку. Во время сканирования возможны сильная загрузка CPU, шум вентиляторов и тормоза других приложений.";
 "settings_scan_perf_limits_title" = "Честные ограничения";
-"settings_scan_perf_limit_disk" = "Скорость сканирования упирается в диск и файловую систему, поэтому на Mac с 4 производительными ядрами Power обычно ускоряет скан немного, а нагрузку повышает заметно.";
+"settings_scan_perf_limit_disk" = "Скорость сканирования упирается в диск и файловую систему, поэтому на базовых Apple Silicon и Intel режим Power ускоряет скан слабо, а нагрузку повышает заметно.";
 "settings_scan_perf_limit_fda" = "Без Full Disk Access часть разделов просканировать нельзя ни в одном режиме.";
 "settings_scan_perf_limit_next_scan" = "Смена режима во время скана применится со следующего скана.";

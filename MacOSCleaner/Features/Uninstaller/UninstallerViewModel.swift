@@ -140,68 +140,43 @@ public final class UninstallerViewModel {
                 }
 
                 let maxConcurrent = max(1, policy.maxParallelCategories)
-                var index = 0
-
-                func nextAppToScan() async -> UninstallerService.AppInfo? {
-                    while !Task.isCancelled && index < fresh.count {
-                        let candidate = fresh[index]
-                        index += 1
-                        let alreadyHandled = await MainActor.run { () -> Bool in
-                            let key = NormalizedPath.key(candidate.url)
-                            if let existingIdx = self.allApps.firstIndex(where: { $0.id == candidate.id || self.sameAppURL($0.url, candidate.url) }),
-                               self.allApps[existingIdx].scanState == .deepScanned {
-                                self.deepScanCompleted = min(self.deepScanTotal, self.deepScanCompleted + 1)
-                                return true
-                            }
-                            if let cached = self.deepScanCache[key] {
-                                self.applyDeepScanResult(cached)
-                                self.deepScanCompleted = min(self.deepScanTotal, self.deepScanCompleted + 1)
-                                return true
-                            }
+                await BoundedConcurrency.forEach(
+                    fresh,
+                    maxConcurrent: maxConcurrent,
+                    priority: policy.taskPriority
+                ) { app in
+                    guard !Task.isCancelled else { return }
+                    let needsScan = await MainActor.run { () -> Bool in
+                        let key = NormalizedPath.key(app.url)
+                        if let existingIdx = self.allApps.firstIndex(where: { $0.id == app.id || self.sameAppURL($0.url, app.url) }),
+                           self.allApps[existingIdx].scanState == .deepScanned {
+                            self.deepScanCompleted = min(self.deepScanTotal, self.deepScanCompleted + 1)
                             return false
                         }
-                        if !alreadyHandled {
-                            return candidate
+                        if let cached = self.deepScanCache[key] {
+                            self.applyDeepScanResult(cached)
+                            self.deepScanCompleted = min(self.deepScanTotal, self.deepScanCompleted + 1)
+                            return false
                         }
+                        return true
                     }
-                    return nil
-                }
-
-                await withTaskGroup(of: (UninstallerService.AppInfo, UninstallerService.AppInfo?).self) { group in
-                    for _ in 0..<maxConcurrent {
-                        guard !Task.isCancelled,
-                              let next = await nextAppToScan() else { break }
-                        group.addTask(priority: policy.taskPriority) {
-                            if let deepScanRunner {
-                                return (next, try? await deepScanRunner(next, mode))
-                            }
-                            return (next, try? await service.deepScan(next, mode: mode, scanIndex: scanIndex))
-                        }
+                    guard needsScan, !Task.isCancelled else { return }
+                    let scanned: UninstallerService.AppInfo?
+                    if let deepScanRunner {
+                        scanned = try? await deepScanRunner(app, mode)
+                    } else {
+                        scanned = try? await service.deepScan(app, mode: mode, scanIndex: scanIndex)
                     }
-
-                    for await (app, scanned) in group {
-                        if Task.isCancelled {
-                            group.cancelAll()
-                            break
-                        }
-                        await MainActor.run {
-                            if let existingIdx = self.allApps.firstIndex(where: { $0.id == app.id || self.sameAppURL($0.url, app.url) }),
-                               self.allApps[existingIdx].scanState == .deepScanned {
-                                self.deepScanCompleted = min(self.deepScanTotal, self.deepScanCompleted + 1)
-                            } else {
-                                if let scanned {
-                                    self.applyDeepScanResult(scanned)
-                                }
-                                self.deepScanCompleted = min(self.deepScanTotal, self.deepScanCompleted + 1)
+                    guard !Task.isCancelled else { return }
+                    await MainActor.run {
+                        if let existingIdx = self.allApps.firstIndex(where: { $0.id == app.id || self.sameAppURL($0.url, app.url) }),
+                           self.allApps[existingIdx].scanState == .deepScanned {
+                            self.deepScanCompleted = min(self.deepScanTotal, self.deepScanCompleted + 1)
+                        } else {
+                            if let scanned {
+                                self.applyDeepScanResult(scanned)
                             }
-                        }
-                        if let next = await nextAppToScan() {
-                            group.addTask(priority: policy.taskPriority) {
-                                if let deepScanRunner {
-                                    return (next, try? await deepScanRunner(next, mode))
-                                }
-                                return (next, try? await service.deepScan(next, mode: mode, scanIndex: scanIndex))
-                            }
+                            self.deepScanCompleted = min(self.deepScanTotal, self.deepScanCompleted + 1)
                         }
                     }
                 }

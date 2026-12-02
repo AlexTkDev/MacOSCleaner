@@ -34,6 +34,15 @@ public final class CleanupItemManager {
         return items.reduce(0) { $0 + Self.selectedSizeBytes(for: $1, seenPaths: &seenPaths) }
     }
 
+    public var hasSelectedItems: Bool {
+        items.contains { item in
+            if item.children.isEmpty {
+                return item.isSelected && item.isDeletable
+            }
+            return item.children.contains { $0.isSelected && $0.isDeletable }
+        }
+    }
+
     // MARK: - File Item Append (new hierarchical flow)
 
     public func appendFileItem(
@@ -146,27 +155,32 @@ public final class CleanupItemManager {
         )
 
         if let parentName = parentName, !parentName.isEmpty {
-            if let idx = items.firstIndex(where: { $0.label == parentName }) {
+            if let idx = parentIndex(for: parentName) {
                 if !items[idx].children.contains(where: { $0.label == label }) {
-                    if !items[idx].children.isEmpty {
+                    if deletable && !items[idx].children.isEmpty {
                         items[idx].sizeMB = max(items[idx].sizeMB, size)
                         items[idx].sizeBytes = max(items[idx].sizeBytes, sizeBytes)
                     } else {
                         items[idx].children.append(newItem)
-                        items[idx].sizeMB = items[idx].children.reduce(0) { $0 + $1.sizeMB }
-                        items[idx].sizeBytes = items[idx].children.reduce(0) { $0 + $1.sizeBytes }
+                        if deletable {
+                            let deletableChildren = items[idx].children.filter(\.isDeletable)
+                            items[idx].sizeMB = deletableChildren.reduce(0) { $0 + $1.sizeMB }
+                            items[idx].sizeBytes = deletableChildren.reduce(0) { $0 + $1.sizeBytes }
+                            items[idx].isSelected = true
+                        }
                     }
                 }
             } else {
                 let parent = CleanupPreviewItem(
                     label: parentName,
-                    sizeMB: size,
-                    sizeBytes: sizeBytes,
-                    risk: .safe,
-                    isSelected: true,
+                    sizeMB: deletable ? size : 0,
+                    sizeBytes: deletable ? sizeBytes : 0,
+                    risk: Self.determineRisk(for: parentName),
+                    isSelected: deletable,
                     isDeletable: true,
                     children: [newItem]
                 )
+                parentIndexByLabel[parentName] = items.count
                 items.append(parent)
             }
         } else {

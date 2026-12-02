@@ -17,17 +17,11 @@ public actor DiskScanner {
         onProgress: @Sendable @escaping (String) -> Void
     ) async throws -> DiskItem {
         let policy = ScanResourcePolicy.current
-        let activity = ProcessInfo.processInfo.beginActivity(
-            options: policy.activityOptions,
-            reason: "Scanning disk space at \(directoryURL.lastPathComponent)"
-        )
-        defer {
-            ProcessInfo.processInfo.endActivity(activity)
-        }
-
         let rootURL = directoryURL.standardizedFileURL
-        return await BlockingIO.run(qos: policy.dispatchQoS) { cancelFlag in
-            Self.scanSynchronously(rootURL: rootURL, cancelFlag: cancelFlag, onProgress: onProgress)
+        return await ScanActivity.run(policy: policy, reason: "Scanning disk space at \(directoryURL.lastPathComponent)") {
+            await BlockingIO.run(qos: policy.dispatchQoS) { cancelFlag in
+                Self.scanSynchronously(rootURL: rootURL, cancelFlag: cancelFlag, onProgress: onProgress)
+            }
         }
     }
 
