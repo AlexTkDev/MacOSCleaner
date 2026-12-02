@@ -663,37 +663,27 @@ public struct CleanupView: View {
     }
     
     private func progressView(title: String, subtitle: String) -> some View {
-        ViewThatFits(in: .vertical) {
-            AnimatedScanView(
+        GeometryReader { proxy in
+            let isCompact = proxy.size.height < 420
+            let needsScroll = proxy.size.height < 300
+            let scanView = AnimatedScanView(
                 title: title,
                 subtitle: subtitle,
                 currentStep: viewModel.currentStep,
                 totalSteps: viewModel.totalSteps,
+                isCompact: isCompact,
                 onCancel: { viewModel.cancel() }
             )
-            .padding(.vertical, 16)
+            .padding(.vertical, isCompact ? 10 : 16)
+            .frame(maxWidth: .infinity)
 
-            AnimatedScanView(
-                title: title,
-                subtitle: subtitle,
-                currentStep: viewModel.currentStep,
-                totalSteps: viewModel.totalSteps,
-                isCompact: true,
-                onCancel: { viewModel.cancel() }
-            )
-            .padding(.vertical, 10)
-
-            ScrollView(.vertical, showsIndicators: false) {
-                AnimatedScanView(
-                    title: title,
-                    subtitle: subtitle,
-                    currentStep: viewModel.currentStep,
-                    totalSteps: viewModel.totalSteps,
-                    isCompact: true,
-                    onCancel: { viewModel.cancel() }
-                )
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity)
+            if needsScroll {
+                ScrollView(.vertical, showsIndicators: false) {
+                    scanView
+                }
+            } else {
+                scanView
+                    .frame(maxHeight: .infinity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -1113,7 +1103,7 @@ struct CleanupFileRow: View {
                     }
                 }
 
-                Text(item.sizeBytes.formattedByteCount())
+                Text(item.isSizeUnknown ? "cleanup_size_unknown".localized : item.sizeBytes.formattedByteCount())
                     .font(.system(.caption, design: .monospaced))
                     .foregroundColor(.secondary)
             }

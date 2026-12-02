@@ -1185,3 +1185,24 @@
 "uninstaller_orphan_cat_launch_agents" = "Agenti di avvio";
 "uninstaller_orphan_cat_other" = "Altro";
 "uninstaller_evidence_score" = "Punteggio: %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "Dimensione sconosciuta";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.balanced" = "Balanced";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "Lavora solo sui core ad alta efficienza così macOS e le altre app restano reattive. Scansione e pulizia richiedono più tempo, con risultati e qualità identici.";
+"scan_resource_mode.balanced.desc" = "Usa una parte dei core con priorità in background per bilanciare velocità e fluidità. Passa automaticamente a Economy in Risparmio energetico o sotto carico termico.";
+"scan_resource_mode.power.desc" = "Usa tutti i core ad alte prestazioni con priorità elevata. Più veloce su Mac con molti core e SSD veloce. Può causare calore, ventole rumorose e rallentamenti di altre app.";
+"resource_mode_banner_message" = "Modalità di scansione Economy attiva: il tuo %1$@ ha %2$d core ad alte prestazioni. La scansione usa i core ad efficienza per non rallentare il sistema. I risultati sono identici, ma richiede più tempo. Modifica in Impostazioni → Pulizia → Prestazioni di scansione. Vale per tutte le sezioni.";
+"resource_mode_banner_open_settings" = "Apri impostazioni";
+"settings_scan_perf_title" = "Prestazioni di scansione";
+"settings_scan_perf_sub" = "Vale per tutte le sezioni: Pulizia, Disinstallatore, Analisi disco, Duplicati, Panoramica";
+"settings_scan_perf_mode_label" = "Modalità risorse";
+"settings_scan_perf_mode_sub" = "Regola priorità CPU, parallelismo e timeout senza ridurre la qualità della scansione";
+"settings_scan_perf_recommended" = "Consigliata per il tuo Mac";
+"settings_scan_perf_power_warning" = "È selezionata la modalità Power, ma per questo Mac è consigliata Economy. Le scansioni possono causare elevato carico CPU e rallentamenti in altre app.";
+"settings_scan_perf_limits_title" = "Limitazioni";
+"settings_scan_perf_limit_disk" = "La velocità dipende dal disco e dal file system: sui Mac con 4 core ad alte prestazioni, Power accelera di poco la scansione ma aumenta sensibilmente il carico.";
+"settings_scan_perf_limit_fda" = "Senza Accesso completo al disco, le aree protette non possono essere scansionate in alcuna modalità.";
+"settings_scan_perf_limit_next_scan" = "Cambiare modalità durante una scansione avrà effetto dalla scansione successiva.";

@@ -1221,3 +1221,24 @@
 "uninstaller_orphan_cat_launch_agents" = "Agentes de inicio";
 "uninstaller_orphan_cat_other" = "Otros";
 "uninstaller_evidence_score" = "Puntuación: %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "Tamaño desconocido";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.balanced" = "Balanced";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "Funciona solo en los núcleos de eficiencia para que macOS y otras apps sigan fluidas. El análisis y la limpieza tardan más, con los mismos hallazgos y calidad.";
+"scan_resource_mode.balanced.desc" = "Usa parte de los núcleos con prioridad en segundo plano para equilibrar velocidad y fluidez. Cambia automáticamente a Economy con Bajo consumo o sobrecalentamiento.";
+"scan_resource_mode.power.desc" = "Usa todos los núcleos de rendimiento con alta prioridad. Más rápido en Mac con más núcleos y SSD rápido. Puede provocar calor, ruido de ventiladores y lentitud en otras apps.";
+"resource_mode_banner_message" = "Modo de análisis Economy activado: tu %1$@ tiene %2$d núcleos de rendimiento. El análisis usa núcleos de eficiencia para mantener el sistema fluido. Encontrará lo mismo, aunque tardará más. Cambia en Ajustes → Limpieza → Rendimiento del análisis. Se aplica a todas las secciones.";
+"resource_mode_banner_open_settings" = "Abrir ajustes";
+"settings_scan_perf_title" = "Rendimiento del análisis";
+"settings_scan_perf_sub" = "Se aplica a todas las secciones: Limpieza, Desinstalador, Analizador de disco, Duplicados, Resumen";
+"settings_scan_perf_mode_label" = "Modo de recursos";
+"settings_scan_perf_mode_sub" = "Controla la prioridad de CPU, el paralelismo y los tiempos de espera sin cambiar la calidad del análisis";
+"settings_scan_perf_recommended" = "Recomendado para tu Mac";
+"settings_scan_perf_power_warning" = "El modo Power está seleccionado, pero Economy es el recomendado para este Mac. Los análisis pueden causar alta carga de CPU y ralentizaciones en otras apps.";
+"settings_scan_perf_limits_title" = "Limitaciones";
+"settings_scan_perf_limit_disk" = "La velocidad de análisis depende del disco y del sistema de archivos, por lo que en Mac con 4 núcleos de rendimiento Power suele acelerar poco mientras aumenta notablemente la carga.";
+"settings_scan_perf_limit_fda" = "Sin Acceso total al disco, las ubicaciones protegidas no pueden analizarse en ningún modo.";
+"settings_scan_perf_limit_next_scan" = "Cambiar de modo durante un análisis se aplicará a partir del siguiente análisis.";

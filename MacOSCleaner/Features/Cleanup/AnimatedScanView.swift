@@ -10,6 +10,7 @@ struct AnimatedScanView: View {
 
     @State private var pulsePhase: Double = 0
     @State private var particlePositions: [Particle] = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let ringCount = 3
     private let particleCount = 6
@@ -53,8 +54,10 @@ struct AnimatedScanView: View {
 
     @ViewBuilder
     private var radarView: some View {
-        TimelineView(.animation(minimumInterval: 0.016, paused: false)) { timeline in
-            let angle = (timeline.date.timeIntervalSince1970 * 90).truncatingRemainder(dividingBy: 360)
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
+            let angle = reduceMotion
+                ? 0
+                : (timeline.date.timeIntervalSince1970 * 90).truncatingRemainder(dividingBy: 360)
 
             ZStack {
                 pulsingRings

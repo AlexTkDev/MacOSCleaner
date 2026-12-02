@@ -13,6 +13,8 @@ public final class CleanupItemManager {
     public var showingAllIds: Set<UUID> = []
 
     private let maxVisibleItems = 50
+    private var parentIndexByLabel: [String: Int] = [:]
+    private var childPathsByParent: [String: Set<String>] = [:]
 
     public init() {}
 
@@ -43,7 +45,8 @@ public final class CleanupItemManager {
         parentName: String?,
         isSelected: Bool = true,
         isCommandBacked: Bool = false,
-        description: String? = nil
+        description: String? = nil,
+        isSizeUnknown: Bool = false
     ) {
         let normalizedPath = Self.normalizePath(path)
         let sizeMB = Int(sizeBytes / (1024 * 1024))
@@ -60,22 +63,24 @@ public final class CleanupItemManager {
             path: normalizedPath,
             modificationDate: modificationDate,
             category: category,
-            isCommandBacked: isCommandBacked
+            isCommandBacked: isCommandBacked,
+            isSizeUnknown: isSizeUnknown
         )
 
         let targetParent = parentName ?? category
 
-        if let idx = items.firstIndex(where: { $0.label == targetParent }) {
-            if !items[idx].children.contains(where: {
-                guard let childPath = $0.path else { return false }
-                return Self.normalizePath(childPath) == normalizedPath
-            }) {
-                items[idx].children.append(newItem)
-                items[idx].sizeMB = items[idx].children.reduce(0) { $0 + $1.sizeMB }
-                items[idx].sizeBytes = items[idx].children.reduce(0) { $0 + $1.sizeBytes }
-                items[idx].isSelected = items[idx].children.contains(where: \.isSelected)
+        if let idx = parentIndex(for: targetParent) {
+            guard childPathsByParent[targetParent, default: []].insert(normalizedPath).inserted else {
+                return
+            }
+            items[idx].children.append(newItem)
+            items[idx].sizeMB += sizeMB
+            items[idx].sizeBytes += sizeBytes
+            if isSelected {
+                items[idx].isSelected = true
             }
         } else {
+            childPathsByParent[targetParent] = [normalizedPath]
             let parent = CleanupPreviewItem(
                 label: targetParent,
                 sizeMB: sizeMB,
@@ -85,7 +90,17 @@ public final class CleanupItemManager {
                 isDeletable: true,
                 children: [newItem]
             )
+            parentIndexByLabel[targetParent] = items.count
             items.append(parent)
+        }
+    }
+
+    public func selectedLeafEntries(underParentLabel label: String) -> [(url: URL, sizeBytes: Int64, isSizeUnknown: Bool)] {
+        guard let idx = parentIndex(for: label) else { return [] }
+        return items[idx].children.compactMap { child in
+            guard child.isSelected, let path = child.path else { return nil }
+            let url = NormalizedPath.url((path as NSString).expandingTildeInPath)
+            return (url: url, sizeBytes: child.sizeBytes, isSizeUnknown: child.isSizeUnknown)
         }
     }
 
@@ -241,12 +256,25 @@ public final class CleanupItemManager {
 
     public func clear() {
         items = []
+        parentIndexByLabel = [:]
+        childPathsByParent = [:]
         selectedItemId = nil
         expandedCategoryIds = []
         showingAllIds = []
     }
 
     // MARK: - Private
+
+    private func parentIndex(for label: String) -> Int? {
+        if let idx = parentIndexByLabel[label], items.indices.contains(idx), items[idx].label == label {
+            return idx
+        }
+        if let idx = items.firstIndex(where: { $0.label == label }) {
+            parentIndexByLabel[label] = idx
+            return idx
+        }
+        return nil
+    }
 
     private func updateItemSelection(_ item: inout CleanupPreviewItem, isSelected: Bool) {
         guard item.isDeletable else { return }

@@ -227,7 +227,7 @@ final class Stage3RegressionTests: XCTestCase {
 
         let installerBox = Collector()
         _ = try await engine.run(categories: [.installerPackages], dryRun: true) { event in
-            if case .fileItem(let path, _, _, _, _, _, _, _, _) = event {
+            if case .fileItem(let path, _, _, _, _, _, _, _, _, _) = event {
                 installerBox.append(path)
             }
         }
@@ -241,7 +241,7 @@ final class Stage3RegressionTests: XCTestCase {
         // Large files must skip installerZip so one file belongs to one category.
         let largeBox = Collector()
         _ = try await engine.run(categories: [.largeFiles], dryRun: true) { event in
-            if case .fileItem(let path, _, _, _, _, _, _, _, _) = event {
+            if case .fileItem(let path, _, _, _, _, _, _, _, _, _) = event {
                 largeBox.append(path)
             }
         }

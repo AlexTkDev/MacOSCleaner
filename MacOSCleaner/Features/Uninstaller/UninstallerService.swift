@@ -232,9 +232,10 @@ public actor UninstallerService {
             progress.percentage = 0.0
         }
 
+        let maxConcurrent = max(1, ScanResourcePolicy.current.maxParallelCategories)
         let results: [AppInfo?] = try await Self.mapWithBoundedConcurrency(
             items: listable,
-            maxConcurrent: Self.maxConcurrentDiscoveryTasks
+            maxConcurrent: maxConcurrent
         ) { url -> AppInfo? in
             do {
                 let app = try await self.discoverAndIndex(url)

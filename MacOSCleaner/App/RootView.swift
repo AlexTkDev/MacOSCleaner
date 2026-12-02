@@ -9,6 +9,8 @@ struct RootView: View {
     @State private var selectedItem: NavigationItem = .dashboard
     @State private var privacyFilterBundleID: String? = nil
     @State private var workspaceStore: WorkspaceStore
+    @State private var isResourceModeBannerVisible: Bool = false
+    @State private var didTriggerAutoScanOnStartup: Bool = false
     let cleanupViewModel: CleanupViewModel
     let journal: TransactionJournal
     let appSettings: AppSettings
@@ -54,6 +56,23 @@ struct RootView: View {
 
                 VStack(spacing: 0) {
                     windowTitleBar
+
+                    if isResourceModeBannerVisible {
+                        ResourceModeBannerView(
+                            hardware: appSettings.hardwareProfile,
+                            onOpenSettings: {
+                                isResourceModeBannerVisible = false
+                                appSettings.hasShownResourceModeBanner = true
+                                appSettings.pendingSettingsNavigation = .cleanupScanPerformance
+                                selectedItem = .settings
+                            },
+                            onDismiss: {
+                                isResourceModeBannerVisible = false
+                                appSettings.hasShownResourceModeBanner = true
+                            }
+                        )
+                        .id(appSettings.language)
+                    }
 
                     contentView(for: selectedItem)
                         .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
@@ -108,16 +127,33 @@ struct RootView: View {
             permissionsManager.refresh()
             permissionsManager.showGuidanceIfNeeded()
             presentUpdateIfReady()
-            if appSettings.autoScanOnStartup && cleanupViewModel.state == .idle {
-                cleanupViewModel.startScan()
+            evaluateResourceModeBanner(previousItem: nil, currentItem: selectedItem)
+            if workspaceStore.dashboardViewModel.lastUpdatedAt != nil {
+                triggerAutoScanIfNeeded()
             }
+        }
+        .onChange(of: selectedItem) { previous, current in
+            evaluateResourceModeBanner(previousItem: previous, currentItem: current)
         }
         .onChange(of: availableUpdate) { _, _ in
             presentUpdateIfReady()
+            evaluateResourceModeBanner(previousItem: nil, currentItem: selectedItem)
         }
         .onChange(of: permissionsManager.showGuidance) { _, showing in
             if !showing {
                 presentUpdateIfReady()
+            }
+            evaluateResourceModeBanner(previousItem: nil, currentItem: selectedItem)
+        }
+        .onChange(of: updatePrompt.showSheet) { _, _ in
+            evaluateResourceModeBanner(previousItem: nil, currentItem: selectedItem)
+        }
+        .onChange(of: appSettings.scanResourceModeAutoAssigned) { _, _ in
+            evaluateResourceModeBanner(previousItem: nil, currentItem: selectedItem)
+        }
+        .onChange(of: workspaceStore.dashboardViewModel.lastUpdatedAt) { _, updatedAt in
+            if updatedAt != nil {
+                triggerAutoScanIfNeeded()
             }
         }
         .onChange(of: appSettings.language) { _, _ in
@@ -125,6 +161,39 @@ struct RootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             permissionsManager.refresh()
+        }
+    }
+
+    private func triggerAutoScanIfNeeded() {
+        guard !didTriggerAutoScanOnStartup,
+              appSettings.autoScanOnStartup,
+              cleanupViewModel.state == .idle else { return }
+        didTriggerAutoScanOnStartup = true
+        cleanupViewModel.startScan()
+    }
+
+    private func evaluateResourceModeBanner(previousItem: NavigationItem?, currentItem: NavigationItem) {
+        if isResourceModeBannerVisible {
+            if let previousItem, previousItem != currentItem {
+                isResourceModeBannerVisible = false
+                appSettings.hasShownResourceModeBanner = true
+                return
+            }
+            if appSettings.hasShownResourceModeBanner || !appSettings.scanResourceModeAutoAssigned || appSettings.scanResourceMode != .economy {
+                isResourceModeBannerVisible = false
+            }
+            return
+        }
+
+        if ResourceModeBannerPolicy.shouldShow(
+            selectedItem: currentItem,
+            mode: appSettings.scanResourceMode,
+            isAutoAssigned: appSettings.scanResourceModeAutoAssigned,
+            hasShownBanner: appSettings.hasShownResourceModeBanner,
+            isFDASheetPresented: permissionsManager.showGuidance,
+            isUpdateSheetPresented: updatePrompt.showSheet
+        ) {
+            isResourceModeBannerVisible = true
         }
     }
 

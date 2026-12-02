@@ -47,7 +47,22 @@ public struct CleanupTimeouts: Sendable {
         }
     }
 
+    public func scaled(by multiplier: Int) -> CleanupTimeouts {
+        let factor = max(1, multiplier)
+        return CleanupTimeouts(
+            fast: fast * factor,
+            system: system * factor,
+            full: full * factor,
+            scatteredJunk: scatteredJunk * factor
+        )
+    }
+
     public static let `default` = CleanupTimeouts()
+}
+
+public enum DirectorySizeMeasurement: Sendable, Equatable {
+    case measured(Int64)
+    case timedOut
 }
 
 // MARK: - Engine Events
@@ -59,7 +74,7 @@ public enum CleanupEngineEvent: Sendable {
     case categoryResult(category: String, label: String, freedMB: Int)
     case preview(label: String, sizeMB: Int, deletable: Bool, parent: String?, description: String?)
     case log(String)
-    case fileItem(path: String, sizeBytes: Int64, modificationDate: Date?, isDirectory: Bool, category: String, parentName: String?, isSelected: Bool = true, isCommandBacked: Bool = false, description: String? = nil)
+    case fileItem(path: String, sizeBytes: Int64, modificationDate: Date?, isDirectory: Bool, category: String, parentName: String?, isSelected: Bool = true, isCommandBacked: Bool = false, description: String? = nil, isSizeUnknown: Bool = false)
 }
 
 // MARK: - Cleanup Result
@@ -180,6 +195,8 @@ public actor CleanupEngine {
     private let safetyManager: SafetyManager
     private let timeouts: CleanupTimeouts
     private let fileSystemContext: FileSystemContext
+    private let policyProvider: @Sendable () -> ScanResourcePolicy
+    private let dynamicCacheSizeTimeout: Duration
     private let fm = FileManager.default
     let fileActor: FileCleanupActor
     let processActor: ProcessCleanupActor
@@ -189,7 +206,10 @@ public actor CleanupEngine {
         commandRunner: any CommandRunning = CommandRunner(),
         safetyManager: SafetyManager? = nil,
         timeouts: CleanupTimeouts = .default,
-        fileSystemContext: FileSystemContext = .production
+        fileSystemContext: FileSystemContext = .production,
+        sizeCache: DirectorySizeCache? = nil,
+        policyProvider: (@Sendable () -> ScanResourcePolicy)? = nil,
+        dynamicCacheSizeTimeout: Duration = .seconds(5)
     ) {
         self.commandRunner = commandRunner
         self.fileSystemContext = fileSystemContext
@@ -199,7 +219,9 @@ public actor CleanupEngine {
         )
         self.safetyManager = safety
         self.timeouts = timeouts
-        let sharedSizeCache = DirectorySizeCache()
+        self.policyProvider = policyProvider ?? { ScanResourcePolicy.active ?? ScanResourcePolicyCenter.shared.currentPolicy() }
+        self.dynamicCacheSizeTimeout = dynamicCacheSizeTimeout
+        let sharedSizeCache = sizeCache ?? DirectorySizeCache()
         self.sizeCache = sharedSizeCache
         self.fileActor = FileCleanupActor(
             safetyManager: safety,
@@ -211,7 +233,7 @@ public actor CleanupEngine {
 
     // MARK: - Public Interface
 
-    /// Runs cleanup for the specified categories with parallel execution.
+    /// Runs cleanup for the specified categories with parallel execution bounded by `ScanResourcePolicy`.
     public func run(
         categories: [CleanupCategory],
         dryRun: Bool = false,
@@ -220,69 +242,72 @@ public actor CleanupEngine {
     ) async throws -> [CleanupEngineResult] {
         var results: [CleanupEngineResult] = []
         let total = categories.count
-
-        let maxConcurrency = dryRun ? min(4, max(1, ProcessInfo.processInfo.activeProcessorCount)) : 1
+        let policy = policyProvider()
+        let maxConcurrency = dryRun ? max(1, policy.maxParallelCategories) : 1
 
         var pending = Array(categories.enumerated())
         var completedCount = 0
 
-        return await CleanupEngine.$currentSelectedPaths.withValue(options.selectedPaths) {
-            await CleanupEngine.$currentBypassTrash.withValue(options.bypassTrash) {
-            await CleanupEngine.$currentPlannedCategories.withValue(Set(categories)) {
-            await withTaskGroup(of: (Int, String, [CleanupEngineResult]).self) { group in
+        return await ScanResourcePolicy.$active.withValue(policy) {
+            await CleanupEngine.$currentSelectedPaths.withValue(options.selectedPaths) {
+                await CleanupEngine.$currentBypassTrash.withValue(options.bypassTrash) {
+                    await CleanupEngine.$currentPlannedCategories.withValue(Set(categories)) {
+                        await withTaskGroup(of: (Int, String, [CleanupEngineResult]).self) { group in
+                            for (index, category) in pending.prefix(maxConcurrency) {
+                                let title = Self.titleForCategory(category)
+                                group.addTask(priority: policy.taskPriority) {
+                                    let wrappedProgress: (@Sendable (CleanupEngineEvent) -> Void)? = { event in
+                                        if case .result(let label, let freedMB) = event {
+                                            progress?(.categoryResult(category: title, label: label, freedMB: freedMB))
+                                        } else {
+                                            progress?(event)
+                                        }
+                                    }
+                                    let results = await self.runCategoryWithTimeout(
+                                        category,
+                                        dryRun: dryRun,
+                                        options: options,
+                                        policy: policy,
+                                        progress: wrappedProgress
+                                    )
+                                    return (index, title, results)
+                                }
+                            }
+                            pending.removeFirst(min(maxConcurrency, pending.count))
 
-                for (index, category) in pending.prefix(maxConcurrency) {
-                let title = Self.titleForCategory(category)
-                group.addTask {
-                    let wrappedProgress: (@Sendable (CleanupEngineEvent) -> Void)? = { event in
-                        if case .result(let label, let freedMB) = event {
-                            progress?(.categoryResult(category: title, label: label, freedMB: freedMB))
-                        } else {
-                            progress?(event)
-                        }
-                    }
-                    let results = await self.runCategoryWithTimeout(
-                        category,
-                        dryRun: dryRun,
-                        options: options,
-                        progress: wrappedProgress
-                    )
-                    return (index, title, results)
-                }
-            }
-            pending.removeFirst(min(maxConcurrency, pending.count))
+                            for await (_, title, categoryResults) in group {
+                                completedCount += 1
+                                progress?(.step(current: completedCount, total: total, title: title))
+                                results.append(contentsOf: categoryResults)
 
-            for await (_, title, categoryResults) in group {
-                completedCount += 1
-                progress?(.step(current: completedCount, total: total, title: title))
-                results.append(contentsOf: categoryResults)
-
-                if let next = pending.first {
-                    let nextCategory = next.element
-                    let nextTitle = Self.titleForCategory(nextCategory)
-                    group.addTask {
-                        let wrappedProgress: (@Sendable (CleanupEngineEvent) -> Void)? = { event in
-                            if case .result(let label, let freedMB) = event {
-                                progress?(.categoryResult(category: nextTitle, label: label, freedMB: freedMB))
-                            } else {
-                                progress?(event)
+                                if let next = pending.first {
+                                    let nextCategory = next.element
+                                    let nextTitle = Self.titleForCategory(nextCategory)
+                                    group.addTask(priority: policy.taskPriority) {
+                                        let wrappedProgress: (@Sendable (CleanupEngineEvent) -> Void)? = { event in
+                                            if case .result(let label, let freedMB) = event {
+                                                progress?(.categoryResult(category: nextTitle, label: label, freedMB: freedMB))
+                                            } else {
+                                                progress?(event)
+                                            }
+                                        }
+                                        let results = await self.runCategoryWithTimeout(
+                                            nextCategory,
+                                            dryRun: dryRun,
+                                            options: options,
+                                            policy: policy,
+                                            progress: wrappedProgress
+                                        )
+                                        return (next.offset, nextTitle, results)
+                                    }
+                                    pending.removeFirst()
+                                }
                             }
                         }
-                        let results = await self.runCategoryWithTimeout(
-                            nextCategory,
-                            dryRun: dryRun,
-                            options: options,
-                            progress: wrappedProgress
-                        )
-                        return (next.offset, nextTitle, results)
-                    }
-                    pending.removeFirst()
-                }
-            }
-        }
 
-        return results
-            }
+                        return results
+                    }
+                }
             }
         }
     }
@@ -291,9 +316,10 @@ public actor CleanupEngine {
         _ category: CleanupCategory,
         dryRun: Bool,
         options: CleanupOptions,
+        policy: ScanResourcePolicy,
         progress: (@Sendable (CleanupEngineEvent) -> Void)?
     ) async -> [CleanupEngineResult] {
-        let timeout = timeouts.timeout(for: category)
+        let timeout = timeouts.scaled(by: policy.timeoutMultiplier).timeout(for: category)
         let title = Self.titleForCategory(category)
         do {
             let results = try await withTimeout(timeout) {
@@ -391,6 +417,11 @@ public actor CleanupEngine {
         heavyContainerBundleIDs.contains(entry)
     }
 
+    /// Clears cached directory sizes before executing a cleanup pass.
+    public func invalidateSizeCache() async {
+        await sizeCache.invalidateAll()
+    }
+
     /// Scans the specified categories without deletion.
     public func scan(
         categories: [CleanupCategory],
@@ -423,17 +454,45 @@ public actor CleanupEngine {
         }
     }
 
-    // MARK: - Size Calculation with Timeout
+    // MARK: - Size Calculation with Timeout & ×2 Retry
 
-    /// Calculates directory size with a timeout. Returns 0 if the calculation takes too long.
-    func getDirectorySizeWithTimeout(_ path: String, timeout: Duration = .seconds(10)) async -> Int64 {
+    /// Calculates directory size with mode-scaled timeout and one ×2 retry on timeout
+    /// before reporting `.timedOut` so slow I/O spikes do not silently drop entries.
+    func getDirectorySizeWithTimeout(_ path: String, timeout: Duration = .seconds(10)) async -> DirectorySizeMeasurement {
+        let multiplier = max(1, ScanResourcePolicy.current.timeoutMultiplier)
+        let firstTimeout = timeout * multiplier
+
         do {
-            return try await withTimeout(timeout) {
-                await self.getDirectorySize(path)
+            if let size = try await withTimeout(firstTimeout, operation: {
+                await self.sizeCache.getSizeIfCompleted(for: path)
+            }) {
+                return .measured(size)
             }
+            if Task.isCancelled { return .measured(0) }
+        } catch is CancellationError {
+            return .measured(0)
         } catch {
-            Logger.engine.warning("Size calculation timed out for \(path, privacy: .public)")
-            return 0
+            // First attempt timed out — invalidate partial state and retry once with ×2 timeout.
+            guard !Task.isCancelled else { return .measured(0) }
+            Logger.engine.info("Size calculation timed out for \(path, privacy: .public), retrying with ×2 timeout")
+        }
+
+        await sizeCache.invalidate(path)
+        let retryTimeout = firstTimeout * 2
+
+        do {
+            if let size = try await withTimeout(retryTimeout, operation: {
+                await self.sizeCache.getSizeIfCompleted(for: path)
+            }) {
+                return .measured(size)
+            }
+            if Task.isCancelled { return .measured(0) }
+            return .timedOut
+        } catch is CancellationError {
+            return .measured(0)
+        } catch {
+            Logger.engine.warning("Size calculation timed out after retry for \(path, privacy: .public)")
+            return .timedOut
         }
     }
 
@@ -647,7 +706,8 @@ extension CleanupEngine {
             parentName: parentName,
             isSelected: isSelected,
             isCommandBacked: isCommandBacked,
-            description: item.description
+            description: item.description,
+            isSizeUnknown: item.isSizeUnknown
         ))
     }
 
@@ -961,12 +1021,13 @@ extension CleanupEngine {
     func cleanPackageManagers(dryRun: Bool, progress: (@Sendable (CleanupEngineEvent) -> Void)?) async throws -> [CleanupEngineResult] {
         var results: [CleanupEngineResult] = []
         let home = fileSystemContext.homePath
+        let scaledTimeouts = timeouts.scaled(by: ScanResourcePolicy.current.timeoutMultiplier)
         progress?(.log("Checking package managers..."))
 
         // Homebrew
-        if await commandRunner.commandExists("brew") {
+        if await commandExists("brew") {
             progress?(.log("  Homebrew detected"))
-            let cachePath = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("brew --cache 2>/dev/null")]).stdout
+            let cachePath = try? await processActor.runTool("brew", arguments: ["--cache"], timeout: scaledTimeouts.fast).stdout
             let cacheDir = resolvedToolPath(cachePath, fallback: "\(home)/Library/Caches/Homebrew")
             progress?(.log("  Cache path: \(shortPath(cacheDir))"))
 
@@ -984,7 +1045,8 @@ extension CleanupEngine {
                 } else {
                     let before = await getDirectorySize(cacheDir)
                     progress?(.log("  Running: brew cleanup --prune=all -q"))
-                    _ = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("brew cleanup --prune=all -q")], timeout: timeouts.system)
+                    _ = try? await processActor.runTool("brew", arguments: ["cleanup", "--prune=all", "-q"], timeout: scaledTimeouts.system)
+                    await sizeCache.invalidate(cacheDir)
                     let after = await getDirectorySize(cacheDir)
                     let freed = Int(max(0, before - after) / (1024 * 1024))
                     progress?(.log("  Homebrew: freed \(Self.formatBytes(max(0, before - after)))"))
@@ -997,9 +1059,9 @@ extension CleanupEngine {
         }
 
         // npm
-        if await commandRunner.commandExists("npm") {
+        if await commandExists("npm") {
             progress?(.log("  npm detected"))
-            let cachePath = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("npm config get cache 2>/dev/null")], timeout: timeouts.fast).stdout
+            let cachePath = try? await processActor.runTool("npm", arguments: ["config", "get", "cache"], timeout: scaledTimeouts.fast).stdout
             let cacheDir = resolvedToolPath(cachePath, fallback: "\(home)/.npm")
             progress?(.log("  Cache path: \(shortPath(cacheDir))"))
 
@@ -1016,7 +1078,8 @@ extension CleanupEngine {
             } else {
                 let before = await getDirectorySize(cacheDir)
                 progress?(.log("  Running: npm cache clean --force"))
-                _ = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("npm cache clean --force 2>/dev/null")], timeout: timeouts.system)
+                _ = try? await processActor.runTool("npm", arguments: ["cache", "clean", "--force"], timeout: scaledTimeouts.system)
+                await sizeCache.invalidate(cacheDir)
                 let after = await getDirectorySize(cacheDir)
                 var freed = Int(max(0, before - after) / (1024 * 1024))
                 // Fallback: manual cleanup via FileCleanupActor if npm didn't free space
@@ -1039,17 +1102,17 @@ extension CleanupEngine {
         }
 
         // yarn (v1 vs v2+ Berry)
-        if await commandRunner.commandExists("yarn") {
+        if await commandExists("yarn") {
             progress?(.log("  yarn detected"))
-            let versionOut = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("yarn --version 2>/dev/null")]).stdout
+            let versionOut = try? await processActor.runTool("yarn", arguments: ["--version"], timeout: scaledTimeouts.fast).stdout
             let trimmedVer = versionOut?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             let isBerry = !trimmedVer.isEmpty && !trimmedVer.hasPrefix("1.")
             let cachePath = isBerry
                 ? nil
-                : (try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("yarn cache dir 2>/dev/null")]).stdout)
+                : (try? await processActor.runTool("yarn", arguments: ["cache", "dir"], timeout: scaledTimeouts.fast).stdout)
             let defaultYarnCache = isBerry ? "\(home)/.yarn/berry/cache" : "\(home)/Library/Caches/Yarn"
             let cacheDir = resolvedToolPath(cachePath, fallback: defaultYarnCache)
-            let cleanCmd = isBerry ? "yarn cache clean --all 2>/dev/null" : "yarn cache clean 2>/dev/null"
+            let cleanArgs = isBerry ? ["cache", "clean", "--all"] : ["cache", "clean"]
             progress?(.log("  Cache path: \(shortPath(cacheDir))"))
 
             if dryRun {
@@ -1066,7 +1129,8 @@ extension CleanupEngine {
                 } else {
                     let before = await getDirectorySize(cacheDir)
                     progress?(.log("  Running: \(isBerry ? "yarn cache clean --all" : "yarn cache clean")"))
-                    _ = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath(cleanCmd)])
+                    _ = try? await processActor.runTool("yarn", arguments: cleanArgs, timeout: scaledTimeouts.system)
+                    await sizeCache.invalidate(cacheDir)
                     let after = await getDirectorySize(cacheDir)
                     let freed = Int(max(0, before - after) / (1024 * 1024))
                     progress?(.log("  yarn: freed \(Self.formatBytes(max(0, before - after)))"))
@@ -1079,9 +1143,9 @@ extension CleanupEngine {
         }
 
         // pnpm
-        if await commandRunner.commandExists("pnpm") {
+        if await commandExists("pnpm") {
             progress?(.log("  pnpm detected"))
-            let storePath = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("pnpm store path 2>/dev/null")]).stdout
+            let storePath = try? await processActor.runTool("pnpm", arguments: ["store", "path"], timeout: scaledTimeouts.fast).stdout
             let storeDir = resolvedToolPath(storePath, fallback: "\(home)/Library/pnpm/store")
             progress?(.log("  Store path: \(shortPath(storeDir))"))
 
@@ -1099,7 +1163,8 @@ extension CleanupEngine {
                 } else {
                     let before = await getDirectorySize(storeDir)
                     progress?(.log("  Running: pnpm store prune"))
-                    _ = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("pnpm store prune 2>/dev/null")])
+                    _ = try? await processActor.runTool("pnpm", arguments: ["store", "prune"], timeout: scaledTimeouts.system)
+                    await sizeCache.invalidate(storeDir)
                     let after = await getDirectorySize(storeDir)
                     let freed = Int(max(0, before - after) / (1024 * 1024))
                     progress?(.log("  pnpm: freed \(Self.formatBytes(max(0, before - after)))"))
@@ -1131,7 +1196,8 @@ extension CleanupEngine {
                 } else {
                     let before = await getDirectorySize(cocoapodsCacheDir)
                     progress?(.log("  Running: pod cache clean --all"))
-                    _ = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("pod cache clean --all 2>/dev/null")])
+                    _ = try? await processActor.runTool("pod", arguments: ["cache", "clean", "--all"], timeout: scaledTimeouts.system)
+                    await sizeCache.invalidate(cocoapodsCacheDir)
                     let after = await getDirectorySize(cocoapodsCacheDir)
                     let freed = Int(max(0, before - after) / (1024 * 1024))
                     progress?(.log("  CocoaPods: freed \(Self.formatBytes(max(0, before - after)))"))
@@ -1645,9 +1711,13 @@ extension CleanupEngine {
         }
 
         progress?(.log("Checking Docker disk usage (\(dockerHost))..."))
-        let quotedHost = ShellQuoting.shellQuoted(dockerHost)
-        let dfCommand = "docker -H \(quotedHost) system df --format '{{.Reclaimable}}' 2>/dev/null"
-        let result = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", dfCommand])
+        let scaledTimeouts = timeouts.scaled(by: ScanResourcePolicy.current.timeoutMultiplier)
+        let hostArgs = dockerHost.isEmpty ? [] : ["-H", dockerHost]
+        let result = try? await processActor.runTool(
+            "docker",
+            arguments: hostArgs + ["system", "df", "--format", "{{.Reclaimable}}"],
+            timeout: scaledTimeouts.fast
+        )
         let output = result?.stdout.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
         var totalReclaimableMB = 0
@@ -1688,9 +1758,9 @@ extension CleanupEngine {
                 progress?(.log("  skipped (not selected)"))
                 return [CleanupEngineResult(label: "Docker", freedMB: 0, skippedCount: 1)]
             }
-            let pruneCommand = "docker -H \(quotedHost) system prune -af 2>/dev/null"
-            progress?(.log("  Running: \(pruneCommand)"))
-            let prune = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", pruneCommand])
+            let pruneArgs = hostArgs + ["system", "prune", "-af"]
+            progress?(.log("  Running: docker \(pruneArgs.joined(separator: " "))"))
+            let prune = try? await processActor.runTool("docker", arguments: pruneArgs, timeout: scaledTimeouts.system)
             guard prune?.exitCode == 0 else {
                 progress?(.log("  Docker prune failed"))
                 return [CleanupEngineResult(label: "Docker", freedMB: 0, failedCount: 1)]
@@ -1731,9 +1801,10 @@ extension CleanupEngine {
         }
         
         // Fall back to standard Docker CLI (if in PATH)
-        if await commandRunner.commandExists("docker") {
+        if await commandExists("docker") {
             // Test if docker CLI works without explicit host
-            let testResult = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", "docker version 2>/dev/null"])
+            let scaledFast = timeouts.scaled(by: ScanResourcePolicy.current.timeoutMultiplier).fast
+            let testResult = try? await processActor.runTool("docker", arguments: ["version"], timeout: scaledFast)
             if testResult?.exitCode == 0 {
                 return "" // Empty means use default docker CLI
             }
@@ -1755,8 +1826,9 @@ extension CleanupEngine {
         let home = fileSystemContext.homePath
         var extraFreedBytes: Int64 = 0
 
-        if await commandRunner.commandExists("go") {
-            let goCacheOut = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("go env GOCACHE 2>/dev/null")]).stdout
+        if await commandExists("go") {
+            let scaledTimeouts = timeouts.scaled(by: ScanResourcePolicy.current.timeoutMultiplier)
+            let goCacheOut = try? await processActor.runTool("go", arguments: ["env", "GOCACHE"], timeout: scaledTimeouts.fast).stdout
             let goCacheDir = resolvedToolPath(goCacheOut, fallback: "\(home)/Library/Caches/go-build")
             if fm.fileExists(atPath: goCacheDir) {
                 if dryRun {
@@ -1765,7 +1837,8 @@ extension CleanupEngine {
                     emitFileItem(CleanupFileItem(path: goCacheDir, sizeBytes: size, modificationDate: nil, isDirectory: true), category: "Language caches", parentName: "Go Build Cache", progress: progress)
                 } else if !skipsUnselected(goCacheDir, dryRun: dryRun) {
                     let before = await getDirectorySize(goCacheDir)
-                    _ = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", withUserPath("go clean -cache 2>/dev/null")])
+                    _ = try? await processActor.runTool("go", arguments: ["clean", "-cache"], timeout: scaledTimeouts.system)
+                    await sizeCache.invalidate(goCacheDir)
                     let after = await getDirectorySize(goCacheDir)
                     extraFreedBytes += max(0, before - after)
                 }
@@ -1941,6 +2014,7 @@ extension CleanupEngine {
                     maxDepth: nil,
                     batchSize: 1000
                 ),
+                policy: ScanResourcePolicy.current,
                 progress: { scanned, _ in
                     progress?(.log("  Scanned \(scanned) files..."))
                 }
@@ -2178,9 +2252,10 @@ extension CleanupEngine {
             progress?(.log("  Checked \(scannedCount) files in \(downloadDir.replacingOccurrences(of: home, with: "~"))"))
         }
 
-        // IPSW firmware files (run off the actor executor and skip Library/dev trees)
+        // IPSW firmware files (run off cooperative pool and skip Library/dev trees)
         progress?(.log("  Scanning for IPSW firmware files..."))
-        let ipswMatches: [(path: String, size: Int64, label: String)] = await Task.detached(priority: .utility) {
+        let qos = ScanResourcePolicy.current.dispatchQoS
+        let ipswMatches: [(path: String, size: Int64, label: String)] = await BlockingIO.run(qos: qos) { cancelFlag in
             let localFM = FileManager.default
             let skipTopLevel: Set<String> = ["Library", ".Trash", ".gradle", ".pub-cache", ".cargo", ".rustup", ".npm", ".cache"]
             let skipAnyLevel: Set<String> = [".git", "node_modules", ".build", "DerivedData"]
@@ -2188,12 +2263,12 @@ extension CleanupEngine {
             var found: [(String, Int64, String)] = []
 
             for dir in searchDirs {
-                if Task.isCancelled { break }
+                if cancelFlag.isCancelled { break }
                 guard localFM.fileExists(atPath: dir),
                       let enumerator = localFM.enumerator(atPath: dir) else { continue }
 
                 while let item = enumerator.nextObject() as? String {
-                    if Task.isCancelled { break }
+                    if cancelFlag.isCancelled { break }
                     let fullPath = "\(dir)/\(item)"
                     let lastName = (item as NSString).lastPathComponent
                     if (dir == home && skipTopLevel.contains(item))
@@ -2214,7 +2289,7 @@ extension CleanupEngine {
                 }
             }
             return found
-        }.value
+        }
 
         try Task.checkCancellation()
         for match in ipswMatches {
@@ -2327,48 +2402,72 @@ extension CleanupEngine {
             var isDir: ObjCBool = false
             guard fm.fileExists(atPath: entryPath, isDirectory: &isDir), isDir.boolValue else { continue }
 
-            let size = await getDirectorySizeWithTimeout(entryPath, timeout: .seconds(5))
-            if size < 5 * 1024 * 1024 { // < 5 MB, skip
-                continue
-            }
+            let measurement = await getDirectorySizeWithTimeout(entryPath, timeout: dynamicCacheSizeTimeout)
+            try Task.checkCancellation()
 
-            // Check if it's a known-safe reverse-DNS pattern for auto-clean
-            // Apple caches (com.apple.*) are safe at any size >= 5 MB
-            // Other reverse-DNS caches need >= 20 MB (lowered from 50 MB for better coverage)
-            let isAppleCache = entry.hasPrefix("com.apple.")
-            let isSafePattern = entry.contains(".") && (entry.hasPrefix("com.") || entry.hasPrefix("org.") || entry.hasPrefix("io.") || entry.hasPrefix("net.") || entry.hasPrefix("co.") || entry.hasPrefix("ai.") || entry.hasPrefix("ru."))
-            let minSizeForAutoClean: Int64 = isAppleCache ? 5 * 1024 * 1024 : 20 * 1024 * 1024
-
-            if dryRun {
-                // In scan mode: show ALL entries >= 5 MB
-                let isAutoClean = isSafePattern && size >= minSizeForAutoClean
-                if isAutoClean {
-                    autoCleanableItems.append((entry, size))
-                    progress?(.log("  ⊘ \(entry) — \(Self.formatBytes(size)) (would auto-clean)"))
-                    emitFileItem(CleanupFileItem(path: entryPath, sizeBytes: size, modificationDate: nil, isDirectory: true), category: "Dynamic cache discovery", parentName: "Auto-cleanable", progress: progress)
-                } else {
-                    reviewItems.append((entry, size))
-                    progress?(.log("  ℹ \(entry) — \(Self.formatBytes(size)) (review manually)"))
-                    progress?(.preview(
-                        label: "\(entry) — \(shortPath(entryPath))",
-                        sizeMB: Int(size / (1024 * 1024)),
-                        deletable: false,
-                        parent: "Review manually",
-                        description: "Review this cache manually before deleting it."
-                    ))
+            switch measurement {
+            case .timedOut:
+                if dryRun {
+                    progress?(.log("  ⚠️ \(entry) — size calculation timed out after retry, showing with unknown size"))
+                    emitFileItem(
+                        CleanupFileItem(
+                            path: entryPath,
+                            sizeBytes: 0,
+                            modificationDate: nil,
+                            isDirectory: true,
+                            description: "cleanup_size_unknown".localized,
+                            isSizeUnknown: true
+                        ),
+                        category: "Dynamic cache discovery",
+                        parentName: "Review manually",
+                        isSelected: false,
+                        progress: progress
+                    )
                 }
-            } else if isSafePattern && size >= minSizeForAutoClean {
-                if skipsUnselected(entryPath, dryRun: dryRun) {
-                    progress?(.log("  \(entry) — skipped (not selected)"))
+                continue
+            case .measured(let size):
+                if size < 5 * 1024 * 1024 { // < 5 MB, skip
                     continue
                 }
-                do {
-                    let (removedFreed, _) = try await fileActor.removeDirectory(entryPath, dryRun: false, bypassTrash: CleanupEngine.currentBypassTrash, progress: progress)
-                    freed += removedFreed
-                } catch is CancellationError {
-                    throw CancellationError()
-                } catch {
-                    progress?(.log("  Skipped \(entry) — \(error.localizedDescription)"))
+
+                // Check if it's a known-safe reverse-DNS pattern for auto-clean
+                // Apple caches (com.apple.*) are safe at any size >= 5 MB
+                // Other reverse-DNS caches need >= 20 MB (lowered from 50 MB for better coverage)
+                let isAppleCache = entry.hasPrefix("com.apple.")
+                let isSafePattern = entry.contains(".") && (entry.hasPrefix("com.") || entry.hasPrefix("org.") || entry.hasPrefix("io.") || entry.hasPrefix("net.") || entry.hasPrefix("co.") || entry.hasPrefix("ai.") || entry.hasPrefix("ru."))
+                let minSizeForAutoClean: Int64 = isAppleCache ? 5 * 1024 * 1024 : 20 * 1024 * 1024
+
+                if dryRun {
+                    // In scan mode: show ALL entries >= 5 MB
+                    let isAutoClean = isSafePattern && size >= minSizeForAutoClean
+                    if isAutoClean {
+                        autoCleanableItems.append((entry, size))
+                        progress?(.log("  ⊘ \(entry) — \(Self.formatBytes(size)) (would auto-clean)"))
+                        emitFileItem(CleanupFileItem(path: entryPath, sizeBytes: size, modificationDate: nil, isDirectory: true), category: "Dynamic cache discovery", parentName: "Auto-cleanable", progress: progress)
+                    } else {
+                        reviewItems.append((entry, size))
+                        progress?(.log("  ℹ \(entry) — \(Self.formatBytes(size)) (review manually)"))
+                        progress?(.preview(
+                            label: "\(entry) — \(shortPath(entryPath))",
+                            sizeMB: Int(size / (1024 * 1024)),
+                            deletable: false,
+                            parent: "Review manually",
+                            description: "Review this cache manually before deleting it."
+                        ))
+                    }
+                } else if isSafePattern && size >= minSizeForAutoClean {
+                    if skipsUnselected(entryPath, dryRun: dryRun) {
+                        progress?(.log("  \(entry) — skipped (not selected)"))
+                        continue
+                    }
+                    do {
+                        let (removedFreed, _) = try await fileActor.removeDirectory(entryPath, dryRun: false, bypassTrash: CleanupEngine.currentBypassTrash, progress: progress)
+                        freed += removedFreed
+                    } catch is CancellationError {
+                        throw CancellationError()
+                    } catch {
+                        progress?(.log("  Skipped \(entry) — \(error.localizedDescription)"))
+                    }
                 }
             }
         }
@@ -2392,7 +2491,7 @@ extension CleanupEngine {
     func cleanTimeMachineSnapshots(dryRun: Bool, progress: (@Sendable (CleanupEngineEvent) -> Void)?) async throws -> [CleanupEngineResult] {
         progress?(.log("Scanning Time Machine local snapshots..."))
 
-        guard await commandRunner.commandExists("tmutil") else {
+        guard await commandExists("tmutil") else {
             progress?(.log("  tmutil not found, skipped"))
             return [CleanupEngineResult(label: "Time Machine Snapshots", freedMB: 0)]
         }

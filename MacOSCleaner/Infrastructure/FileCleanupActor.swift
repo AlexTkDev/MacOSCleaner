@@ -78,8 +78,8 @@ public actor FileCleanupActor {
             return (size, nil, 0)
         }
 
-        let before = await getDirectorySize(path)
         if dryRun {
+            let before = await getDirectorySize(path)
             progress?(.log("  \(Self.shortPath(path)) — \(Self.formatBytes(before))"))
             guard before >= Self.minPreviewBytes else { return (0, nil, 0) }
             return (before, Self.fileItemForPath(path, size: before, isDirectory: true), 0)
@@ -98,6 +98,7 @@ public actor FileCleanupActor {
             }
             return (0, nil, 1)
         }
+        var freed: Int64 = 0
         var removedCount = 0
         var failedCount = 0
         let runningBundle = Bundle.main.bundlePath
@@ -118,9 +119,27 @@ public actor FileCleanupActor {
                 progress?(.log("  \(Self.shortPath(itemURL.path)) — protected, skipped"))
                 continue
             }
+            // Measure once before deletion so we never need a second post-deletion traversal.
+            var childIsDir: ObjCBool = false
+            fm.fileExists(atPath: itemURL.path, isDirectory: &childIsDir)
+            let itemSize: Int64
+            if childIsDir.boolValue {
+                itemSize = await getDirectorySize(itemURL.path)
+            } else {
+                itemSize = Self.physicalSize(of: itemURL.path, fm: fm)
+            }
             do {
                 try await deleteItem(at: itemURL, bypassTrash: bypassTrash)
-                removedCount += 1
+                if !fm.fileExists(atPath: itemURL.path) {
+                    freed += itemSize
+                    removedCount += 1
+                    if childIsDir.boolValue {
+                        await sizeCache.invalidate(itemURL.path)
+                    }
+                } else {
+                    failedCount += 1
+                    progress?(.log("  \(Self.shortPath(itemURL.path)) — still present after delete, not counting"))
+                }
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -131,8 +150,6 @@ public actor FileCleanupActor {
         }
 
         await sizeCache.invalidate(path)
-        let after = await getDirectorySize(path)
-        let freed = max(0, before - after)
         if failedCount > 0 {
             progress?(.log("  \(Self.shortPath(path)) — removed \(removedCount), failed \(failedCount), freed \(Self.formatBytes(freed))"))
         } else if freed > 0 {
@@ -300,13 +317,14 @@ public actor FileCleanupActor {
         let safety = safetyManager
         let fsContext = fileSystemContext
 
-        // Enumerate off the actor executor so other categories are not blocked on FileCleanupActor.
-        let candidates: [(path: String, size: Int64)] = await Task.detached(priority: .utility) {
+        // Enumerate off the cooperative pool so other categories and UI stay responsive.
+        let qos = ScanResourcePolicy.current.dispatchQoS
+        let candidates: [(path: String, size: Int64)] = await BlockingIO.run(qos: qos) { cancelFlag in
             let localFM = FileManager.default
             guard let enumerator = localFM.enumerator(atPath: path) else { return [] }
             var matched: [(String, Int64)] = []
             while let item = enumerator.nextObject() as? String {
-                if Task.isCancelled { break }
+                if cancelFlag.isCancelled { break }
                 let itemPath = "\(path)/\(item)"
                 let itemURL = URL(fileURLWithPath: itemPath)
                 if Self.pathContainsRunningBundle(itemURL.path, bundlePath: runningBundle) {
@@ -333,7 +351,7 @@ public actor FileCleanupActor {
                 }
             }
             return matched
-        }.value
+        }
 
         try Task.checkCancellation()
 

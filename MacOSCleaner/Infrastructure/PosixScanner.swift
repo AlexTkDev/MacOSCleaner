@@ -37,24 +37,34 @@ public struct PosixScanner: Sendable {
     public nonisolated func scanParallel(
         roots: [String],
         config: Config = .init(),
+        policy: ScanResourcePolicy? = nil,
         progress: (@Sendable (Int, Int) -> Void)? = nil
     ) -> AsyncStream<[Entry]> {
         let safeRoots = roots
         let safeConfig = config
         let safeProgress = progress
+        let activePolicy = policy ?? ScanResourcePolicy.current
+
         return AsyncStream(bufferingPolicy: .unbounded) { continuation in
-            let task = Task {
+            let task = Task.detached(priority: activePolicy.taskPriority) {
                 let fm = FileManager.default
                 let allRoots = safeRoots.filter { fm.fileExists(atPath: $0) }
                 let uniqueRoots = Self.deduplicateRoots(allRoots)
+                let maxConcurrentRoots = max(1, activePolicy.maxParallelCategories)
                 var totalScanned = 0
                 var totalFound = 0
 
                 await withTaskGroup(of: (Int, Int).self) { group in
-                    for root in uniqueRoots {
+                    var iterator = uniqueRoots.makeIterator()
+                    var launched = 0
+
+                    while launched < maxConcurrentRoots, let root = iterator.next() {
+                        launched += 1
                         group.addTask {
-                            Self.scanRoot(root, config: safeConfig) { batch in
-                                continuation.yield(batch)
+                            await BlockingIO.run(qos: activePolicy.dispatchQoS) { cancelFlag in
+                                Self.scanRoot(root, config: safeConfig, cancelFlag: cancelFlag) { batch in
+                                    continuation.yield(batch)
+                                }
                             }
                         }
                     }
@@ -63,6 +73,16 @@ public struct PosixScanner: Sendable {
                         totalScanned += scanned
                         totalFound += found
                         safeProgress?(totalScanned, totalFound)
+
+                        if !Task.isCancelled, let nextRoot = iterator.next() {
+                            group.addTask {
+                                await BlockingIO.run(qos: activePolicy.dispatchQoS) { cancelFlag in
+                                    Self.scanRoot(nextRoot, config: safeConfig, cancelFlag: cancelFlag) { batch in
+                                        continuation.yield(batch)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -87,6 +107,7 @@ public struct PosixScanner: Sendable {
     private static func scanRoot(
         _ root: String,
         config: Config,
+        cancelFlag: CancellationFlag,
         yield: @Sendable ([Entry]) -> Void
     ) -> (Int, Int) {
         var batch: [Entry] = []
@@ -98,7 +119,7 @@ public struct PosixScanner: Sendable {
         var stack: [(path: String, depth: Int)] = [(root, 0)]
 
         while let (currentPath, depth) = stack.popLast() {
-            if Task.isCancelled { break }
+            if cancelFlag.isCancelled { break }
             if let maxDepth = config.maxDepth, depth > maxDepth { continue }
 
             guard let dir = opendir(currentPath) else { continue }
@@ -116,6 +137,7 @@ public struct PosixScanner: Sendable {
             var subdirs: [(String, Int)] = []
 
             while let entry = readdir(dir) {
+                if cancelFlag.isCancelled { break }
                 let name = withUnsafePointer(to: &entry.pointee.d_name) { ptr in
                     String(cString: UnsafeRawPointer(ptr).assumingMemoryBound(to: CChar.self))
                 }

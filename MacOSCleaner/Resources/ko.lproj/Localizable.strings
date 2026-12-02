@@ -1222,3 +1222,24 @@
 "uninstaller_orphan_cat_launch_agents" = "실행 에이전트";
 "uninstaller_orphan_cat_other" = "기타";
 "uninstaller_evidence_score" = "점수: %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "크기 알 수 없음";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.balanced" = "Balanced";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "효율 코어에서만 실행되어 macOS와 다른 앱이 쾌적하게 유지됩니다. 스캔과 정리에 시간이 더 걸리지만 검색 결과와 정리 품질은 동일합니다.";
+"scan_resource_mode.balanced.desc" = "일부 코어를 백그라운드 우선순위로 사용해 속도와 반응성의 균형을 맞춥니다. 저전력 모드나 발열 시 자동으로 Economy로 전환됩니다.";
+"scan_resource_mode.power.desc" = "모든 성능 코어를 높은 우선순위로 사용합니다. 코어가 많고 SSD가 빠른 Mac에서 더 빠르며, 스캔 중 발열·팬 소음·다른 앱 지연이 발생할 수 있습니다.";
+"resource_mode_banner_message" = "Economy 스캔 모드가 켜졌습니다: %1$@에는 성능 코어가 %2$d개 있습니다. 시스템이 느려지지 않도록 효율 코어에서 스캔합니다. 검색 결과는 동일하지만 시간이 더 걸립니다. 설정 → 정리 → 스캔 성능에서 변경할 수 있으며 모든 섹션에 적용됩니다.";
+"resource_mode_banner_open_settings" = "설정 열기";
+"settings_scan_perf_title" = "스캔 성능";
+"settings_scan_perf_sub" = "모든 섹션에 적용: 정리, 앱 제거, 디스크 분석, 중복 파일, 대시보드";
+"settings_scan_perf_mode_label" = "리소스 모드";
+"settings_scan_perf_mode_sub" = "스캔 품질을 유지하면서 CPU 우선순위, 병렬 처리, 시간 제한을 제어합니다";
+"settings_scan_perf_recommended" = "이 Mac에 권장";
+"settings_scan_perf_power_warning" = "이 Mac에는 Economy가 권장되지만 Power 모드가 선택되어 있습니다. 스캔 중 높은 CPU 부하와 다른 앱의 버벅임이 발생할 수 있습니다.";
+"settings_scan_perf_limits_title" = "참고 사항";
+"settings_scan_perf_limit_disk" = "스캔 속도는 디스크와 파일 시스템 I/O의 영향을 받으므로, 성능 코어가 4개인 Mac에서는 Power 모드가 속도를 크게 높이지 못하면서 부하만 크게 늘릴 수 있습니다.";
+"settings_scan_perf_limit_fda" = "전체 디스크 접근 권한이 없으면 어떤 모드에서도 보호된 영역을 스캔할 수 없습니다.";
+"settings_scan_perf_limit_next_scan" = "스캔 중 모드를 변경하면 다음 스캔부터 적용됩니다.";

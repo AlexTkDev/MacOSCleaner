@@ -1221,3 +1221,24 @@
 "uninstaller_orphan_cat_launch_agents" = "Агенты запуска";
 "uninstaller_orphan_cat_other" = "Другое";
 "uninstaller_evidence_score" = "Оценка: %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "Размер не определён";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.balanced" = "Balanced";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "Работает только на энергоэффективных ядрах, система и другие приложения остаются отзывчивыми. Скан и очистка идут дольше. Находки и качество очистки те же.";
+"scan_resource_mode.balanced.desc" = "Использует часть ядер с обычным фоновым приоритетом, баланс скорости и отзывчивости. При Low Power Mode и перегреве сам переходит в Economy.";
+"scan_resource_mode.power.desc" = "Все производительные ядра и высокий приоритет. Быстрее на Mac с большим числом ядер и быстрым SSD. Во время скана возможны нагрев, шум вентиляторов и подтормаживания других приложений.";
+"resource_mode_banner_message" = "Включён режим сканирования Economy: у вашего %1$@ %2$d производительных ядра. Сканирование идёт на энергоэффективных ядрах, чтобы система не тормозила. Найдено будет столько же, но займёт больше времени. Изменить: Настройки → Очистка → Производительность сканирования. Настройка действует на все разделы.";
+"resource_mode_banner_open_settings" = "Открыть настройки";
+"settings_scan_perf_title" = "Производительность сканирования";
+"settings_scan_perf_sub" = "Действует на все разделы: Очистка, Деинсталлятор, Анализ диска, Дубликаты, Обзор";
+"settings_scan_perf_mode_label" = "Режим ресурсов";
+"settings_scan_perf_mode_sub" = "Управляет приоритетом CPU, параллелизмом и таймаутами без снижения качества сканирования";
+"settings_scan_perf_recommended" = "Рекомендуется для вашего Mac";
+"settings_scan_perf_power_warning" = "Выбран режим Power, хотя для этого Mac рекомендован Economy. Во время сканирования возможны заметная нагрузка на CPU и подтормаживания других приложений.";
+"settings_scan_perf_limits_title" = "Честные ограничения";
+"settings_scan_perf_limit_disk" = "Скорость сканирования упирается в диск и файловую систему, поэтому на Mac с 4 производительными ядрами Power обычно ускоряет скан немного, а нагрузку повышает заметно.";
+"settings_scan_perf_limit_fda" = "Без Full Disk Access часть разделов просканировать нельзя ни в одном режиме.";
+"settings_scan_perf_limit_next_scan" = "Смена режима во время скана применится со следующего скана.";

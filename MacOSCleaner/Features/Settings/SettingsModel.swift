@@ -86,6 +86,7 @@ struct SettingsSearchRegistry {
         SettingsItem(id: "notifications", category: .general, titleKey: "settings_notifications", subtitleKey: "settings_notifications_enable_sub", keywords: ["notifications", "уведомления", "alerts", "алерты"], iconName: "bell"),
 
         // Cleanup
+        SettingsItem(id: "scanPerformance", category: .cleanup, titleKey: "settings_scan_perf_title", subtitleKey: "settings_scan_perf_sub", keywords: ["performance", "cpu", "economy", "balanced", "power", "производительность", "ядра", "сканирование", "нагрузка", "режим"], iconName: "gauge.with.dots.needle.33percent"),
         SettingsItem(id: "scanMode", category: .cleanup, titleKey: "scan_mode", subtitleKey: "settings_scan_mode_sub", keywords: ["scan", "uninstaller", "mode", "режим", "сканирование"], iconName: "slider.horizontal.3"),
         SettingsItem(id: "emptyTrash", category: .cleanup, titleKey: "settings_empty_trash_during_cleanup", subtitleKey: "settings_empty_trash_cleanup_sub", keywords: ["empty", "trash", "очистка", "корзина"], iconName: "trash"),
         SettingsItem(id: "bypassTrash", category: .cleanup, titleKey: "settings_bypass_trash_on_uninstall", subtitleKey: "settings_bypass_trash_sub", keywords: ["bypass", "direct", "delete", "обход корзины", "удаление"], iconName: "xmark.bin"),

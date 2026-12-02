@@ -1184,3 +1184,24 @@
 "uninstaller_orphan_cat_launch_agents" = "Agents de lancement";
 "uninstaller_orphan_cat_other" = "Autre";
 "uninstaller_evidence_score" = "Score : %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "Taille inconnue";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.balanced" = "Balanced";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "Fonctionne uniquement sur les cœurs économes afin que macOS et vos autres apps restent réactifs. L'analyse et le nettoyage prennent plus de temps, avec des résultats identiques.";
+"scan_resource_mode.balanced.desc" = "Utilise une partie des cœurs en priorité d'arrière-plan pour équilibrer vitesse et fluidité. Bascule automatiquement en Economy en mode économie d'énergie ou en cas de chauffe.";
+"scan_resource_mode.power.desc" = "Utilise tous les cœurs de performance à priorité élevée. Plus rapide sur les Mac dotés de nombreux cœurs et d'un SSD rapide. Peut entraîner chauffe, bruit de ventilation et ralentissements.";
+"resource_mode_banner_message" = "Le mode d'analyse Economy est activé : votre %1$@ dispose de %2$d cœurs de performance. L'analyse s'exécute sur les cœurs économes pour préserver la fluidité. Les éléments trouvés sont identiques, mais l'analyse est plus longue. Modifier dans Réglages → Nettoyage → Performances d'analyse. S'applique à toutes les sections.";
+"resource_mode_banner_open_settings" = "Ouvrir les réglages";
+"settings_scan_perf_title" = "Performances d'analyse";
+"settings_scan_perf_sub" = "S'applique à toutes les sections : Nettoyage, Désinstalleur, Analyse du disque, Doublons, Tableau de bord";
+"settings_scan_perf_mode_label" = "Mode de ressources";
+"settings_scan_perf_mode_sub" = "Contrôle la priorité CPU, le parallélisme et les délais d'expiration sans réduire la qualité d'analyse";
+"settings_scan_perf_recommended" = "Recommandé pour votre Mac";
+"settings_scan_perf_power_warning" = "Le mode Power est sélectionné alors qu'Economy est recommandé pour ce Mac. Les analyses peuvent entraîner une charge CPU notable et des ralentissements.";
+"settings_scan_perf_limits_title" = "Limites à connaître";
+"settings_scan_perf_limit_disk" = "La vitesse d'analyse dépend du disque et du système de fichiers : sur un Mac à 4 cœurs de performance, Power accélère peu l'analyse tout en augmentant nettement la charge.";
+"settings_scan_perf_limit_fda" = "Sans Accès complet au disque, certains emplacements protégés ne peuvent être analysés dans aucun mode.";
+"settings_scan_perf_limit_next_scan" = "Un changement de mode pendant une analyse prendra effet lors de la prochaine analyse.";

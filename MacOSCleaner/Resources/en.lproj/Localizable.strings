@@ -1222,3 +1222,24 @@
 "uninstaller_orphan_cat_launch_agents" = "Launch Agents";
 "uninstaller_orphan_cat_other" = "Other";
 "uninstaller_evidence_score" = "Score: %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "Size unknown";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.balanced" = "Balanced";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "Runs on efficiency cores only so macOS and other apps stay responsive. Scans and cleanup take longer, with identical findings and cleanup quality.";
+"scan_resource_mode.balanced.desc" = "Uses a portion of CPU cores at utility priority for a balance of speed and responsiveness. Automatically switches to Economy in Low Power Mode or under thermal pressure.";
+"scan_resource_mode.power.desc" = "Uses all performance cores at high priority. Faster on Macs with more cores and a fast SSD. May cause heat, fan noise, and slowdowns in other apps during scans.";
+"resource_mode_banner_message" = "Economy scan mode is enabled: your %1$@ has %2$d performance cores. Scanning runs on efficiency cores so your Mac stays responsive. Findings are identical, though scans take longer. Change in Settings → Cleanup → Scan Performance. Applies to all sections.";
+"resource_mode_banner_open_settings" = "Open Settings";
+"settings_scan_perf_title" = "Scan Performance";
+"settings_scan_perf_sub" = "Applies to all sections: Cleanup, Uninstaller, Disk Analyzer, Duplicates, Dashboard";
+"settings_scan_perf_mode_label" = "Resource Mode";
+"settings_scan_perf_mode_sub" = "Controls CPU priority, parallelism, and timeouts without changing scan quality";
+"settings_scan_perf_recommended" = "Recommended for your Mac";
+"settings_scan_perf_power_warning" = "Power mode is selected, while Economy is recommended for this Mac. Scans may cause noticeable CPU load and UI slowdowns in other apps.";
+"settings_scan_perf_limits_title" = "Important notes";
+"settings_scan_perf_limit_disk" = "Scanning speed is limited by disk and filesystem I/O, so on Macs with 4 performance cores Power usually speeds up scans only slightly while noticeably increasing load.";
+"settings_scan_perf_limit_fda" = "Without Full Disk Access, protected locations cannot be scanned in any mode.";
+"settings_scan_perf_limit_next_scan" = "Changing the mode during an active scan takes effect on the next scan.";

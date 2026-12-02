@@ -27,9 +27,30 @@ public actor CommandRunner {
         arguments: [String] = [],
         timeout: Duration = .seconds(30)
     ) async throws -> CommandResult {
+        try await run(
+            command: command,
+            arguments: arguments,
+            environment: nil,
+            qualityOfService: nil,
+            timeout: timeout
+        )
+    }
+
+    public nonisolated func run(
+        command: String,
+        arguments: [String] = [],
+        environment: [String: String]? = nil,
+        qualityOfService: QualityOfService? = nil,
+        timeout: Duration = .seconds(30)
+    ) async throws -> CommandResult {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: command)
         process.arguments = arguments
+        if let environment {
+            process.environment = environment
+        }
+        process.qualityOfService = qualityOfService ?? ScanResourcePolicy.current.qualityOfService
+        process.standardInput = FileHandle.nullDevice
 
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()

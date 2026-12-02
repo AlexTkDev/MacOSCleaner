@@ -1185,3 +1185,24 @@
 "uninstaller_orphan_cat_launch_agents" = "启动代理";
 "uninstaller_orphan_cat_other" = "其他";
 "uninstaller_evidence_score" = "评分：%lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "大小未知";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.balanced" = "Balanced";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "仅在能效核心上运行，保持 macOS 和其他应用流畅响应。扫描与清理耗时更长，但发现项和清理质量完全一致。";
+"scan_resource_mode.balanced.desc" = "以常规后台优先级使用部分核心，兼顾速度与流畅度。低电量模式或机身过热时会自动切换为 Economy。";
+"scan_resource_mode.power.desc" = "以高优先级调用全部性能核心。在核心更多、SSD 更快的 Mac 上速度更快，扫描期间可能出现发热、风扇噪音或其他应用卡顿。";
+"resource_mode_banner_message" = "已启用 Economy 扫描模式：您的 %1$@ 拥有 %2$d 个性能核心。扫描将在能效核心上运行以避免系统卡顿。扫描结果完全相同，但耗时更长。可在 设置 → 清理 → 扫描性能 中更改，对所有板块生效。";
+"resource_mode_banner_open_settings" = "打开设置";
+"settings_scan_perf_title" = "扫描性能";
+"settings_scan_perf_sub" = "适用于所有板块：清理、卸载器、磁盘分析、重复文件、概览";
+"settings_scan_perf_mode_label" = "资源模式";
+"settings_scan_perf_mode_sub" = "在不降低扫描质量的前提下调整 CPU 优先级、并发数和超时时间";
+"settings_scan_perf_recommended" = "推荐用于您的 Mac";
+"settings_scan_perf_power_warning" = "当前选择了 Power 模式，但此 Mac 推荐使用 Economy。扫描期间可能导致明显 CPU 占用和其他应用卡顿。";
+"settings_scan_perf_limits_title" = "说明与限制";
+"settings_scan_perf_limit_disk" = "扫描速度受磁盘和文件系统 I/O 限制，因此在 4 个性能核心的 Mac 上，Power 模式通常提速有限，但负载会明显上升。";
+"settings_scan_perf_limit_fda" = "未授予完全磁盘访问权限时，任何模式都无法扫描受保护的位置。";
+"settings_scan_perf_limit_next_scan" = "扫描进行中切换模式将在下一次扫描时生效。";

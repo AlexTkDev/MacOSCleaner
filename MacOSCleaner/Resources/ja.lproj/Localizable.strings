@@ -1185,3 +1185,24 @@
 "uninstaller_orphan_cat_launch_agents" = "起動エージェント";
 "uninstaller_orphan_cat_other" = "その他";
 "uninstaller_evidence_score" = "スコア: %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "サイズ不明";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.balanced" = "Balanced";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "高効率コアのみで動作し、macOS や他のアプリの応答性を維持します。スキャンとクリーンアップに時間はかかりますが、検出結果と品質は同じです。";
+"scan_resource_mode.balanced.desc" = "一部のコアをバックグラウンド優先度で使用し、速度と応答性のバランスを取ります。低電力モードや発熱時は自動的に Economy に切り替わります。";
+"scan_resource_mode.power.desc" = "すべての高性能コアを高優先度で使用します。コア数の多い Mac と高速 SSD でより高速に動作しますが、発熱、ファン音、他アプリの遅延が生じる場合があります。";
+"resource_mode_banner_message" = "スキャンモード Economy が有効です：お使いの %1$@ には高性能コアが %2$d 個あります。システムの応答性を保つため高効率コアでスキャンします。検出結果は同じですが、時間は長くなります。設定 → クリーンアップ → スキャンパフォーマンスで変更できます。すべてのセクションに適用されます。";
+"resource_mode_banner_open_settings" = "設定を開く";
+"settings_scan_perf_title" = "スキャンパフォーマンス";
+"settings_scan_perf_sub" = "すべてのセクションに適用：クリーンアップ、アンインストーラー、ディスク解析、重複ファイル、ダッシュボード";
+"settings_scan_perf_mode_label" = "リソースモード";
+"settings_scan_perf_mode_sub" = "スキャン品質を変えずに CPU 優先度・並列数・タイムアウトを制御します";
+"settings_scan_perf_recommended" = "この Mac におすすめ";
+"settings_scan_perf_power_warning" = "この Mac には Economy が推奨されていますが Power が選択されています。スキャン中に高い CPU 負荷や他アプリのもたつきが生じる場合があります。";
+"settings_scan_perf_limits_title" = "制限事項";
+"settings_scan_perf_limit_disk" = "スキャン速度はディスクとファイルシステムに左右されるため、高性能コアが 4 つの Mac では Power にしても速度向上は限定的で、負荷が大きく増えます。";
+"settings_scan_perf_limit_fda" = "フルディスクアクセスがない場合、保護された領域はどのモードでもスキャンできません。";
+"settings_scan_perf_limit_next_scan" = "スキャン中にモードを変更した場合、次回のスキャンから適用されます。";

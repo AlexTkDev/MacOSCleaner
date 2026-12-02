@@ -1186,3 +1186,24 @@
 "uninstaller_orphan_cat_launch_agents" = "Launch Agents";
 "uninstaller_orphan_cat_other" = "Andere";
 "uninstaller_evidence_score" = "Punkte: %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "Größe unbekannt";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.balanced" = "Balanced";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "Läuft nur auf Effizienzkernen, damit macOS und andere Apps flüssig bleiben. Scans und Bereinigung dauern länger, liefern aber identische Ergebnisse und Qualität.";
+"scan_resource_mode.balanced.desc" = "Nutzt einen Teil der Kerne mit Hintergrundpriorität für eine Balance aus Tempo und Reaktionsfähigkeit. Wechselt bei Stromsparmodus oder Überhitzung automatisch zu Economy.";
+"scan_resource_mode.power.desc" = "Nutzt alle Performance-Kerne mit hoher Priorität. Schneller auf Macs mit vielen Kernen und schneller SSD. Kann Wärme, Lüftergeräusche und Ruckler in anderen Apps verursachen.";
+"resource_mode_banner_message" = "Scan-Modus Economy ist aktiv: Ihr %1$@ hat %2$d Performance-Kerne. Der Scan läuft auf Effizienzkernen, damit das System flüssig bleibt. Die Ergebnisse sind identisch, dauern jedoch länger. Ändern unter Einstellungen → Bereinigung → Scan-Leistung. Gilt für alle Bereiche.";
+"resource_mode_banner_open_settings" = "Einstellungen öffnen";
+"settings_scan_perf_title" = "Scan-Leistung";
+"settings_scan_perf_sub" = "Gilt für alle Bereiche: Bereinigung, Deinstaller, Speicheranalyse, Duplikate, Übersicht";
+"settings_scan_perf_mode_label" = "Ressourcenmodus";
+"settings_scan_perf_mode_sub" = "Steuert CPU-Priorität, Parallelität und Timeouts bei gleichbleibender Scan-Qualität";
+"settings_scan_perf_recommended" = "Empfohlen für Ihren Mac";
+"settings_scan_perf_power_warning" = "Der Power-Modus ist gewählt, für diesen Mac wird jedoch Economy empfohlen. Scans können spürbare CPU-Last und Verzögerungen in anderen Apps verursachen.";
+"settings_scan_perf_limits_title" = "Wichtige Hinweise";
+"settings_scan_perf_limit_disk" = "Die Scan-Geschwindigkeit wird durch SSD und Dateisystem begrenzt. Auf Macs mit 4 Performance-Kernen beschleunigt Power den Scan meist nur wenig, erhöht aber die Last deutlich.";
+"settings_scan_perf_limit_fda" = "Ohne Festplattenvollzugriff können geschützte Bereiche in keinem Modus gescannt werden.";
+"settings_scan_perf_limit_next_scan" = "Ein Moduswechsel während eines laufenden Scans gilt ab dem nächsten Scan.";

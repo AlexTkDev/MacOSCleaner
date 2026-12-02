@@ -194,30 +194,60 @@ class DashboardViewModel: ObservableObject {
             isScanning: true
         )
 
+        let policy = ScanResourcePolicyCenter.shared.currentPolicy()
+        let maxConcurrent = max(1, policy.maxParallelCategories)
+
         let stream = AsyncStream<(key: String, bytes: Int64, finished: Bool)> { continuation in
-            let producer = Task {
-                await withTaskGroup(of: Void.self) { group in
-                    for spec in scanSpecs {
-                        group.addTask {
-                            var completedPathBytes: Int64 = 0
-                            for path in spec.paths {
-                                let baseBytes = completedPathBytes
-                                let pathSize = await Self.calculatePathSize(path) { partial in
-                                    continuation.yield((spec.id, baseBytes + partial, false))
+            let producer = Task.detached(priority: policy.taskPriority) {
+                await ScanResourcePolicy.$active.withValue(policy) {
+                    await withTaskGroup(of: Void.self) { group in
+                        var iterator = scanSpecs.makeIterator()
+                        var launched = 0
+                        while launched < maxConcurrent, let spec = iterator.next() {
+                            launched += 1
+                            group.addTask(priority: policy.taskPriority) {
+                                var completedPathBytes: Int64 = 0
+                                for path in spec.paths {
+                                    if Task.isCancelled { break }
+                                    let baseBytes = completedPathBytes
+                                    let pathSize = await Self.calculatePathSize(path) { partial in
+                                        continuation.yield((spec.id, baseBytes + partial, false))
+                                    }
+                                    completedPathBytes += pathSize
+                                    continuation.yield((spec.id, completedPathBytes, false))
                                 }
-                                completedPathBytes += pathSize
-                                continuation.yield((spec.id, completedPathBytes, false))
+                                continuation.yield((spec.id, completedPathBytes, true))
                             }
-                            continuation.yield((spec.id, completedPathBytes, true))
+                        }
+
+                        for await _ in group {
+                            if !Task.isCancelled, let spec = iterator.next() {
+                                group.addTask(priority: policy.taskPriority) {
+                                    var completedPathBytes: Int64 = 0
+                                    for path in spec.paths {
+                                        if Task.isCancelled { break }
+                                        let baseBytes = completedPathBytes
+                                        let pathSize = await Self.calculatePathSize(path) { partial in
+                                            continuation.yield((spec.id, baseBytes + partial, false))
+                                        }
+                                        completedPathBytes += pathSize
+                                        continuation.yield((spec.id, completedPathBytes, false))
+                                    }
+                                    continuation.yield((spec.id, completedPathBytes, true))
+                                }
+                            }
                         }
                     }
+                    continuation.finish()
                 }
-                continuation.finish()
             }
             continuation.onTermination = { _ in
                 producer.cancel()
             }
         }
+
+        let uiClock = ContinuousClock()
+        var lastUIUpdate = uiClock.now - .seconds(1)
 
         for await event in stream {
             liveSizes[event.key] = event.bytes
@@ -225,13 +255,17 @@ class DashboardViewModel: ObservableObject {
                 completedKeys.insert(event.key)
                 completedCategoriesCount = completedKeys.count
             }
-            diskCategories = Self.buildCategoryItems(
-                specs: specs,
-                sizes: liveSizes,
-                completedKeys: completedKeys,
-                otherBytes: 0,
-                isScanning: true
-            )
+            // Cap main-thread SwiftUI rebuilds to ~4–5 Hz during scanning.
+            if event.finished || uiClock.now - lastUIUpdate >= .milliseconds(220) {
+                lastUIUpdate = uiClock.now
+                diskCategories = Self.buildCategoryItems(
+                    specs: specs,
+                    sizes: liveSizes,
+                    completedKeys: completedKeys,
+                    otherBytes: 0,
+                    isScanning: true
+                )
+            }
         }
 
         // "Other" = used space not accounted for by the 5 scanned categories.
@@ -255,7 +289,8 @@ class DashboardViewModel: ObservableObject {
         _ path: String,
         onProgress: (@Sendable (Int64) -> Void)?
     ) async -> Int64 {
-        await Task.detached(priority: .utility) {
+        let qos = ScanResourcePolicy.current.dispatchQoS
+        return await BlockingIO.run(qos: qos) { cancelFlag in
             let fm = FileManager.default
             let url = URL(fileURLWithPath: path)
             var isDirectory: ObjCBool = false
@@ -280,16 +315,19 @@ class DashboardViewModel: ObservableObject {
             ) else { return 0 }
 
             var totalSize: Int64 = 0
-            var yieldCount = 0
             let clock = ContinuousClock()
             var lastReport = clock.now
             var finished = false
 
             while !finished {
-                if Task.isCancelled { break }
+                if cancelFlag.isCancelled { break }
                 autoreleasepool {
                     var batchCount = 0
                     while batchCount < 256 {
+                        if cancelFlag.isCancelled {
+                            finished = true
+                            return
+                        }
                         guard let fileURL = enumerator.nextObject() as? URL else {
                             finished = true
                             return
@@ -319,22 +357,17 @@ class DashboardViewModel: ObservableObject {
                             continue
                         }
                         totalSize += Int64(values.fileSize ?? 0)
-                        yieldCount += 1
                     }
                 }
 
-                if let onProgress, clock.now - lastReport >= .milliseconds(180) {
+                if let onProgress, clock.now - lastReport >= .milliseconds(220) {
                     lastReport = clock.now
                     onProgress(totalSize)
-                }
-                if yieldCount >= 2000 {
-                    yieldCount = 0
-                    await Task.yield()
                 }
             }
 
             return totalSize
-        }.value
+        }
     }
     
     var usedDiskSpace: Int64 {
