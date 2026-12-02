@@ -19,8 +19,8 @@ public struct FileSystemContext: Sendable {
         if let allowedRoots {
             self.allowedRoots = allowedRoots.map { $0.resolvingSymlinksInPath().standardizedFileURL }
         } else {
-            let temp = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().standardizedFileURL
-            self.allowedRoots = [
+            let darwin = DarwinUserDirectories.current()
+            var roots = [
                 home,
                 URL(fileURLWithPath: "/Applications", isDirectory: true).resolvingSymlinksInPath().standardizedFileURL,
                 URL(fileURLWithPath: "/Library", isDirectory: true).resolvingSymlinksInPath().standardizedFileURL,
@@ -29,8 +29,11 @@ public struct FileSystemContext: Sendable {
                 URL(fileURLWithPath: "/tmp", isDirectory: true).resolvingSymlinksInPath().standardizedFileURL,
                 URL(fileURLWithPath: "/usr/local", isDirectory: true).resolvingSymlinksInPath().standardizedFileURL,
                 URL(fileURLWithPath: "/opt/homebrew", isDirectory: true).resolvingSymlinksInPath().standardizedFileURL,
-                temp,
+                darwin.tempURL,
             ]
+            // Current-user Darwin dirs (…/C, …/X) sit alongside temp (…/T) and hold app caches/xpc data.
+            roots.append(contentsOf: darwin.cacheAndXPCDirectories)
+            self.allowedRoots = roots
         }
     }
 

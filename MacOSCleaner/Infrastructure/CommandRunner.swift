@@ -27,9 +27,30 @@ public actor CommandRunner {
         arguments: [String] = [],
         timeout: Duration = .seconds(30)
     ) async throws -> CommandResult {
+        try await run(
+            command: command,
+            arguments: arguments,
+            environment: nil,
+            qualityOfService: nil,
+            timeout: timeout
+        )
+    }
+
+    public nonisolated func run(
+        command: String,
+        arguments: [String] = [],
+        environment: [String: String]? = nil,
+        qualityOfService: QualityOfService? = nil,
+        timeout: Duration = .seconds(30)
+    ) async throws -> CommandResult {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: command)
         process.arguments = arguments
+        if let environment {
+            process.environment = environment
+        }
+        process.qualityOfService = qualityOfService ?? ScanResourcePolicy.current.qualityOfService
+        process.standardInput = FileHandle.nullDevice
 
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
@@ -169,8 +190,38 @@ public actor CommandRunner {
 }
 
 public enum ShellQuoting {
+    private static let nuCommandNameScalars = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789._+-")
+
     /// Single-quote a string for `/bin/sh`, including embedded quotes.
     public static func shellQuoted(_ value: String) -> String {
         "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
+    /// Single-quote a fish argument. Inside fish single quotes `\\` and `\'` are escapes.
+    public static func fishQuoted(_ value: String) -> String {
+        backslashQuoted(value, quote: "'")
+    }
+
+    /// Double-quote a Nushell argument. Backslash and double-quote are escaped.
+    public static func nuQuoted(_ value: String) -> String {
+        backslashQuoted(value, quote: "\"")
+    }
+
+    private static func backslashQuoted(_ value: String, quote: Character) -> String {
+        var escaped = String(quote)
+        for character in value {
+            if character == "\\" || character == quote {
+                escaped.append("\\")
+            }
+            escaped.append(character)
+        }
+        escaped.append(quote)
+        return escaped
+    }
+
+    /// Nushell command names are interpolated unquoted, so only a plain token is allowed.
+    public static func isSafeNuCommandName(_ name: String) -> Bool {
+        guard !name.isEmpty else { return false }
+        return name.unicodeScalars.allSatisfy { nuCommandNameScalars.contains($0) }
     }
 }

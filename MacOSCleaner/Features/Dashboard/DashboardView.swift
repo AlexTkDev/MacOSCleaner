@@ -14,8 +14,8 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+        VStack(spacing: 0) {
+            GlassEffectContainer {
                 HStack(spacing: 8) {
                     Spacer()
                     ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
@@ -28,17 +28,24 @@ struct DashboardView: View {
                     .disabled(viewModel.isCategoriesLoading)
                     .help("uninstaller_reload".localized)
                 }
-
-                HStack(spacing: 20) {
-                    diskUsageCard
-                    rightColumn
-                }
-                
-                recentOperationsSection
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                .padding(.bottom, 6)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
-            .padding(.top, 12)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    HStack(spacing: 20) {
+                        diskUsageCard
+                        rightColumn
+                    }
+                    
+                    recentOperationsSection
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 20)
+                .padding(.top, 8)
+            }
         }
         .task {
             await viewModel.refreshIfNeeded()
@@ -106,39 +113,76 @@ struct DashboardView: View {
     
     private var recentOperationsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("dashboard_recent_operations".localized, systemImage: "clock")
-                .font(.headline)
-            
+            HStack(spacing: 8) {
+                Label("dashboard_recent_operations".localized, systemImage: "clock")
+                    .font(.headline)
+
+                if viewModel.cleanupCount > 0 {
+                    Text("\(viewModel.cleanupCount)")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(Color.primary.opacity(0.08)))
+                }
+
+                Spacer()
+
+                if !viewModel.recentRecords.isEmpty {
+                    Button {
+                        openWindow(id: "cleanup-history")
+                    } label: {
+                        Label("dashboard_view_all_history".localized, systemImage: "clock.arrow.circlepath")
+                    }
+                    .rowButtonStyle()
+                    .controlSize(.small)
+                }
+            }
+
             if viewModel.recentRecords.isEmpty {
-                Text("history_empty_state".localized)
-                    .foregroundColor(.secondary)
-                    .font(.system(size: 13))
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .padding(.vertical, 36)
-                    .glassCard(cornerRadius: 12)
+                VStack(spacing: 8) {
+                    Image(systemName: "clock.arrow.circlepath")
+                        .font(.title2)
+                        .foregroundStyle(.secondary.opacity(0.6))
+                    Text("history_empty_state".localized)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.primary)
+                    Text("dashboard_history_empty_hint".localized)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 24)
             } else {
+                let maxFreed = viewModel.recentRecords.map(\.freedBytes).max() ?? 0
                 HStack(spacing: 12) {
                     ForEach(viewModel.recentRecords) { record in
-                        CleanupCardView(record: record)
+                        CleanupCardView(
+                            record: record,
+                            maxFreedBytes: maxFreed,
+                            deletionModeKey: deletionModeKey(for: record),
+                            onTap: { openWindow(id: "cleanup-history") }
+                        )
                     }
                 }
-                
-                Button {
-                    openWindow(id: "cleanup-history")
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "clock.arrow.circlepath")
-                            .font(.system(size: 12))
-                        Text("dashboard_view_all_history".localized)
-                            .font(.system(size: 13, weight: .medium))
-                    }
-                    .foregroundColor(.accentColor)
-                }
-                .buttonStyle(.plain)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.top, 4)
             }
         }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard()
+    }
+
+    private func deletionModeKey(for record: CleanupRecord) -> String? {
+        guard let tx = viewModel.recentTransactions.first(where: { $0.id == record.id }) else {
+            return nil
+        }
+        let modes = Set(tx.operations.compactMap(\.deletionMode))
+        guard !modes.isEmpty else { return nil }
+        if modes.count > 1 { return "history_mode_mixed" }
+        return modes.first == OperationRecord.DeletionMode.permanent.rawValue
+            ? "history_mode_permanent"
+            : "history_mode_trash"
     }
 }
 

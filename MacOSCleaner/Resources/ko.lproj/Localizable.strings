@@ -347,11 +347,6 @@
 "cleanup_option_imovie_final_cut_sub" = "iMovie와 Final Cut Pro 캐시만 제거합니다. 동영상의 보관함은 유지됩니다.";
 "cleanup_option_sleep_image" = "잠자기 이미지 정리";
 "cleanup_option_sleep_image_sub" = "최대 절전 이미지 파일을 제거합니다. 다음에 잠들면 macOS가 다시 만듭니다.";
-"cleanup_option_font_cache" = "서체 캐시 지우기";
-"cleanup_option_font_cache_sub" = "서체 데이터베이스 캐시(atsutil)를 지웁니다. 적용하려면 시스템을 재시동해야 합니다.";
-"cleanup_font_cache_confirm_title" = "서체 캐시를 지울까요?";
-"cleanup_font_cache_confirm_message" = "서체 캐시를 지우면 Mac을 재시동할 때까지 열려 있는 앱의 텍스트와 서체 렌더링이 깨질 수 있습니다.";
-"cleanup_font_cache_confirm_action" = "지우기, 재시동 필요";
 "cleanup_extended_title" = "확장 정리";
 "cleanup_start_scan" = "스캔 시작";
 "cleanup_failed" = "정리 실패";
@@ -458,7 +453,6 @@
 "uninstaller_evidence_why_flagged" = "왜 표시되었나요?";
 "uninstaller_leftovers_cleaned_notification" = "잔여 항목 %lld개 정리 (%@ 확보)";
 "orphaned_cleanup_failed_count" = "잔여 항목 %lld개를 제거하지 못했습니다.";
-"uninstaller_show_in_finder" = "Finder에서 보기";
 
 /* Processes View */
 "menu_processes" = "프로세스";
@@ -610,7 +604,6 @@
 "category.ai_models" = "AI 모델 및 LLM 데이터";
 "category.installer_packages" = "설치 패키지";
 "category.dns_flush" = "DNS 캐시";
-"category.font_cache" = "서체 캐시";
 "category.sleep_image" = "잠자기 이미지";
 "category.duplicate_files" = "중복 파일";
 "category.unused_apps" = "사용하지 않는 앱";
@@ -1206,8 +1199,6 @@
 "scan_updated_just_now" = "방금 전";
 "cleanup_restart_recommended_title" = "재시동 권장";
 "cleanup_restart_recommended_body" = "macOS 백그라운드 서비스가 삭제된 캐시에 대한 핸들을 메모리에 유지할 수 있습니다. 재시동하면 남은 APFS 블록이 해제되고 시스템 인덱스가 새로고침됩니다.";
-"cleanup_restart_required_title" = "재시동 필요";
-"cleanup_restart_font_cache_body" = "시스템 서체 캐시를 비웠습니다. 열려 있는 앱에서 텍스트 렌더링 오류가 발생하지 않도록 Mac을 재시동하세요.";
 "uninstaller_restart_recommended_title" = "재시동 권장";
 "uninstaller_restart_recommended_body" = "시스템 구성 요소(데몬, 확장 프로그램 또는 플러그인)가 제거되었습니다. 메모리에서 완전히 언로드하려면 Mac을 재시동하세요.";
 "restart_mac_button" = "Mac 재시동…";
@@ -1223,3 +1214,24 @@
 "uninstaller_orphan_cat_launch_agents" = "실행 에이전트";
 "uninstaller_orphan_cat_other" = "기타";
 "uninstaller_evidence_score" = "점수: %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "크기 알 수 없음";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "CPU 우선순위를 낮춰 실행하므로 macOS와 다른 앱이 쾌적하게 유지됩니다. 검색 결과와 정리 품질은 동일합니다.";
+"scan_resource_mode.power.desc" = "모든 성능 코어를 높은 우선순위로 사용합니다. 멀티코어 Apple Silicon과 빠른 SSD에서 더 빠르며, 저전력 모드나 발열 시 자동으로 Economy로 전환됩니다.";
+"resource_mode_banner_message" = "Economy 스캔 모드가 켜졌습니다(%1$@, 성능 코어: %2$d). 시스템이 느려지지 않도록 CPU 부하를 낮춰 스캔합니다. 검색 결과는 동일합니다. 설정 → 정리 → 스캔 성능에서 변경할 수 있으며 모든 섹션에 적용됩니다.";
+"resource_mode_banner_message_intel" = "Economy 스캔 모드가 켜졌습니다: %@(Intel)는 Power 모드에 적합하지 않아 기본값으로 Economy가 선택되었습니다. 필요하면 설정 → 정리 → 스캔 성능에서 Power로 변경할 수 있으며 모든 섹션에 적용됩니다.";
+"resource_mode_banner_open_settings" = "설정 열기";
+"settings_scan_perf_title" = "스캔 성능";
+"settings_scan_perf_sub" = "모든 섹션에 적용: 정리, 앱 제거, 디스크 분석, 중복 파일, 대시보드";
+"settings_scan_perf_mode_label" = "리소스 모드";
+"settings_scan_perf_mode_sub" = "스캔 품질을 유지하면서 CPU 우선순위와 병렬 처리를 제어합니다";
+"settings_scan_perf_recommended" = "이 Mac에 권장";
+"settings_scan_perf_power_warning" = "이 Mac에는 Economy가 권장되지만 Power 모드가 선택되어 있습니다. 스캔 중 높은 CPU 부하와 다른 앱의 버벅임이 발생할 수 있습니다.";
+"settings_scan_perf_power_warning_intel" = "이 부하에 적합하지 않은 Intel Mac에서 Power 모드가 선택되었습니다. 스캔 중 높은 CPU 부하, 팬 소음, 다른 앱의 버벅임이 발생할 수 있습니다.";
+"settings_scan_perf_limits_title" = "참고 사항";
+"settings_scan_perf_limit_disk" = "스캔 속도는 디스크와 파일 시스템 I/O의 영향을 받으므로, 기본형 Apple Silicon이나 Intel Mac에서는 Power 모드가 속도를 크게 높이지 못하면서 부하만 크게 늘릴 수 있습니다.";
+"settings_scan_perf_limit_fda" = "전체 디스크 접근 권한이 없으면 어떤 모드에서도 보호된 영역을 스캔할 수 없습니다.";
+"settings_scan_perf_limit_next_scan" = "스캔 중 모드를 변경하면 다음 스캔부터 적용됩니다.";

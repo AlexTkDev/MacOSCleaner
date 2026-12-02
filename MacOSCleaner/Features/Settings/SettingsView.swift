@@ -22,6 +22,18 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .frame(minWidth: 780, minHeight: 520)
+        .onAppear {
+            applyPendingNavigation()
+        }
+        .onChange(of: settings.pendingSettingsNavigation) { _, _ in
+            applyPendingNavigation()
+        }
+    }
+
+    private func applyPendingNavigation() {
+        guard settings.pendingSettingsNavigation == .cleanupScanPerformance else { return }
+        searchText = ""
+        selectedCategory = .cleanup
     }
 
     // MARK: - Custom Sidebar
@@ -188,6 +200,6 @@ struct SettingsView: View {
         settings: AppSettings(),
         permissionsManager: PermissionsManager(),
         onForget: {},
-        availableUpdate: .constant(AvailableUpdate(version: "3.0.1", dmgURL: nil))
+        availableUpdate: .constant(AvailableUpdate(version: "3.1.0", dmgURL: nil))
     )
 }

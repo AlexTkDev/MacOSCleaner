@@ -5,12 +5,161 @@ struct SettingsCleanupView: View {
     @State private var trashManager = TrashManager()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                scanSection
-                deletionSection
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    scanPerformanceSection
+                        .id("scanPerformance")
+                    scanSection
+                    deletionSection
+                }
+                .padding(20)
             }
-            .padding(20)
+            .onAppear {
+                scrollIfRequested(proxy: proxy)
+            }
+            .onChange(of: settings.pendingSettingsNavigation) { _, _ in
+                scrollIfRequested(proxy: proxy)
+            }
+        }
+    }
+
+    private func scrollIfRequested(proxy: ScrollViewProxy) {
+        guard settings.pendingSettingsNavigation == .cleanupScanPerformance else { return }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            proxy.scrollTo("scanPerformance", anchor: .top)
+        }
+        settings.pendingSettingsNavigation = nil
+    }
+
+    private var scanPerformanceSection: some View {
+        let recommended = settings.recommendedResourceMode
+        let modeBinding = Binding<ScanResourceMode>(
+            get: { settings.scanResourceMode },
+            set: { settings.selectScanResourceMode($0) }
+        )
+
+        return GlassCard(
+            header: {
+                SettingsSectionHeader(
+                    "settings_scan_perf_title".localized,
+                    subtitle: "settings_scan_perf_sub".localized,
+                    iconName: "gauge.with.dots.needle.33percent",
+                    iconColor: .green
+                )
+            },
+            content: {
+                VStack(alignment: .leading, spacing: 14) {
+                    SettingsLabeledControl(
+                        "settings_scan_perf_mode_label".localized,
+                        subtitle: "settings_scan_perf_mode_sub".localized
+                    ) {
+                        GlassPillPicker(
+                            items: ScanResourceMode.allCases,
+                            selection: modeBinding,
+                            surface: .content,
+                            label: { $0.localizedName }
+                        )
+                    }
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(ScanResourceMode.allCases) { mode in
+                            let isSelected = settings.scanResourceMode == mode
+                            let tintColor: Color = switch mode {
+                            case .economy: .green
+                            case .power: .orange
+                            }
+
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.15)) {
+                                    settings.selectScanResourceMode(mode)
+                                }
+                            } label: {
+                                HStack(alignment: .top, spacing: 10) {
+                                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(isSelected ? tintColor : Color.secondary)
+                                        .font(.subheadline)
+                                        .padding(.top, 2)
+
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        HStack(spacing: 6) {
+                                            Text(mode.localizedName)
+                                                .font(.callout.weight(.medium))
+                                                .foregroundStyle(isSelected ? .primary : .secondary)
+
+                                            if mode == recommended {
+                                                Text("settings_scan_perf_recommended".localized)
+                                                    .font(.caption2.bold())
+                                                    .padding(.horizontal, 6)
+                                                    .padding(.vertical, 2)
+                                                    .background(Color.green.opacity(0.15))
+                                                    .foregroundStyle(.green)
+                                                    .clipShape(Capsule())
+                                            }
+                                        }
+
+                                        Text(mode.localizedDescription)
+                                            .font(.caption)
+                                            .foregroundStyle(.secondary)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(10)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(isSelected ? Color.primary.opacity(0.04) : Color.clear)
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        }
+                    }
+
+                    if settings.scanResourceMode == .power && recommended == .economy {
+                        let warningKey = settings.hardwareProfile.isAppleSilicon
+                            ? "settings_scan_perf_power_warning"
+                            : "settings_scan_perf_power_warning_intel"
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                                .padding(.top, 1)
+                            Text(warningKey.localized)
+                                .font(.caption)
+                                .foregroundStyle(.primary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.orange.opacity(0.1))
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    }
+
+                    SettingsDivider()
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("settings_scan_perf_limits_title".localized)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.secondary)
+
+                        limitationRow("settings_scan_perf_limit_disk".localized)
+                        limitationRow("settings_scan_perf_limit_fda".localized)
+                        limitationRow("settings_scan_perf_limit_next_scan".localized)
+                    }
+                }
+            }
+        )
+    }
+
+    private func limitationRow(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Text("•")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(text)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -28,6 +177,7 @@ struct SettingsCleanupView: View {
                         GlassPillPicker(
                             items: ScanMode.allCases,
                             selection: $settings.uninstallerScanMode,
+                            surface: .content,
                             label: { $0.localizedName }
                         )
                     }
@@ -97,6 +247,7 @@ struct SettingsCleanupView: View {
                                 get: { ProjectArtifactsAgeLimit(rawValue: settings.projectArtifactsOlderThanDays) ?? .days60 },
                                 set: { settings.projectArtifactsOlderThanDays = $0.rawValue }
                             ),
+                            surface: .content,
                             label: { $0.localizedName }
                         )
                     }

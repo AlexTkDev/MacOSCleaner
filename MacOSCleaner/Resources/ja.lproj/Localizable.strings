@@ -336,11 +336,6 @@
 "cleanup_option_imovie_final_cut_sub" = "iMovie と Final Cut Pro のキャッシュを削除します。ムービー内のライブラリは残します。";
 "cleanup_option_sleep_image" = "スリープ画像を消去";
 "cleanup_option_sleep_image_sub" = "ハイバネーション用のイメージファイルを削除します。次回のスリープ時に macOS が再作成します。";
-"cleanup_option_font_cache" = "フォントキャッシュを消去";
-"cleanup_option_font_cache_sub" = "フォントデータベース（atsutil）を削除します。再起動が必要です。";
-"cleanup_font_cache_confirm_title" = "フォントキャッシュを消去しますか？";
-"cleanup_font_cache_confirm_message" = "フォントキャッシュを消去すると、Macを再起動するまで開いているアプリのテキスト表示が崩れる可能性があります。";
-"cleanup_font_cache_confirm_action" = "消去（再起動が必要）";
 "cleanup_extended_title" = "拡張クリーンアップ";
 "cleanup_start_scan" = "スキャン開始";
 "cleanup_failed" = "クリーンアップ失敗";
@@ -445,7 +440,6 @@
 "uninstaller_evidence_why_flagged" = "このファイルが検出された理由";
 "uninstaller_leftovers_cleaned_notification" = "%lld 件の残存ファイルを削除しました (%@ を解放)";
 "orphaned_cleanup_failed_count" = "%lld 件の残存ファイルを削除できませんでした。";
-"uninstaller_show_in_finder" = "Finderで表示";
 
 /* Processes View */
 "menu_processes" = "プロセス";
@@ -588,7 +582,6 @@
 "category.ai_models" = "AI モデル & LLM データ";
 "category.installer_packages" = "インストーラーパッケージ";
 "category.dns_flush" = "DNS キャッシュ";
-"category.font_cache" = "フォントキャッシュ";
 "category.sleep_image" = "スリープ画像";
 "category.duplicate_files" = "重複ファイル";
 "category.unused_apps" = "未使用アプリ";
@@ -1169,8 +1162,6 @@
 "scan_updated_just_now" = "たった今";
 "cleanup_restart_recommended_title" = "再起動をおすすめします";
 "cleanup_restart_recommended_body" = "macOS のバックグラウンドサービスが削除済みキャッシュをメモリ上に保持している場合があります。再起動すると残りの APFS ブロックが解放され、システムインデックスが更新されます。";
-"cleanup_restart_required_title" = "再起動が必要です";
-"cleanup_restart_font_cache_body" = "システムフォントキャッシュを消去しました。開いているアプリでの文字表示の崩れを防ぐため、Mac を再起動してください。";
 "uninstaller_restart_recommended_title" = "再起動をおすすめします";
 "uninstaller_restart_recommended_body" = "システムコンポーネント（デーモン、機能拡張、またはプラグイン）を削除しました。メモリから完全にアンロードするため、Mac を再起動してください。";
 "restart_mac_button" = "Mac を再起動…";
@@ -1186,3 +1177,24 @@
 "uninstaller_orphan_cat_launch_agents" = "起動エージェント";
 "uninstaller_orphan_cat_other" = "その他";
 "uninstaller_evidence_score" = "スコア: %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "サイズ不明";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "CPU 優先度を抑えて動作し、macOS や他のアプリの応答性を維持します。検出結果と品質は同じです。";
+"scan_resource_mode.power.desc" = "すべての高性能コアを高優先度で使用します。マルチコアの Apple Silicon と高速 SSD でより高速に動作し、低電力モードや発熱時は自動的に Economy に切り替わります。";
+"resource_mode_banner_message" = "スキャンモード Economy が有効です（%1$@、高性能コア数: %2$d）。システムの応答性を保つため CPU 負荷を抑えてスキャンします。検出結果は同じです。設定 → クリーンアップ → スキャンパフォーマンスで変更できます。すべてのセクションに適用されます。";
+"resource_mode_banner_message_intel" = "スキャンモード Economy が有効です：お使いの %@（Intel）は Power モード向けではないため、標準で Economy が選択されています。必要に応じて設定 → クリーンアップ → スキャンパフォーマンスで Power に変更できます。すべてのセクションに適用されます。";
+"resource_mode_banner_open_settings" = "設定を開く";
+"settings_scan_perf_title" = "スキャンパフォーマンス";
+"settings_scan_perf_sub" = "すべてのセクションに適用：クリーンアップ、アンインストーラー、ディスク解析、重複ファイル、ダッシュボード";
+"settings_scan_perf_mode_label" = "リソースモード";
+"settings_scan_perf_mode_sub" = "スキャン品質を変えずに CPU 優先度と並列数を制御します";
+"settings_scan_perf_recommended" = "この Mac におすすめ";
+"settings_scan_perf_power_warning" = "この Mac には Economy が推奨されていますが Power が選択されています。スキャン中に高い CPU 負荷や他アプリのもたつきが生じる場合があります。";
+"settings_scan_perf_power_warning_intel" = "この負荷に向いていない Intel Mac で Power が選択されています。スキャン中に高い CPU 負荷、ファン音、他アプリの遅延が生じる場合があります。";
+"settings_scan_perf_limits_title" = "制限事項";
+"settings_scan_perf_limit_disk" = "スキャン速度はディスクとファイルシステムに左右されるため、ベースモデルの Apple Silicon や Intel Mac では Power にしても速度向上は限定的で、負荷が大きく増えます。";
+"settings_scan_perf_limit_fda" = "フルディスクアクセスがない場合、保護された領域はどのモードでもスキャンできません。";
+"settings_scan_perf_limit_next_scan" = "スキャン中にモードを変更した場合、次回のスキャンから適用されます。";

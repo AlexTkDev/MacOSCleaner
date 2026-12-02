@@ -28,33 +28,31 @@ public struct DuplicatesView: View {
     }
 
     public var body: some View {
-        GlassEffectContainer {
-            VStack(spacing: 0) {
-                headerControlsView
+        VStack(spacing: 0) {
+            headerControlsView
 
-                Divider()
+            Divider()
 
-                VStack(spacing: 16) {
-                    if viewModel.isScanning {
-                        scanningProgressView
-                    } else if viewModel.groups.isEmpty {
-                        emptyStateView
-                    } else {
-                        HSplitView {
-                            duplicateGroupsMasterView
-                                .frame(minWidth: 280, idealWidth: 320, maxWidth: 380)
-                            duplicateGroupDetailContainer
-                                .frame(minWidth: 460, maxWidth: .infinity)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 16) {
+                if viewModel.isScanning {
+                    scanningProgressView
+                } else if viewModel.groups.isEmpty {
+                    emptyStateView
+                } else {
+                    HSplitView {
+                        duplicateGroupsMasterView
+                            .frame(minWidth: 280, idealWidth: 320, maxWidth: 380)
+                        duplicateGroupDetailContainer
+                            .frame(minWidth: 460, maxWidth: .infinity)
                     }
-
-                    if !viewModel.groups.isEmpty && !viewModel.isScanning {
-                        bottomActionBar
-                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
-                .padding()
+
+                if !viewModel.groups.isEmpty && !viewModel.isScanning {
+                    bottomActionBar
+                }
             }
+            .padding()
         }
         .quickLookPreview($quickLookURL)
         .alert("duplicate_trash_confirm_title".localized, isPresented: $viewModel.showConfirmationAlert) {
@@ -68,69 +66,71 @@ public struct DuplicatesView: View {
     }
 
     private var headerControlsView: some View {
-        WorkspaceHeaderBar {
-            // Preset / Select Folder Menu
-            Menu {
-                Button(action: { selectPresetFolder(FileManager.default.homeDirectoryForCurrentUser) }) {
-                    Label("duplicate_folder_home".localized, systemImage: "house")
-                }
-                Button(action: { selectPresetFolder(FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")) }) {
-                    Label("duplicate_folder_downloads".localized, systemImage: "arrow.down.circle")
-                }
-                Button(action: { selectPresetFolder(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents")) }) {
-                    Label("duplicate_folder_documents".localized, systemImage: "doc")
-                }
-                Divider()
-                Button(action: openFolderPicker) {
-                    Label("duplicate_folder_custom".localized, systemImage: "folder.badge.plus")
-                }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "folder")
-                    Text(viewModel.selectedFolderURL.lastPathComponent)
-                        .lineLimit(1)
-                }
-            }
-            .secondaryGlassButtonStyle()
-
-            CompactSearchField(
-                placeholder: "duplicate_search_placeholder".localized,
-                text: $viewModel.searchFilter,
-                width: 200
-            )
-
-            Spacer()
-
-            // Smart Selection Menu
-            if !viewModel.groups.isEmpty && !viewModel.isScanning {
+        GlassEffectContainer {
+            WorkspaceHeaderBar {
+                // Preset / Select Folder Menu
                 Menu {
-                    ForEach(SmartSelectStrategy.allCases) { strategy in
-                        Button(action: { viewModel.applyStrategy(strategy) }) {
-                            HStack {
-                                Text(strategy.localizedTitle)
-                                if viewModel.currentStrategy == strategy {
-                                    Image(systemName: "checkmark")
+                    Button(action: { selectPresetFolder(FileManager.default.homeDirectoryForCurrentUser) }) {
+                        Label("duplicate_folder_home".localized, systemImage: "house")
+                    }
+                    Button(action: { selectPresetFolder(FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")) }) {
+                        Label("duplicate_folder_downloads".localized, systemImage: "arrow.down.circle")
+                    }
+                    Button(action: { selectPresetFolder(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents")) }) {
+                        Label("duplicate_folder_documents".localized, systemImage: "doc")
+                    }
+                    Divider()
+                    Button(action: openFolderPicker) {
+                        Label("duplicate_folder_custom".localized, systemImage: "folder.badge.plus")
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "folder")
+                        Text(viewModel.selectedFolderURL.lastPathComponent)
+                            .lineLimit(1)
+                    }
+                }
+                .secondaryGlassButtonStyle()
+
+                CompactSearchField(
+                    placeholder: "duplicate_search_placeholder".localized,
+                    text: $viewModel.searchFilter,
+                    width: 200
+                )
+
+                Spacer()
+
+                // Smart Selection Menu
+                if !viewModel.groups.isEmpty && !viewModel.isScanning {
+                    Menu {
+                        ForEach(SmartSelectStrategy.allCases) { strategy in
+                            Button(action: { viewModel.applyStrategy(strategy) }) {
+                                HStack {
+                                    Text(strategy.localizedTitle)
+                                    if viewModel.currentStrategy == strategy {
+                                        Image(systemName: "checkmark")
+                                    }
                                 }
                             }
                         }
+                    } label: {
+                        Label("duplicate_smart_select".localized, systemImage: "wand.and.stars")
                     }
-                } label: {
-                    Label("duplicate_smart_select".localized, systemImage: "wand.and.stars")
+                    .secondaryGlassButtonStyle()
                 }
-                .secondaryGlassButtonStyle()
-            }
 
-            // Scan / Cancel Button
-            if viewModel.isScanning {
-                Button("cancel".localized) {
-                    viewModel.cancelScan()
+                // Scan / Cancel Button
+                if viewModel.isScanning {
+                    Button("cancel".localized) {
+                        viewModel.cancelScan()
+                    }
+                    .secondaryGlassButtonStyle()
+                } else {
+                    Button("duplicate_start_scan".localized) {
+                        viewModel.startScan()
+                    }
+                    .prominentGlassButtonStyle(tint: .accentColor)
                 }
-                .secondaryGlassButtonStyle()
-            } else {
-                Button("duplicate_start_scan".localized) {
-                    viewModel.startScan()
-                }
-                .prominentGlassButtonStyle(tint: .accentColor)
             }
         }
     }
@@ -472,39 +472,41 @@ public struct DuplicatesView: View {
     // MARK: - Bottom Action Bar
 
     private var bottomActionBar: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(String(format: "duplicate_selected_summary".localized, viewModel.totalSelectedCount))
-                    .font(.system(size: 13, weight: .medium))
-                Text(String(format: "duplicate_selected_reclaim".localized, FileCleanupActor.formatBytes(viewModel.totalSelectedBytes)))
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
-            }
-
-            Spacer()
-
-            Button(action: {
-                viewModel.showConfirmationAlert = true
-            }) {
-                HStack {
-                    Image(systemName: "trash")
-                    Text("duplicate_move_to_trash".localized)
+        GlassEffectContainer {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(format: "duplicate_selected_summary".localized, viewModel.totalSelectedCount))
+                        .font(.system(size: 13, weight: .medium))
+                    Text(String(format: "duplicate_selected_reclaim".localized, FileCleanupActor.formatBytes(viewModel.totalSelectedBytes)))
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
                 }
+
+                Spacer()
+
+                Button(action: {
+                    viewModel.showConfirmationAlert = true
+                }) {
+                    HStack {
+                        Image(systemName: "trash")
+                        Text("duplicate_move_to_trash".localized)
+                    }
+                }
+                .prominentGlassButtonStyle(tint: .red)
+                .disabled(viewModel.totalSelectedCount == 0 || viewModel.isTrashing)
             }
-            .prominentGlassButtonStyle(tint: .red)
-            .disabled(viewModel.totalSelectedCount == 0 || viewModel.isTrashing)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(.ultraThinMaterial)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
+            )
+            .shadow(color: Color.black.opacity(0.25), radius: 10, x: 0, y: 4)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(.ultraThinMaterial)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-        )
-        .shadow(color: Color.black.opacity(0.25), radius: 10, x: 0, y: 4)
     }
 
     private func selectPresetFolder(_ url: URL) {

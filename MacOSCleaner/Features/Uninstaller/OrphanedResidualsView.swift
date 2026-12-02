@@ -167,47 +167,49 @@ public struct OrphanedResidualsView: View {
     private var resultsView: some View {
         VStack(spacing: 0) {
             // Filter Bar
-            HStack(spacing: 10) {
-                HStack(spacing: 6) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundColor(.secondary)
-                        .font(.caption)
-                    TextField("uninstaller_search".localized, text: $viewModel.orphanSearchText)
-                        .textFieldStyle(.plain)
-                        .font(.caption)
-                    if !viewModel.orphanSearchText.isEmpty {
-                        Button(action: { viewModel.orphanSearchText = "" }) {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(.secondary)
-                                .font(.caption2)
+            GlassEffectContainer {
+                HStack(spacing: 10) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "magnifyingglass")
+                            .foregroundColor(.secondary)
+                            .font(.caption)
+                        TextField("uninstaller_search".localized, text: $viewModel.orphanSearchText)
+                            .textFieldStyle(.plain)
+                            .font(.caption)
+                        if !viewModel.orphanSearchText.isEmpty {
+                            Button(action: { viewModel.orphanSearchText = "" }) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(.secondary)
+                                    .font(.caption2)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 5)
-                .background(Color(NSColor.controlBackgroundColor).opacity(0.6))
-                .cornerRadius(8)
-                .frame(maxWidth: 240)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(Color(NSColor.controlBackgroundColor).opacity(0.6))
+                    .cornerRadius(8)
+                    .frame(maxWidth: 240)
 
-                HStack(spacing: 4) {
-                    filterChip(title: "uninstaller_filter_all".localized, tier: nil)
-                    filterChip(title: ConfidenceTier.guaranteed.displayKey.localized, tier: .guaranteed)
-                    filterChip(title: ConfidenceTier.veryLikely.displayKey.localized, tier: .veryLikely)
-                    filterChip(title: ConfidenceTier.possible.displayKey.localized, tier: .possible)
-                }
+                    HStack(spacing: 4) {
+                        filterChip(title: "uninstaller_filter_all".localized, tier: nil)
+                        filterChip(title: ConfidenceTier.guaranteed.displayKey.localized, tier: .guaranteed)
+                        filterChip(title: ConfidenceTier.veryLikely.displayKey.localized, tier: .veryLikely)
+                        filterChip(title: ConfidenceTier.possible.displayKey.localized, tier: .possible)
+                    }
 
-                Spacer()
+                    Spacer()
 
-                Button(action: { viewModel.startOrphanScan() }) {
-                    Image(systemName: "arrow.clockwise")
+                    Button(action: { viewModel.startOrphanScan() }) {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .glassButtonStyle()
+                    .help("uninstaller_reload".localized)
                 }
-                .glassButtonStyle()
-                .help("uninstaller_reload".localized)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.ultraThinMaterial)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(.ultraThinMaterial)
 
             Divider()
 
@@ -224,46 +226,48 @@ public struct OrphanedResidualsView: View {
             Divider()
 
             // Bottom Action Bar
-            HStack(spacing: 12) {
-                Button(action: toggleSelectAll) {
-                    Text(viewModel.orphanItems.allSatisfy(\.isSelected) ? "deselect_all".localized : "select_all".localized)
-                        .font(.caption)
-                }
-                .buttonStyle(.plain)
-                .foregroundColor(.accentColor)
-
-                Text("•")
-                    .foregroundColor(.secondary)
-                    .font(.caption2)
-
-                Text(String(format: "uninstaller_leftovers_found_count".localized, Int64(viewModel.orphanItems.count)))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-
-                Spacer()
-
-                Text(String(format: "uninstaller_space_reclaim".localized, ByteCountFormatter.localizedString(fromByteCount: selectedSizeBytes, countStyle: .file)))
-                    .font(.headline)
-
-                Button(action: { showingConfirmation = true }) {
-                    HStack(spacing: 6) {
-                        if viewModel.isCleaningOrphans {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Image(systemName: "trash")
-                        }
-                        Text("uninstaller_clean_selected_leftovers".localized)
-                            .font(.headline)
+            GlassEffectContainer {
+                HStack(spacing: 12) {
+                    Button(action: toggleSelectAll) {
+                        Text(viewModel.orphanItems.allSatisfy(\.isSelected) ? "deselect_all".localized : "select_all".localized)
+                            .font(.caption)
                     }
-                    .frame(minWidth: 160, minHeight: 30)
+                    .buttonStyle(.plain)
+                    .foregroundColor(.accentColor)
+
+                    Text("•")
+                        .foregroundColor(.secondary)
+                        .font(.caption2)
+
+                    Text(String(format: "uninstaller_leftovers_found_count".localized, Int64(viewModel.orphanItems.count)))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+
+                    Spacer()
+
+                    Text(String(format: "uninstaller_space_reclaim".localized, ByteCountFormatter.localizedString(fromByteCount: selectedSizeBytes, countStyle: .file)))
+                        .font(.headline)
+
+                    Button(action: { showingConfirmation = true }) {
+                        HStack(spacing: 6) {
+                            if viewModel.isCleaningOrphans {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "trash")
+                            }
+                            Text("uninstaller_clean_selected_leftovers".localized)
+                                .font(.headline)
+                        }
+                        .frame(minWidth: 160, minHeight: 30)
+                    }
+                    .destructiveGlassButtonStyle()
+                    .controlSize(.large)
+                    .disabled(selectedItems.isEmpty || viewModel.isCleaningOrphans)
                 }
-                .destructiveGlassButtonStyle()
-                .controlSize(.large)
-                .disabled(selectedItems.isEmpty || viewModel.isCleaningOrphans)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(.ultraThinMaterial)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(.ultraThinMaterial)
         }
     }
 

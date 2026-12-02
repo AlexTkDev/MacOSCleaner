@@ -4,9 +4,15 @@ import SwiftUI
 /// Replaces `.pickerStyle(.segmented)` across the app for visual consistency.
 /// Shrinks horizontal padding when the available width is tight.
 struct GlassPillPicker<T: Hashable>: View {
+    enum Surface {
+        case glass
+        case content
+    }
+
     let items: [T]
     @Binding var selection: T
     var icon: ((T) -> String)? = nil
+    var surface: Surface = .glass
     let label: (T) -> String
 
     @Environment(\.locale) private var locale
@@ -15,25 +21,40 @@ struct GlassPillPicker<T: Hashable>: View {
         items: [T],
         selection: Binding<T>,
         icon: ((T) -> String)? = nil,
+        surface: Surface = .glass,
         label: @escaping (T) -> String
     ) {
         self.items = items
         self._selection = selection
         self.icon = icon
+        self.surface = surface
         self.label = label
     }
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
+        let content = ViewThatFits(in: .horizontal) {
             pillRow(horizontalPadding: 12)
             pillRow(horizontalPadding: 8)
             pillRow(horizontalPadding: 6)
+            ScrollView(.horizontal, showsIndicators: false) {
+                pillRow(horizontalPadding: 6)
+            }
         }
         .padding(3)
-        // Apply glassEffect outside ViewThatFits so probing candidate widths doesn't update multiple glass surfaces per frame.
-        .glassEffect(Glass.regular, in: Capsule())
-        // glassEffect can retain a previous text snapshot — force rebuild on locale change.
-        .id(locale.identifier)
+
+        switch surface {
+        case .glass:
+            // Apply glassEffect outside ViewThatFits so probing candidate widths doesn't update multiple glass surfaces per frame.
+            content
+                .glassEffect(Glass.regular, in: Capsule())
+                // glassEffect can retain a previous text snapshot — force rebuild on locale change.
+                .id(locale.identifier)
+        case .content:
+            content
+                .background(Capsule().fill(Color.primary.opacity(0.06)))
+                .overlay(Capsule().strokeBorder(Color.primary.opacity(0.10), lineWidth: 1))
+                .id(locale.identifier)
+        }
     }
 
     private func pillRow(horizontalPadding: CGFloat) -> some View {

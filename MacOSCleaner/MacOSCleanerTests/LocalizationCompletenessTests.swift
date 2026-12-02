@@ -48,11 +48,6 @@ final class LocalizationCompletenessTests: XCTestCase {
         "disk_analyzer_items_count",
         "disk_analyzer_quick_look",
         "disk_analyzer_open_folder",
-        "cleanup_option_font_cache",
-        "cleanup_option_font_cache_sub",
-        "cleanup_font_cache_confirm_title",
-        "cleanup_font_cache_confirm_message",
-        "cleanup_font_cache_confirm_action",
         "dashboard_view_all_history",
         "history_window_title",
         "history_search_placeholder",
@@ -148,10 +143,27 @@ final class LocalizationCompletenessTests: XCTestCase {
         "uninstaller_spotlight_disabled",
         "scan_updated_at",
         "scan_updated_just_now",
+        "cleanup_size_unknown",
+        "scan_resource_mode.economy",
+        "scan_resource_mode.power",
+        "scan_resource_mode.economy.desc",
+        "scan_resource_mode.power.desc",
+        "resource_mode_banner_message",
+        "resource_mode_banner_message_intel",
+        "resource_mode_banner_open_settings",
+        "settings_scan_perf_title",
+        "settings_scan_perf_sub",
+        "settings_scan_perf_mode_label",
+        "settings_scan_perf_mode_sub",
+        "settings_scan_perf_recommended",
+        "settings_scan_perf_power_warning",
+        "settings_scan_perf_power_warning_intel",
+        "settings_scan_perf_limits_title",
+        "settings_scan_perf_limit_disk",
+        "settings_scan_perf_limit_fda",
+        "settings_scan_perf_limit_next_scan",
         "cleanup_restart_recommended_title",
         "cleanup_restart_recommended_body",
-        "cleanup_restart_required_title",
-        "cleanup_restart_font_cache_body",
         "uninstaller_restart_recommended_title",
         "uninstaller_restart_recommended_body",
         "restart_mac_button",
@@ -258,6 +270,31 @@ final class LocalizationCompletenessTests: XCTestCase {
                     "\(locale) placeholder mismatch for \(key)"
                 )
             }
+        }
+    }
+
+    func testNoDuplicateKeysInAnyLproj() throws {
+        let resourcesDir = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources")
+        let locales = [
+            "en", "ru", "de", "es", "fr", "it", "ja", "pt-BR", "uk", "zh-Hans",
+            "ar", "zh-Hant", "ko", "pl"
+        ]
+        let pattern = #/^"(?<key>(?:\\.|[^"\\])*)"\s*=\s*"(?<value>(?:\\.|[^"\\])*)";/#
+
+        for locale in locales {
+            let url = resourcesDir.appendingPathComponent("\(locale).lproj/Localizable.strings")
+            let content = try String(contentsOf: url, encoding: .utf8)
+            var counts: [String: Int] = [:]
+            for line in content.split(whereSeparator: \.isNewline) {
+                let trimmed = line.trimmingCharacters(in: .whitespaces)
+                guard let match = trimmed.wholeMatch(of: pattern) else { continue }
+                counts[String(match.key), default: 0] += 1
+            }
+            let duplicates = counts.filter { $0.value > 1 }.keys.sorted()
+            XCTAssertTrue(duplicates.isEmpty, "\(locale) has duplicate keys: \(duplicates)")
         }
     }
 

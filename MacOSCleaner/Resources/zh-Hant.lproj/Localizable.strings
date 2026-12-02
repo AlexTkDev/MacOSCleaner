@@ -336,11 +336,6 @@
 "cleanup_option_imovie_final_cut_sub" = "僅清理 iMovie 和 Final Cut Pro 的快取。影片中的資料庫會保留。";
 "cleanup_option_sleep_image" = "清理休眠映像 (Sleep Image)";
 "cleanup_option_sleep_image_sub" = "刪除休眠映像檔案。macOS 下次休眠時會自動重建。";
-"cleanup_option_font_cache" = "清理字型快取";
-"cleanup_option_font_cache_sub" = "清理字型資料庫快取 (atsutil)。需要重啟生效。";
-"cleanup_font_cache_confirm_title" = "確定清理字型快取？";
-"cleanup_font_cache_confirm_message" = "清理字型快取可能導致當前開啟的應用程式中的文字渲染異常，直到重新啟動 Mac。";
-"cleanup_font_cache_confirm_action" = "清理（需要重啟）";
 "cleanup_extended_title" = "深度擴充套件清理";
 "cleanup_start_scan" = "開始掃描";
 "cleanup_failed" = "清理失敗";
@@ -445,7 +440,6 @@
 "uninstaller_evidence_why_flagged" = "為什麼標記此檔案？";
 "uninstaller_leftovers_cleaned_notification" = "已清理 %lld 項殘留檔案 (釋放 %@)";
 "orphaned_cleanup_failed_count" = "未能刪除 %lld 項殘留檔案。";
-"uninstaller_show_in_finder" = "在訪達中顯示";
 
 /* Processes View */
 "menu_processes" = "進程管理";
@@ -588,7 +582,6 @@
 "category.ai_models" = "AI 模型與 LLM 資料";
 "category.installer_packages" = "安裝包映像";
 "category.dns_flush" = "DNS 快取";
-"category.font_cache" = "字型快取";
 "category.sleep_image" = "休眠映像";
 "category.duplicate_files" = "重複檔案";
 "category.unused_apps" = "未使用應用";
@@ -1169,8 +1162,6 @@
 "scan_updated_just_now" = "剛剛";
 "cleanup_restart_recommended_title" = "建議重新啟動";
 "cleanup_restart_recommended_body" = "macOS 背景服務可能仍在記憶體中保留已刪除快取的參照。重新啟動可徹底釋放剩餘的 APFS 區塊並更新系統索引。";
-"cleanup_restart_required_title" = "需要重新啟動";
-"cleanup_restart_font_cache_body" = "系統字體快取已清除。請重新啟動 Mac，以避免已開啟的 App 出現文字顯示異常。";
 "uninstaller_restart_recommended_title" = "建議重新啟動";
 "uninstaller_restart_recommended_body" = "已移除系統元件（守護程式、延伸功能或外掛程式）。請重新啟動 Mac 以將其從記憶體完全卸載。";
 "restart_mac_button" = "重新啟動 Mac…";
@@ -1186,3 +1177,24 @@
 "uninstaller_orphan_cat_launch_agents" = "啟動代理程式";
 "uninstaller_orphan_cat_other" = "其他";
 "uninstaller_evidence_score" = "評分：%lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "大小未知";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "以適中的 CPU 優先順序執行，維持 macOS 與其他 App 的流暢度。找到的項目與清理品質完全相同。";
+"scan_resource_mode.power.desc" = "以高優先順序使用所有效能核心。在多核心 Apple Silicon 與高速 SSD 上速度更快，低耗電模式或過熱時會自動切換為 Economy。";
+"resource_mode_banner_message" = "已啟用 Economy 掃描模式（%1$@，效能核心：%2$d）。掃描會降低 CPU 負載以避免系統卡頓，掃描結果完全相同。可於 設定 → 清理 → 掃描效能 中更改，套用至所有區塊。";
+"resource_mode_banner_message_intel" = "已啟用 Economy 掃描模式：您的 %@（Intel）不適合執行 Power 模式，因此預設啟用 Economy 以維持系統流暢。如需切換，請前往 設定 → 清理 → 掃描效能。套用至所有區塊。";
+"resource_mode_banner_open_settings" = "開啟設定";
+"settings_scan_perf_title" = "掃描效能";
+"settings_scan_perf_sub" = "套用至所有區塊：清理、解除安裝器、磁碟分析、重複檔案、總覽";
+"settings_scan_perf_mode_label" = "資源模式";
+"settings_scan_perf_mode_sub" = "在不影響掃描品質的情況下調整 CPU 優先順序與並行數";
+"settings_scan_perf_recommended" = "建議用於您的 Mac";
+"settings_scan_perf_power_warning" = "目前已選擇 Power 模式，但此 Mac 建議使用 Economy。掃描期間可能造成明顯 CPU 負載與其他 App 延遲。";
+"settings_scan_perf_power_warning_intel" = "目前在 Intel Mac 上選擇了 Power 模式，該處理器不適合承受此負載。掃描期間可能造成高 CPU 佔用、風扇轉速提高及其他 App 延遲。";
+"settings_scan_perf_limits_title" = "說明與限制";
+"settings_scan_perf_limit_disk" = "掃描速度受磁碟與檔案系統 I/O 限制，因此在基本款 Apple Silicon 或 Intel Mac 上，Power 模式通常加速有限，但負載會明顯增加。";
+"settings_scan_perf_limit_fda" = "未授予完整磁碟取用權時，任何模式都無法掃描受保護的位置。";
+"settings_scan_perf_limit_next_scan" = "掃描進行中切換模式將於下一次掃描時生效。";

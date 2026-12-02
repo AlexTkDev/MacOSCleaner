@@ -285,6 +285,9 @@ enum PrivateCatalogCodec {
     ]
 
     private static func shouldSkipCategoryCachePath(_ expanded: String, for category: CleanupCategory) -> Bool {
+        if SafetyManager.isProtectedFontOrIconPath(expanded) {
+            return true
+        }
         if expanded == "~/.local/share/Trash" || expanded.hasPrefix("~/.local/share/Trash/") {
             return true
         }

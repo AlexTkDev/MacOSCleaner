@@ -87,6 +87,7 @@ struct SettingsGeneralView: View {
                         GlassPillPicker(
                             items: AppTheme.allCases,
                             selection: $settings.theme,
+                            surface: .content,
                             label: { $0.localizedName }
                         )
                     }
@@ -104,7 +105,7 @@ struct SettingsGeneralView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     SettingsLabeledControl(
                         "settings_current_version".localized,
-                        subtitle: "v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.0.1")"
+                        subtitle: "v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "3.1.0")"
                     ) {
                         if isCheckingForUpdates {
                             ProgressView().controlSize(.small)
@@ -112,7 +113,7 @@ struct SettingsGeneralView: View {
                             Button(String(format: "update.available".localized, update.version)) {
                                 UpdatePromptController.open(update)
                             }
-                            .prominentGlassButtonStyle(tint: .orange)
+                            .rowButtonStyle(prominent: true, tint: .orange)
                         } else {
                             Button(hasCheckedForUpdates ? "update.up_to_date".localized : "update.check".localized) {
                                 Task {
@@ -122,7 +123,7 @@ struct SettingsGeneralView: View {
                                     isCheckingForUpdates = false
                                 }
                             }
-                            .prominentGlassButtonStyle(tint: hasCheckedForUpdates ? .green : .accentColor)
+                            .rowButtonStyle(prominent: true, tint: hasCheckedForUpdates ? .green : .accentColor)
                         }
                     }
 
@@ -196,17 +197,17 @@ struct SettingsGeneralView: View {
         Button("settings_open_privacy_settings".localized) {
             permissionsManager.openFullDiskAccessSettings()
         }
-        .prominentGlassButtonStyle(tint: .accentColor)
+        .rowButtonStyle(prominent: true, tint: .accentColor)
 
         Button("settings_check_status".localized) {
             permissionsManager.refresh()
         }
-        .secondaryGlassButtonStyle()
+        .rowButtonStyle()
 
         Button("settings_permission_guide".localized) {
             showInstructionSheet = true
         }
-        .secondaryGlassButtonStyle()
+        .rowButtonStyle()
     }
 
     private var notificationsCard: some View {
@@ -251,7 +252,7 @@ struct SettingsGeneralView: View {
                                 Button("settings_open_settings".localized) {
                                     NotificationManager.shared.openNotificationSettings()
                                 }
-                                .secondaryGlassButtonStyle()
+                                .rowButtonStyle()
                                 .fixedSize()
                                 .layoutPriority(1)
                             }
@@ -262,7 +263,7 @@ struct SettingsGeneralView: View {
                                 Button("settings_open_settings".localized) {
                                     NotificationManager.shared.openNotificationSettings()
                                 }
-                                .secondaryGlassButtonStyle()
+                                .rowButtonStyle()
                             }
                         }
                     }
@@ -317,7 +318,7 @@ struct SettingsGeneralView: View {
                                                 systemImage: touchIDCommandCopied ? "checkmark" : "doc.on.doc"
                                             )
                                         }
-                                        .secondaryGlassButtonStyle()
+                                        .rowButtonStyle()
 
                                         Button {
                                             maintenanceService.refreshTouchIDStatus()
@@ -327,7 +328,7 @@ struct SettingsGeneralView: View {
                                                 systemImage: "arrow.clockwise"
                                             )
                                         }
-                                        .secondaryGlassButtonStyle()
+                                        .rowButtonStyle()
                                     }
                                 }
                             }
@@ -367,7 +368,7 @@ struct SettingsGeneralView: View {
                                 }
                                 .frame(minWidth: 140)
                             }
-                            .prominentGlassButtonStyle(tint: .accentColor)
+                            .rowButtonStyle(prominent: true, tint: .accentColor)
                             .disabled(maintenanceService.isReindexingSpotlight)
                         }
                     }
@@ -399,7 +400,7 @@ struct SettingsGeneralView: View {
                                 }
                                 .frame(minWidth: 140)
                             }
-                            .prominentGlassButtonStyle(tint: .accentColor)
+                            .rowButtonStyle(prominent: true, tint: .accentColor)
                             .disabled(maintenanceService.isPurgingAssessmentCache)
                         }
                     }

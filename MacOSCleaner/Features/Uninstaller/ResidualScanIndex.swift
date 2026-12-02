@@ -147,17 +147,8 @@ public final class ResidualScanIndex: Sendable {
             }
         }
 
-        let resolvedDarwinDirs: [URL]
-        if let darwinUserDirectories {
-            resolvedDarwinDirs = darwinUserDirectories
-        } else {
-            let parent = fileManager.temporaryDirectory
-                .deletingLastPathComponent()
-                .resolvingSymlinksInPath()
-            resolvedDarwinDirs = ["C", "T", "X"].map {
-                parent.appendingPathComponent($0, isDirectory: true)
-            }
-        }
+        let resolvedDarwinDirs = darwinUserDirectories
+            ?? DarwinUserDirectories.current(fileManager: fileManager).allDirectories
 
         let resolvedReceiptsDir = (receiptsDirectory
             ?? URL(fileURLWithPath: "/private/var/db/receipts", isDirectory: true))

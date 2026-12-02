@@ -5,6 +5,7 @@
 import Foundation
 import SwiftUI
 import OSLog
+import os
 
 private extension Logger {
     static let duplicatesVM = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.macos-cleaner", category: "DuplicatesViewModel")
@@ -65,33 +66,66 @@ public final class DuplicatesViewModel {
         filesScanned = 0
         statusMessage = "duplicate_scanning_start".localized
 
-        scanTask = Task {
-            do {
-                let foundGroups = try await engine.scan(
-                    directory: selectedFolderURL,
-                    progress: { progress in
-                        Task { @MainActor in
+        let policy = ScanResourcePolicyCenter.shared.currentPolicy()
+        let engine = self.engine
+        let directory = self.selectedFolderURL
+        let strategy = self.currentStrategy
+
+        scanTask = Task.detached(priority: policy.taskPriority) { [weak self] in
+            guard let self else { return }
+            let latestProgress = OSAllocatedUnfairLock<DuplicateFinderEngine.Progress?>(initialState: nil)
+            let flushTask = Task.detached(priority: policy.taskPriority) {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(120))
+                    guard !Task.isCancelled else { break }
+                    if let progress = latestProgress.withLock({ let p = $0; $0 = nil; return p }) {
+                        await MainActor.run {
                             self.progressStage = progress.stage
                             self.filesScanned = progress.filesScanned
                             self.updateStatusMessage(stage: progress.stage)
                         }
                     }
-                )
+                }
+            }
 
-                guard !Task.isCancelled else { return }
-                self.groups = foundGroups
-                self.applyStrategy(self.currentStrategy)
-                self.isScanning = false
-                self.statusMessage = String(format: "duplicate_scan_completed".localized, foundGroups.count)
-                Logger.duplicatesVM.info("Scan completed with \(foundGroups.count) duplicate groups")
-            } catch is CancellationError {
-                self.isScanning = false
-                self.statusMessage = "duplicate_scan_cancelled".localized
-                Logger.duplicatesVM.info("Scan cancelled")
-            } catch {
-                self.isScanning = false
-                self.statusMessage = String(format: "duplicate_scan_failed".localized, error.localizedDescription)
-                Logger.duplicatesVM.error("Scan failed: \(error.localizedDescription, privacy: .public)")
+            await ScanResourcePolicy.$active.withValue(policy) {
+                do {
+                    let foundGroups = try await engine.scan(
+                        directory: directory,
+                        progress: { progress in
+                            latestProgress.withLock { $0 = progress }
+                        }
+                    )
+                    let selectedGroups = await engine.applySmartSelect(groups: foundGroups, strategy: strategy)
+                    flushTask.cancel()
+                    guard !Task.isCancelled else { return }
+                    let finalProgress = latestProgress.withLock { $0 }
+
+                    await MainActor.run {
+                        if let finalProgress {
+                            self.progressStage = finalProgress.stage
+                            self.filesScanned = finalProgress.filesScanned
+                        }
+                        self.groups = selectedGroups
+                        self.isScanning = false
+                        self.statusMessage = String(format: "duplicate_scan_completed".localized, selectedGroups.count)
+                        Logger.duplicatesVM.info("Scan completed with \(selectedGroups.count) duplicate groups")
+                    }
+                } catch is CancellationError {
+                    flushTask.cancel()
+                    await MainActor.run {
+                        self.isScanning = false
+                        self.statusMessage = "duplicate_scan_cancelled".localized
+                        Logger.duplicatesVM.info("Scan cancelled")
+                    }
+                } catch {
+                    flushTask.cancel()
+                    await MainActor.run {
+                        self.isScanning = false
+                        self.statusMessage = String(format: "duplicate_scan_failed".localized, error.localizedDescription)
+                        Logger.duplicatesVM.error("Scan failed: \(error.localizedDescription, privacy: .public)")
+                    }
+                }
             }
         }
     }

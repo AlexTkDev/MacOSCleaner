@@ -15,6 +15,7 @@ struct ScanStatusPill: View {
                     .padding(.vertical, 3)
                     .background(Capsule().fill(Color.secondary.opacity(0.10)))
                     .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
     }
@@ -23,9 +24,12 @@ struct ScanStatusPill: View {
         if now.timeIntervalSince(date) < 10 {
             return "scan_updated_just_now".localized
         }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.unitsStyle = .abbreviated
-        formatter.locale = LanguageManager.shared.currentLocale
-        return formatter.localizedString(for: date, relativeTo: now)
+        return date.formatted(
+            Date.RelativeFormatStyle(
+                presentation: .numeric,
+                unitsStyle: .abbreviated,
+                locale: LanguageManager.shared.currentLocale
+            )
+        )
     }
 }

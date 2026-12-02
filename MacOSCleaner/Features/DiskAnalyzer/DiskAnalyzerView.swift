@@ -16,6 +16,17 @@ public struct DiskAnalyzerView: View {
 
             Divider()
 
+            GlassEffectContainer {
+                HStack {
+                    categoryFilterView
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
+            }
+
+            Divider()
+
             VStack(spacing: 12) {
                 if !viewModel.isScanning && viewModel.currentItem != nil {
                     breadcrumbsView
@@ -42,59 +53,60 @@ public struct DiskAnalyzerView: View {
     }
     
     private var headerControlsView: some View {
-        WorkspaceHeaderBar {
-            // Folder Selector Menu
-            Menu {
-                Button(action: { viewModel.startScan(for: FileManager.default.homeDirectoryForCurrentUser) }) {
-                    Label("duplicate_folder_home".localized, systemImage: "house")
+        GlassEffectContainer {
+            WorkspaceHeaderBar {
+                // Folder Selector Menu
+                Menu {
+                    Button(action: { viewModel.startScan(for: FileManager.default.homeDirectoryForCurrentUser) }) {
+                        Label("duplicate_folder_home".localized, systemImage: "house")
+                    }
+                    Button(action: { viewModel.startScan(for: FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")) }) {
+                        Label("duplicate_folder_downloads".localized, systemImage: "arrow.down.circle")
+                    }
+                    Button(action: { viewModel.startScan(for: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents")) }) {
+                        Label("duplicate_folder_documents".localized, systemImage: "doc")
+                    }
+                    Divider()
+                    Button(action: { viewModel.selectFolderAndScan() }) {
+                        Label("duplicate_folder_custom".localized, systemImage: "folder.badge.plus")
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "folder")
+                        Text(viewModel.rootURL?.lastPathComponent ?? FileManager.default.homeDirectoryForCurrentUser.lastPathComponent)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .frame(maxWidth: 200, alignment: .leading)
+                    }
                 }
-                Button(action: { viewModel.startScan(for: FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")) }) {
-                    Label("duplicate_folder_downloads".localized, systemImage: "arrow.down.circle")
+                .secondaryGlassButtonStyle()
+
+                Spacer(minLength: 8)
+
+                CompactSearchField(
+                    placeholder: "disk_analyzer_search_placeholder".localized,
+                    text: $viewModel.searchQuery,
+                    width: 170
+                )
+
+                ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
+
+                // Scan Action Button
+                Button(action: {
+                    if let root = viewModel.rootURL {
+                        viewModel.startScan(for: root)
+                    } else {
+                        viewModel.selectFolderAndScan()
+                    }
+                }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.clockwise")
+                        Text("disk_analyzer_scan".localized)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
                 }
-                Button(action: { viewModel.startScan(for: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents")) }) {
-                    Label("duplicate_folder_documents".localized, systemImage: "doc")
-                }
-                Divider()
-                Button(action: { viewModel.selectFolderAndScan() }) {
-                    Label("duplicate_folder_custom".localized, systemImage: "folder.badge.plus")
-                }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "folder")
-                    Text(viewModel.rootURL?.lastPathComponent ?? FileManager.default.homeDirectoryForCurrentUser.lastPathComponent)
-                        .lineLimit(1)
-                }
+                .prominentGlassButtonStyle(tint: .accentColor)
             }
-            .secondaryGlassButtonStyle()
-
-            Spacer()
-
-            categoryFilterView
-
-            Spacer()
-
-            CompactSearchField(
-                placeholder: "disk_analyzer_search_placeholder".localized,
-                text: $viewModel.searchQuery,
-                width: 170
-            )
-
-            ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
-
-            // Scan Action Button
-            Button(action: {
-                if let root = viewModel.rootURL {
-                    viewModel.startScan(for: root)
-                } else {
-                    viewModel.selectFolderAndScan()
-                }
-            }) {
-                HStack(spacing: 6) {
-                    Image(systemName: "arrow.clockwise")
-                    Text("disk_analyzer_scan".localized)
-                }
-            }
-            .prominentGlassButtonStyle(tint: .accentColor)
         }
     }
     
@@ -182,6 +194,7 @@ public struct DiskAnalyzerView: View {
                         )
                         .foregroundColor(.accentColor)
                 }
+                .fixedSize(horizontal: true, vertical: false)
             }
         }
         .padding(.horizontal, 10)

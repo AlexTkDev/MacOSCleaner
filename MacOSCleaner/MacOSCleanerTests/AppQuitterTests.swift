@@ -65,7 +65,9 @@ final class AppQuitterTests: XCTestCase {
                 pollInterval: .milliseconds(20)
             )
         }
-        try? await Task.sleep(for: .milliseconds(40))
+        for _ in 0..<100 where app.terminateCount == 0 {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
         task.cancel()
         let outcome = await task.value
         XCTAssertEqual(app.forceCount, 0)

@@ -86,25 +86,30 @@ public actor TrashManager {
             return trashedURLs
         }
 
-        // Try standard FileManager.trashItem on MainActor for all items (0 prompts for user files)
+        // Move items to Trash off @MainActor and off Swift Concurrency's cooperative pool.
+        let qos = ScanResourcePolicy.current.dispatchQoS
         for url in urls {
+            try Task.checkCancellation()
             guard fileManager.fileExists(atPath: url.path) else {
                 missingURLs.append(url)
                 Logger.trash.debug("Trash skipped missing item: \(url.path, privacy: .public)")
                 continue
             }
 
-            var resultingURL: NSURL?
             var success = false
             do {
-                try await MainActor.run {
+                let trashedURL: URL? = try await BlockingIO.runThrowing(qos: qos) { _ in
+                    var resultingURL: NSURL?
                     try FileManager.default.trashItem(at: url, resultingItemURL: &resultingURL)
+                    return resultingURL as URL?
                 }
-                if let result = resultingURL as URL? {
+                if let result = trashedURL {
                     trashedURLs.append(result)
                     success = true
                     Logger.trash.debug("Trashed item via FileManager: \(url.path, privacy: .public)")
                 }
+            } catch is CancellationError {
+                throw CancellationError()
             } catch {
                 Logger.trash.debug("FileManager.trashItem failed for '\(url.path, privacy: .public)': \(error.localizedDescription, privacy: .public)")
             }
@@ -129,10 +134,11 @@ public actor TrashManager {
 
     /// Permanently deletes only the given URLs (typically items just moved into Trash, or contents of ~/.Trash).
     @discardableResult
-    public func permanentlyDelete(urls: [URL]) async throws -> Int64 {
+    public func permanentlyDelete(urls: [URL], measureFreed: Bool = true) async throws -> Int64 {
         try await ensureAccess()
 
         var totalFreed: Int64 = 0
+        let qos = ScanResourcePolicy.current.dispatchQoS
 
         let systemTrashURL = fileManager.homeDirectoryForCurrentUser.appendingPathComponent(".Trash").standardizedFileURL
         let customTrashURL = trashDirectoryURL.standardizedFileURL
@@ -150,8 +156,12 @@ public actor TrashManager {
                     continue
                 }
                 guard fileManager.fileExists(atPath: stdURL.path) else { continue }
-                let size = fileManager.getPhysicalDirectorySize(url: stdURL)
-                try fileManager.removeItem(at: stdURL)
+                let size: Int64 = try await BlockingIO.runThrowing(qos: qos) { _ in
+                    let localFM = FileManager.default
+                    let measured = measureFreed ? localFM.getPhysicalDirectorySize(url: stdURL) : 0
+                    try localFM.removeItem(at: stdURL)
+                    return measured
+                }
                 totalFreed += size
                 Logger.trash.debug("Permanently deleted: \(stdURL.path, privacy: .public) (\(size) bytes)")
             } catch is CancellationError {

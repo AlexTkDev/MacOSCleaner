@@ -69,7 +69,7 @@ public final class DiskAnalyzerViewModel {
     
     public func startScan(for url: URL) {
         scanTask?.cancel()
-        
+
         rootURL = url
         isScanning = true
         currentScanningName = ""
@@ -77,22 +77,38 @@ public final class DiskAnalyzerViewModel {
         pathTrail = []
         selectedItem = nil
         quickLookURL = nil
-        
-        scanTask = Task {
-            do {
-                let scannedRoot = try await scanner.scan(directoryURL: url) { folderName in
-                    Task { @MainActor in
-                        self.currentScanningName = folderName
+
+        let policy = ScanResourcePolicyCenter.shared.currentPolicy()
+        let scanner = self.scanner
+        let logger = self.logger
+
+        scanTask = Task.detached(priority: policy.taskPriority) { [weak self] in
+            guard let self else { return }
+            await ScanResourcePolicy.$active.withValue(policy) {
+                do {
+                    let scannedRoot = try await scanner.scan(directoryURL: url) { folderName in
+                        Task { @MainActor in
+                            self.currentScanningName = folderName
+                        }
+                    }
+
+                    guard !Task.isCancelled else { return }
+                    await MainActor.run {
+                        self.rootItem = scannedRoot
+                        self.pathTrail = [scannedRoot]
+                        self.lastUpdatedAt = Date()
+                        self.isScanning = false
+                    }
+                } catch is CancellationError {
+                    await MainActor.run {
+                        self.isScanning = false
+                    }
+                } catch {
+                    logger.error("Scan failed: \(error.localizedDescription)")
+                    await MainActor.run {
+                        self.isScanning = false
                     }
                 }
-                
-                self.rootItem = scannedRoot
-                self.pathTrail = [scannedRoot]
-                self.lastUpdatedAt = Date()
-                self.isScanning = false
-            } catch {
-                self.logger.error("Scan failed: \(error.localizedDescription)")
-                self.isScanning = false
             }
         }
     }

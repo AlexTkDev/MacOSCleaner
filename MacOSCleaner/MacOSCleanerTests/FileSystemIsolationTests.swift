@@ -134,7 +134,7 @@ final class FileSystemIsolationTests: XCTestCase {
         let previewPaths = PathBox()
         let engine = CleanupEngine(fileSystemContext: fileSystemContext)
         _ = try await engine.run(categories: [.oldBackups], dryRun: true) { event in
-            if case .fileItem(let path, _, _, _, _, _, _, _, _) = event {
+            if case .fileItem(let path, _, _, _, _, _, _, _, _, _) = event {
                 previewPaths.append(path)
             }
         }
@@ -164,6 +164,148 @@ final class FileSystemIsolationTests: XCTestCase {
             try prodSafety.validate(url: URL(fileURLWithPath: "/Applications"), policy: .uninstall),
             "Wholesale /Applications must stay protected"
         )
+    }
+
+    func test_productionAllowsCurrentUserDarwinCacheChildrenButProtectsRoots() throws {
+        let prod = FileSystemContext.production
+        let prodSafety = SafetyManager(homeDirectory: prod.homePath, fileSystemContext: prod)
+        let darwin = DarwinUserDirectories.current()
+        guard let cacheRoot = darwin.cacheURL, let xpcRoot = darwin.xpcURL, let darwinParent = darwin.parentURL else {
+            throw XCTSkip("Unexpected temporary directory layout: \(darwin.tempURL.path)")
+        }
+
+        XCTAssertNoThrow(
+            try prodSafety.validate(
+                url: cacheRoot.appendingPathComponent("com.example.App", isDirectory: true),
+                policy: .uninstall
+            )
+        )
+        XCTAssertNoThrow(
+            try prodSafety.validate(
+                url: xpcRoot.appendingPathComponent("com.example.App", isDirectory: true),
+                policy: .uninstall
+            )
+        )
+
+        // Cleanup and userSelected must never mutate C/ or X/; uninstall must never touch com.apple.* under C/ or X/.
+        XCTAssertThrowsError(
+            try prodSafety.validate(
+                url: cacheRoot.appendingPathComponent("com.example.App", isDirectory: true),
+                policy: .cleanup
+            )
+        )
+        XCTAssertThrowsError(
+            try prodSafety.validate(
+                url: xpcRoot.appendingPathComponent("com.example.App", isDirectory: true),
+                policy: .cleanup
+            )
+        )
+        XCTAssertThrowsError(
+            try prodSafety.validate(
+                url: cacheRoot.appendingPathComponent("com.example.App", isDirectory: true),
+                policy: .userSelected
+            )
+        )
+        XCTAssertThrowsError(
+            try prodSafety.validate(
+                url: cacheRoot.appendingPathComponent("com.apple.Safari", isDirectory: true),
+                policy: .uninstall
+            )
+        )
+        XCTAssertThrowsError(
+            try prodSafety.validate(
+                url: xpcRoot.appendingPathComponent("com.apple.metadata", isDirectory: true),
+                policy: .uninstall
+            )
+        )
+
+        if cacheRoot.path.hasPrefix("/private/var/folders/") {
+            let varAliasPath = cacheRoot.path.replacingOccurrences(of: "/private/var/folders/", with: "/var/folders/")
+            XCTAssertNoThrow(
+                try prodSafety.validate(
+                    url: URL(fileURLWithPath: varAliasPath).appendingPathComponent("com.example.App", isDirectory: true),
+                    policy: .uninstall
+                )
+            )
+            XCTAssertThrowsError(
+                try prodSafety.validate(
+                    url: URL(fileURLWithPath: varAliasPath).appendingPathComponent("com.example.App", isDirectory: true),
+                    policy: .cleanup
+                )
+            )
+        }
+
+        XCTAssertNoThrow(
+            try prodSafety.validate(
+                url: darwin.tempURL.appendingPathComponent("com.example.TempChild", isDirectory: true),
+                policy: .cleanup
+            )
+        )
+        XCTAssertThrowsError(try prodSafety.validate(url: cacheRoot, policy: .uninstall))
+        XCTAssertThrowsError(try prodSafety.validate(url: xpcRoot, policy: .uninstall))
+        XCTAssertThrowsError(try prodSafety.validate(url: darwin.tempURL, policy: .uninstall))
+        XCTAssertThrowsError(try prodSafety.validate(url: darwinParent, policy: .uninstall))
+        XCTAssertThrowsError(
+            try prodSafety.validate(
+                url: URL(fileURLWithPath: "/private/var/folders/zz/foreign_user/C/com.example.App"),
+                policy: .uninstall
+            )
+        )
+    }
+
+    func test_fontAndIconCachesAreProtectedAcrossAllPolicies() throws {
+        let prod = FileSystemContext.production
+        let prodSafety = SafetyManager(homeDirectory: prod.homePath, fileSystemContext: prod)
+        let home = prod.homePath
+        let darwin = DarwinUserDirectories.current()
+
+        var protectedPaths = [
+            "\(home)/Library/Caches/com.apple.fontd",
+            "\(home)/Library/Caches/com.apple.FontRegistry",
+            "\(home)/Library/Caches/com.apple.ATS",
+            "\(home)/Library/Caches/com.apple.iconservices",
+            "\(home)/Library/Caches/com.apple.iconservices.store",
+            "\(home)/Library/Fonts",
+            "\(home)/Library/Fonts/CustomFont.ttf",
+            "/Library/Caches/com.apple.ATS",
+            "/Library/Caches/com.apple.iconservices.store",
+            "/Library/Fonts",
+        ]
+        if let cacheRoot = darwin.cacheURL {
+            protectedPaths.append(cacheRoot.appendingPathComponent("com.apple.ATS/cache").path)
+            protectedPaths.append(cacheRoot.appendingPathComponent("com.apple.iconservices").path)
+        }
+
+        let policies: [DeletionPolicy] = [.cleanup, .uninstall, .uninstallApp(bundleID: "com.apple.FontBook"), .userSelected]
+        for path in protectedPaths {
+            for policy in policies {
+                XCTAssertThrowsError(
+                    try prodSafety.validate(url: URL(fileURLWithPath: path), policy: policy),
+                    "Font/icon path must stay protected under \(policy): \(path)"
+                )
+            }
+        }
+    }
+
+    func test_privateCatalogContainsNoProtectedFontOrIconPaths() throws {
+        try CatalogTestSupport.requirePrivateCatalog()
+        for category in CleanupCategory.allCases {
+            for item in GeneratedCleanupPaths.cachePaths(for: category) {
+                XCTAssertFalse(
+                    SafetyManager.isProtectedFontOrIconPath(item.path),
+                    "Catalog auto-cleanup path must not target font/icon caches: \(item.path)"
+                )
+            }
+        }
+        for (_, appPaths) in GeneratedCleanupPaths.registry {
+            for entry in appPaths.paths {
+                let expanded = PrivateCatalogCodec.tildePath(entry.template)
+                XCTAssertFalse(
+                    SafetyManager.isProtectedFontOrIconPath(expanded),
+                    "Catalog registry path must not target font/icon caches: \(expanded)"
+                )
+            }
+        }
     }
 
     func test_cleanupPathExpanderDoesNotExpandForeignUsers() throws {

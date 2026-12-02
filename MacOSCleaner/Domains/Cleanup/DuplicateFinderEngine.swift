@@ -86,7 +86,11 @@ public actor DuplicateFinderEngine {
     }
 
     /// Checks if a file path is safe to scan and recommend for user duplicate removal.
-    func isSafeUserFilePath(_ path: String, allowExternalVolumes: Bool = false) -> Bool {
+    nonisolated static func isSafeUserFilePath(
+        _ path: String,
+        home: String = FileManager.default.homeDirectoryForCurrentUser.path,
+        allowExternalVolumes: Bool = false
+    ) -> Bool {
         // User temp (`/var/folders/…`, `/private/var/folders/…`) is a valid scan root.
         if path.hasPrefix("/var/folders/") || path.hasPrefix("/private/var/folders/") {
             return true
@@ -106,7 +110,6 @@ public actor DuplicateFinderEngine {
             }
         }
 
-        let home = fm.homeDirectoryForCurrentUser.path
         let userForbiddenPrefixes = [
             "\(home)/Library",
             "\(home)/.ssh",
@@ -120,6 +123,10 @@ public actor DuplicateFinderEngine {
         }
 
         return true
+    }
+
+    func isSafeUserFilePath(_ path: String, allowExternalVolumes: Bool = false) -> Bool {
+        Self.isSafeUserFilePath(path, home: fm.homeDirectoryForCurrentUser.path, allowExternalVolumes: allowExternalVolumes)
     }
 
     private static func isExplicitExternalVolumeRoot(_ directory: URL) -> Bool {
@@ -139,184 +146,178 @@ public actor DuplicateFinderEngine {
     ) async throws -> [DuplicateGroup] {
         try Task.checkCancellation()
 
-        let allowExternalVolumes = Self.isExplicitExternalVolumeRoot(directory)
-        progress?(Progress(stage: .collectingFiles, filesScanned: 0, duplicateGroupsFound: 0))
+        let policy = ScanResourcePolicy.current
+        return try await ScanActivity.run(policy: policy, reason: "Scanning duplicates at \(directory.lastPathComponent)") {
+            let allowExternalVolumes = Self.isExplicitExternalVolumeRoot(directory)
+            progress?(Progress(stage: .collectingFiles, filesScanned: 0, duplicateGroupsFound: 0))
 
-        var filesBySize: [Int64: [URL]] = [:]
-        var totalScanned = 0
+            let homePath = fm.homeDirectoryForCurrentUser.path
+            let rawGroups: [(fileSize: Int64, hash: String, items: [(url: URL, date: Date?)])] = try await BlockingIO.runThrowing(qos: policy.dispatchQoS) { cancelFlag in
+            let localFM = FileManager.default
+            var filesBySize: [Int64: [URL]] = [:]
+            var totalScanned = 0
 
-        let keys: [URLResourceKey] = [
-            .fileSizeKey,
-            .isDirectoryKey,
-            .isPackageKey,
-            .isSymbolicLinkKey,
-            .contentModificationDateKey,
-            .isUbiquitousItemKey,
-            .ubiquitousItemDownloadingStatusKey
-        ]
+            let keys: [URLResourceKey] = [
+                .fileSizeKey,
+                .isDirectoryKey,
+                .isPackageKey,
+                .isSymbolicLinkKey,
+                .contentModificationDateKey,
+                .isUbiquitousItemKey,
+                .ubiquitousItemDownloadingStatusKey
+            ]
 
-        guard let enumerator = fm.enumerator(
-            at: directory,
-            includingPropertiesForKeys: keys,
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else {
-            return []
-        }
-
-        while let obj = enumerator.nextObject() {
-            try Task.checkCancellation()
-            guard let fileURL = obj as? URL else { continue }
-
-            guard let resourceValues = try? fileURL.resourceValues(forKeys: Set(keys)) else { continue }
-
-            let path = fileURL.path
-            let dirName = fileURL.lastPathComponent
-            let dirExt = fileURL.pathExtension.lowercased()
-
-            // Skip system & excluded directories immediately
-            if resourceValues.isDirectory == true {
-                if Self.excludedDirectoryNames.contains(dirName) || Self.excludedDirectoryExtensions.contains(dirExt) || !isSafeUserFilePath(path, allowExternalVolumes: allowExternalVolumes) {
-                    enumerator.skipDescendants()
-                }
-                continue
+            guard let enumerator = localFM.enumerator(
+                at: directory,
+                includingPropertiesForKeys: keys,
+                options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            ) else {
+                return []
             }
 
-            if resourceValues.isSymbolicLink == true || resourceValues.isPackage == true {
-                continue
-            }
+            while let obj = enumerator.nextObject() {
+                if cancelFlag.isCancelled { throw CancellationError() }
+                guard let fileURL = obj as? URL else { continue }
 
-            if FileManager.isNotDownloadedUbiquitous(resourceValues) {
-                continue
-            }
+                guard let resourceValues = try? fileURL.resourceValues(forKeys: Set(keys)) else { continue }
 
-            // Enforce system path safety check
-            guard isSafeUserFilePath(path, allowExternalVolumes: allowExternalVolumes) else { continue }
+                let path = fileURL.path
+                let dirName = fileURL.lastPathComponent
+                let dirExt = fileURL.pathExtension.lowercased()
 
-            // Skip excluded file extensions
-            let pathExt = fileURL.pathExtension.lowercased()
-            if Self.excludedExtensions.contains(pathExt) { continue }
-
-            // Double-check path components for asset containers or project bundles only.
-            // Do NOT re-check directory names here — that would block files under system temp
-            // paths like /var/folders which contain valid user duplicate candidates.
-            let pathComponents = fileURL.pathComponents
-            if pathComponents.contains(where: { comp in
-                let ext = (comp as NSString).pathExtension.lowercased()
-                return Self.excludedDirectoryExtensions.contains(ext)
-            }) {
-                continue
-            }
-
-            let size = Int64(resourceValues.fileSize ?? 0)
-            guard size >= minSizeBytes else { continue }
-
-            totalScanned += 1
-            filesBySize[size, default: []].append(fileURL)
-
-            if totalScanned % 500 == 0 {
-                progress?(Progress(stage: .collectingFiles, filesScanned: totalScanned, duplicateGroupsFound: 0))
-            }
-        }
-
-        // Stage 1: Keep sizes with >= 2 files
-        progress?(Progress(stage: .sizeFiltering, filesScanned: totalScanned, duplicateGroupsFound: 0))
-        let sizeCandidates = filesBySize.filter { $0.value.count > 1 }
-
-        var headerCandidates: [String: [URL]] = [:]
-        var totalHeaderCheck = 0
-        for urls in sizeCandidates.values {
-            totalHeaderCheck += urls.count
-        }
-
-        // Stage 2: Header 4KB Hash
-        var currentHeaderCheck = 0
-        for (size, urls) in sizeCandidates {
-            try Task.checkCancellation()
-            for url in urls {
-                try Task.checkCancellation()
-                currentHeaderCheck += 1
-                progress?(Progress(
-                    stage: .headerHashing(current: currentHeaderCheck, total: totalHeaderCheck),
-                    filesScanned: totalScanned,
-                    duplicateGroupsFound: 0
-                ))
-
-                if let headerHash = computeHeaderHash(fileURL: url) {
-                    let key = "\(size)_\(headerHash)"
-                    headerCandidates[key, default: []].append(url)
-                }
-            }
-        }
-
-        let fullCandidates = headerCandidates.filter { $0.value.count > 1 }
-        var totalFullCheck = 0
-        for urls in fullCandidates.values {
-            totalFullCheck += urls.count
-        }
-
-        // Stage 3: Full SHA-256 Hash
-        var fullHashGroups: [String: [(url: URL, date: Date?)]] = [:]
-        var currentFullCheck = 0
-        let foundGroupsCount = 0
-
-        for urls in fullCandidates.values {
-            try Task.checkCancellation()
-            for url in urls {
-                try Task.checkCancellation()
-                currentFullCheck += 1
-
-                if let fullHash = computeFullHash(fileURL: url) {
-                    let modDate = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
-                    fullHashGroups[fullHash, default: []].append((url: url, date: modDate))
+                if resourceValues.isDirectory == true {
+                    if Self.excludedDirectoryNames.contains(dirName)
+                        || Self.excludedDirectoryExtensions.contains(dirExt)
+                        || !Self.isSafeUserFilePath(path, home: homePath, allowExternalVolumes: allowExternalVolumes) {
+                        enumerator.skipDescendants()
+                    }
+                    continue
                 }
 
-                progress?(Progress(
-                    stage: .fullHashing(current: currentFullCheck, total: totalFullCheck),
-                    filesScanned: totalScanned,
-                    duplicateGroupsFound: foundGroupsCount
-                ))
+                if resourceValues.isSymbolicLink == true || resourceValues.isPackage == true {
+                    continue
+                }
+
+                if FileManager.isNotDownloadedUbiquitous(resourceValues) {
+                    continue
+                }
+
+                guard Self.isSafeUserFilePath(path, home: homePath, allowExternalVolumes: allowExternalVolumes) else { continue }
+
+                let pathExt = fileURL.pathExtension.lowercased()
+                if Self.excludedExtensions.contains(pathExt) { continue }
+
+                let pathComponents = fileURL.pathComponents
+                if pathComponents.contains(where: { comp in
+                    let ext = (comp as NSString).pathExtension.lowercased()
+                    return Self.excludedDirectoryExtensions.contains(ext)
+                }) {
+                    continue
+                }
+
+                let size = Int64(resourceValues.fileSize ?? 0)
+                guard size >= minSizeBytes else { continue }
+
+                totalScanned += 1
+                filesBySize[size, default: []].append(fileURL)
+
+                if totalScanned % 500 == 0 {
+                    progress?(Progress(stage: .collectingFiles, filesScanned: totalScanned, duplicateGroupsFound: 0))
+                }
             }
+
+            // Stage 1: Keep sizes with >= 2 files
+            progress?(Progress(stage: .sizeFiltering, filesScanned: totalScanned, duplicateGroupsFound: 0))
+            let sizeCandidates = filesBySize.filter { $0.value.count > 1 }
+
+            var headerCandidates: [String: [URL]] = [:]
+            let totalHeaderCheck = sizeCandidates.values.reduce(0) { $0 + $1.count }
+
+            // Stage 2: Header 4KB Hash
+            var currentHeaderCheck = 0
+            for (size, urls) in sizeCandidates {
+                if cancelFlag.isCancelled { throw CancellationError() }
+                for url in urls {
+                    if cancelFlag.isCancelled { throw CancellationError() }
+                    currentHeaderCheck += 1
+                    progress?(Progress(
+                        stage: .headerHashing(current: currentHeaderCheck, total: totalHeaderCheck),
+                        filesScanned: totalScanned,
+                        duplicateGroupsFound: 0
+                    ))
+
+                    if let headerHash = Self.computeHeaderHashStatic(fileURL: url) {
+                        let key = "\(size)_\(headerHash)"
+                        headerCandidates[key, default: []].append(url)
+                    }
+                }
+            }
+
+            let fullCandidates = headerCandidates.filter { $0.value.count > 1 }
+            let totalFullCheck = fullCandidates.values.reduce(0) { $0 + $1.count }
+
+            // Stage 3: Full SHA-256 Hash
+            var fullHashGroups: [String: [(url: URL, date: Date?)]] = [:]
+            var currentFullCheck = 0
+
+            for urls in fullCandidates.values {
+                if cancelFlag.isCancelled { throw CancellationError() }
+                for url in urls {
+                    if cancelFlag.isCancelled { throw CancellationError() }
+                    currentFullCheck += 1
+
+                    if let fullHash = Self.computeFullHashStatic(fileURL: url, cancelFlag: cancelFlag) {
+                        let modDate = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+                        fullHashGroups[fullHash, default: []].append((url: url, date: modDate))
+                    }
+
+                    progress?(Progress(
+                        stage: .fullHashing(current: currentFullCheck, total: totalFullCheck),
+                        filesScanned: totalScanned,
+                        duplicateGroupsFound: 0
+                    ))
+                }
+            }
+
+            var grouped: [(Int64, String, [(url: URL, date: Date?)])] = []
+            for (hash, items) in fullHashGroups where items.count > 1 {
+                let fileSize = Int64((try? items.first?.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+                grouped.append((fileSize, hash, items))
+            }
+            grouped.sort { $0.0 > $1.0 }
+            progress?(Progress(
+                stage: .completed,
+                filesScanned: totalScanned,
+                duplicateGroupsFound: grouped.count
+            ))
+            return grouped
         }
 
-        var resultGroups: [DuplicateGroup] = []
+        try Task.checkCancellation()
 
-        for (hash, items) in fullHashGroups where items.count > 1 {
-            let fileSize = (try? items.first?.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-
-            let duplicateItems = items.map { item in
+        var resultGroups: [DuplicateGroup] = rawGroups.map { entry in
+            let duplicateItems = entry.items.map { item in
                 DuplicateFileItem(
                     url: item.url,
-                    sizeBytes: Int64(fileSize),
+                    sizeBytes: entry.fileSize,
                     modificationDate: item.date,
                     isSelected: false
                 )
             }
-
-            let group = DuplicateGroup(
-                fileSize: Int64(fileSize),
-                hashValue: hash,
+            return DuplicateGroup(
+                fileSize: entry.fileSize,
+                hashValue: entry.hash,
                 items: duplicateItems
             )
-            resultGroups.append(group)
         }
-
-        // Sort groups by size descending
-        resultGroups.sort { $0.fileSize > $1.fileSize }
 
         // Default smart selection: Keep Oldest
         resultGroups = applySmartSelect(groups: resultGroups, strategy: .keepOldest)
-
-        progress?(Progress(
-            stage: .completed,
-            filesScanned: totalScanned,
-            duplicateGroupsFound: resultGroups.count
-        ))
-
         return resultGroups
+        }
     }
 
-    /// Computes 4KB header SHA-256 hash.
-    private func computeHeaderHash(fileURL: URL) -> String? {
+    private nonisolated static func computeHeaderHashStatic(fileURL: URL) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: fileURL) else { return nil }
         defer { try? handle.close() }
 
@@ -325,8 +326,7 @@ public actor DuplicateFinderEngine {
         return digest.compactMap { String(format: "%02x", $0) }.joined()
     }
 
-    /// Computes full SHA-256 hash via streaming chunks.
-    private func computeFullHash(fileURL: URL) -> String? {
+    private nonisolated static func computeFullHashStatic(fileURL: URL, cancelFlag: CancellationFlag) -> String? {
         guard let handle = try? FileHandle(forReadingFrom: fileURL) else { return nil }
         defer { try? handle.close() }
 
@@ -334,6 +334,7 @@ public actor DuplicateFinderEngine {
         let chunkSize = 64 * 1024 // 64KB
 
         while true {
+            if cancelFlag.isCancelled { return nil }
             guard let data = try? handle.read(upToCount: chunkSize), !data.isEmpty else { break }
             hasher.update(data: data)
         }

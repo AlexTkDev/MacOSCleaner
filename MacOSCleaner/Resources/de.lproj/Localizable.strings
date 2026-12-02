@@ -336,11 +336,6 @@
 "cleanup_option_imovie_final_cut_sub" = "Entfernt Caches von iMovie und Final Cut Pro. Mediatheken in Filme bleiben erhalten.";
 "cleanup_option_sleep_image" = "Sleep-Image bereinigen";
 "cleanup_option_sleep_image_sub" = "Entfernt die Ruhezustandsdatei. macOS erstellt sie beim nächsten Ruhezustand neu.";
-"cleanup_option_font_cache" = "Schriftarten-Cache bereinigen";
-"cleanup_option_font_cache_sub" = "Löscht Schriftarten-Datenbanken (atsutil). Ein Neustart ist erforderlich.";
-"cleanup_font_cache_confirm_title" = "Schriftarten-Cache bereinigen?";
-"cleanup_font_cache_confirm_message" = "Das Löschen des Schriftarten-Caches kann die Textdarstellung in geöffneten Anwendungen bis zum Neustart beeinträchtigen.";
-"cleanup_font_cache_confirm_action" = "Bereinigen (Neustart nötig)";
 "cleanup_extended_title" = "Erweiterte Bereinigung";
 "cleanup_start_scan" = "Scan starten";
 "cleanup_failed" = "Bereinigung fehlgeschlagen";
@@ -445,7 +440,6 @@
 "uninstaller_evidence_why_flagged" = "Warum wurde diese Datei erkannt?";
 "uninstaller_leftovers_cleaned_notification" = "%lld Restdatei(en) bereinigt (%@ freigegeben)";
 "orphaned_cleanup_failed_count" = "%lld Restdatei(en) konnten nicht entfernt werden.";
-"uninstaller_show_in_finder" = "Im Finder anzeigen";
 
 /* Processes View */
 "menu_processes" = "Prozesse";
@@ -590,7 +584,6 @@
 "category.ai_models" = "KI-Modelle & LLM-Daten";
 "category.installer_packages" = "Installationspakete";
 "category.dns_flush" = "DNS-Cache";
-"category.font_cache" = "Schriftarten-Cache";
 "category.sleep_image" = "Sleep-Image";
 "category.duplicate_files" = "Duplikate";
 "category.unused_apps" = "Ungenutzte Apps";
@@ -1170,8 +1163,6 @@
 "scan_updated_just_now" = "gerade eben";
 "cleanup_restart_recommended_title" = "Neustart empfohlen";
 "cleanup_restart_recommended_body" = "macOS-Hintergrunddienste halten möglicherweise noch offene Verweise auf gelöschte Caches. Ein Neustart gibt APFS-Blöcke frei und aktualisiert Systemindizes.";
-"cleanup_restart_required_title" = "Neustart erforderlich";
-"cleanup_restart_font_cache_body" = "Der System-Schriftcache wurde geleert. Starten Sie Ihren Mac neu, um Darstellungsfehler in geöffneten Apps zu vermeiden.";
 "uninstaller_restart_recommended_title" = "Neustart empfohlen";
 "uninstaller_restart_recommended_body" = "Systemkomponenten (Daemons, Erweiterungen oder Plug-ins) wurden entfernt. Starten Sie Ihren Mac neu, um sie vollständig aus dem Speicher zu entladen.";
 "restart_mac_button" = "Mac neu starten…";
@@ -1187,3 +1178,24 @@
 "uninstaller_orphan_cat_launch_agents" = "Launch Agents";
 "uninstaller_orphan_cat_other" = "Andere";
 "uninstaller_evidence_score" = "Punkte: %lld";
+
+/* Scan Resource Performance & Economy Banner (3.1.0) */
+"cleanup_size_unknown" = "Größe unbekannt";
+"scan_resource_mode.economy" = "Economy";
+"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy.desc" = "Nutzt moderate CPU-Priorität, damit macOS und andere Apps flüssig bleiben. Identische Ergebnisse und Qualität.";
+"scan_resource_mode.power.desc" = "Nutzt alle Performance-Kerne mit hoher Priorität. Schneller auf Multi-Core Apple Silicon mit schneller SSD. Wechselt bei Stromsparmodus oder Überhitzung automatisch zu Economy.";
+"resource_mode_banner_message" = "Scan-Modus Economy ist aktiv (%1$@, Performance-Kerne: %2$d). Der Scan läuft mit reduzierter CPU-Last, damit Ihr Mac flüssig bleibt. Die Ergebnisse sind identisch. Ändern unter Einstellungen → Bereinigung → Scan-Leistung. Gilt für alle Bereiche.";
+"resource_mode_banner_message_intel" = "Scan-Modus Economy ist aktiv: Ihr %@ (Intel) ist für Power-Modus nicht ausgelegt, daher ist standardmäßig Economy gewählt. Power kann in Einstellungen → Bereinigung → Scan-Leistung manuell aktiviert werden. Gilt für alle Bereiche.";
+"resource_mode_banner_open_settings" = "Einstellungen öffnen";
+"settings_scan_perf_title" = "Scan-Leistung";
+"settings_scan_perf_sub" = "Gilt für alle Bereiche: Bereinigung, Deinstaller, Speicheranalyse, Duplikate, Übersicht";
+"settings_scan_perf_mode_label" = "Ressourcenmodus";
+"settings_scan_perf_mode_sub" = "Steuert CPU-Priorität und Parallelität bei gleichbleibender Scan-Qualität";
+"settings_scan_perf_recommended" = "Empfohlen für Ihren Mac";
+"settings_scan_perf_power_warning" = "Der Power-Modus ist gewählt, für diesen Mac wird jedoch Economy empfohlen. Scans können spürbare CPU-Last und Verzögerungen in anderen Apps verursachen.";
+"settings_scan_perf_power_warning_intel" = "Der Power-Modus ist auf einem Intel-Mac gewählt, der für diese Last nicht ausgelegt ist. Scans können zu hoher CPU-Auslastung, Lüftergeräuschen und Verzögerungen führen.";
+"settings_scan_perf_limits_title" = "Wichtige Hinweise";
+"settings_scan_perf_limit_disk" = "Die Scan-Geschwindigkeit wird durch SSD und Dateisystem begrenzt. Auf Basis-Apple-Silicon- oder Intel-Macs beschleunigt Power den Scan meist kaum, erhöht aber die Last deutlich.";
+"settings_scan_perf_limit_fda" = "Ohne Festplattenvollzugriff können geschützte Bereiche in keinem Modus gescannt werden.";
+"settings_scan_perf_limit_next_scan" = "Ein Moduswechsel während eines laufenden Scans gilt ab dem nächsten Scan.";

@@ -59,17 +59,7 @@ final class CleanupOptionsTests: XCTestCase {
         let categories = options.categories()
 
         XCTAssertEqual(categories.count, 33)
-        XCTAssertFalse(categories.contains(.fontCache))
-    }
-
-    func testFontCacheOption() {
-        let defaultOptions = CleanupOptions()
-        XCTAssertFalse(defaultOptions.cleanFontCache)
-        XCTAssertFalse(defaultOptions.categories().contains(.fontCache))
-
-        let fontOptions = CleanupOptions(cleanFontCache: true)
-        XCTAssertTrue(fontOptions.cleanFontCache)
-        XCTAssertTrue(fontOptions.categories().contains(.fontCache))
+        XCTAssertFalse(categories.contains(.dnsFlush))
     }
 
     func testDSStoreEnabledAddsScatteredJunk() {
@@ -103,9 +93,6 @@ final class CleanupOptionsTests: XCTestCase {
         XCTAssertEqual(scanned, expected)
         XCTAssertTrue(scanned.contains(.largeFiles))
         XCTAssertTrue(scanned.contains(.oldBackups))
-
-        let withFont = CleanupOptions(cleanFontCache: true)
-        XCTAssertTrue(withFont.scanCategories().contains(.fontCache))
     }
 
     func testOptionsEquality() {

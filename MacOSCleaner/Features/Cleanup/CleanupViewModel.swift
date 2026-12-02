@@ -18,7 +18,6 @@ public final class CleanupViewModel {
     public var totalFreedBytes: Int64 { coordinator.totalFreedBytes }
     public var apfsDeltaBytes: Int64? { coordinator.apfsDeltaBytes }
     public var usedPermanentDeletion: Bool { coordinator.usedPermanentDeletion }
-    public var cleanedFontCache: Bool { coordinator.cleanedFontCache }
     public var cleanedItems: [CleanupResultItem] { coordinator.cleanedItems }
     public var skippedItems: [SkippedCleanupItem] { coordinator.skippedItems }
     public var lastError: String? { coordinator.lastError }
@@ -28,6 +27,7 @@ public final class CleanupViewModel {
         set { itemManager.selectedItemId = newValue }
     }
     public var selectedSizeBytes: Int64 { itemManager.selectedSizeBytes }
+    public var hasSelectedItems: Bool { itemManager.hasSelectedItems }
     public var selectedItem: CleanupPreviewItem? { itemManager.selectedItem }
 
     public let settings: AppSettings
@@ -55,11 +55,6 @@ public final class CleanupViewModel {
         var scanOptions = options
         scanOptions.projectArtifactsOlderThanDays = settings.projectArtifactsOlderThanDays
         coordinator.startScan(options: scanOptions)
-    }
-
-    @MainActor
-    public var isFontCacheSelectedForCleanup: Bool {
-        options.cleanFontCache || itemManager.selectedCleanupCategories(from: options.categories()).contains(.fontCache)
     }
 
     @MainActor

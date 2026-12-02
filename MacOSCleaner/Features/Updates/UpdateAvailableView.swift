@@ -173,10 +173,10 @@ struct UpdateAvailableView: View {
 #Preview {
     UpdateAvailableView(
         update: AvailableUpdate(
-            version: "3.0.1",
-            dmgURL: URL(string: "https://github.com/AlexTkDev/MacOSCleaner/releases/download/3.0.1/MacOSCleaner.dmg")
+            version: "3.1.0",
+            dmgURL: URL(string: "https://github.com/AlexTkDev/MacOSCleaner/releases/download/3.1.0/MacOSCleaner.dmg")
         ),
-        currentVersion: "3.0.1",
+        currentVersion: "3.1.0",
         onDismissLater: {},
         onDismissForVersion: {}
     )

@@ -6,19 +6,22 @@ public struct CleanupFileItem: Sendable {
     public let modificationDate: Date?
     public let isDirectory: Bool
     public let description: String?
+    public let isSizeUnknown: Bool
 
     public init(
         path: String,
         sizeBytes: Int64,
         modificationDate: Date?,
         isDirectory: Bool,
-        description: String? = nil
+        description: String? = nil,
+        isSizeUnknown: Bool = false
     ) {
         self.path = path
         self.sizeBytes = sizeBytes
         self.modificationDate = modificationDate
         self.isDirectory = isDirectory
         self.description = description
+        self.isSizeUnknown = isSizeUnknown
     }
 }
 
@@ -36,6 +39,7 @@ public struct CleanupPreviewItem: Identifiable, Sendable, Equatable {
     public var modificationDate: Date?
     public var category: String?
     public var isCommandBacked: Bool
+    public var isSizeUnknown: Bool
 
     public init(
         id: UUID = UUID(),
@@ -50,7 +54,8 @@ public struct CleanupPreviewItem: Identifiable, Sendable, Equatable {
         path: String? = nil,
         modificationDate: Date? = nil,
         category: String? = nil,
-        isCommandBacked: Bool = false
+        isCommandBacked: Bool = false,
+        isSizeUnknown: Bool = false
     ) {
         self.id = id
         self.label = label
@@ -65,6 +70,7 @@ public struct CleanupPreviewItem: Identifiable, Sendable, Equatable {
         self.modificationDate = modificationDate
         self.category = category
         self.isCommandBacked = isCommandBacked
+        self.isSizeUnknown = isSizeUnknown
     }
 
     public static func == (lhs: CleanupPreviewItem, rhs: CleanupPreviewItem) -> Bool {
@@ -74,7 +80,8 @@ public struct CleanupPreviewItem: Identifiable, Sendable, Equatable {
         lhs.isSelected == rhs.isSelected &&
         lhs.children == rhs.children &&
         lhs.description == rhs.description &&
-        lhs.path == rhs.path
+        lhs.path == rhs.path &&
+        lhs.isSizeUnknown == rhs.isSizeUnknown
     }
 }
 

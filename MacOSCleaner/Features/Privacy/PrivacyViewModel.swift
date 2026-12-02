@@ -86,7 +86,7 @@ public final class PrivacyViewModel {
     public var browserFilter: ExtensionBrowser? = nil
 
     // Feedback
-    public var actionNotice: String? = nil
+    public var actionNotice: PrivacyNotice? = nil
     public var errorMessage: String? = nil
 
     public init(
@@ -223,15 +223,21 @@ public final class PrivacyViewModel {
 
         do {
             let updated: TCCSnapshot
+            let serviceArg: PrivacyNotice.Argument
             switch target {
             case .single(let entry, _):
                 updated = try await tccService.resetPermission(entry)
+                serviceArg = .tccService(entry.service)
             case .allForApp(let group):
                 updated = try await tccService.resetAllPermissions(for: group)
+                serviceArg = .localizedKey("privacy_tcc_all_user_permissions")
             }
             tccSnapshot = updated
-            let msg = String(format: "privacy_tcc_reset_success".localized, target.serviceTitle, target.appName)
-            actionNotice = msg
+            let notice = PrivacyNotice(
+                key: "privacy_tcc_reset_success",
+                arguments: [serviceArg, .literal(target.appName)]
+            )
+            actionNotice = notice
             sessionLog.insert(
                 TCCSessionLogEntry(
                     timestamp: Date(),
@@ -239,7 +245,8 @@ public final class PrivacyViewModel {
                     appName: target.appName,
                     serviceTitle: target.serviceTitle,
                     succeeded: true,
-                    message: msg
+                    message: notice.text,
+                    notice: notice
                 ),
                 at: 0
             )
@@ -292,5 +299,9 @@ public final class PrivacyViewModel {
 
     public func openExtensionInBrowser(_ item: BrowserExtensionItem) async {
         actionNotice = await BrowserExtensionScanner.openInBrowser(item)
+    }
+
+    public func handleLanguageChange() {
+        errorMessage = nil
     }
 }

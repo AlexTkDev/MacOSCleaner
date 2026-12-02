@@ -49,6 +49,21 @@ public extension View {
         self.buttonStyle(.glassProminent)
             .tint(.red)
     }
+
+    /// Content-layer button style for rows and cards inside ScrollView/List.
+    /// Avoids Liquid Glass on scrolling content (macOS 27 HIG) and prevents ScrollView clip overflow.
+    @ViewBuilder
+    func rowButtonStyle(prominent: Bool = false, tint: Color? = nil) -> some View {
+        if prominent {
+            self.buttonStyle(.borderedProminent)
+                .tint(tint ?? .accentColor)
+        } else if let tint {
+            self.buttonStyle(.bordered)
+                .tint(tint)
+        } else {
+            self.buttonStyle(.bordered)
+        }
+    }
 }
 
 private struct GlassCardModifier: ViewModifier {

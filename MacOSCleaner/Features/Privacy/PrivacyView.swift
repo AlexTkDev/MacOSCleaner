@@ -18,20 +18,18 @@ struct PrivacyView: View {
     }
 
     var body: some View {
-        GlassEffectContainer {
-            VStack(spacing: 0) {
-                headerBar
+        VStack(spacing: 0) {
+            headerBar
 
-                Divider()
+            Divider()
 
-                if let notice = viewModel.actionNotice {
-                    noticeBanner(notice, isError: false)
-                } else if let error = viewModel.errorMessage {
-                    noticeBanner(error, isError: true)
-                }
-
-                tabContent
+            if let notice = viewModel.actionNotice {
+                noticeBanner(notice.text, isError: false)
+            } else if let error = viewModel.errorMessage {
+                noticeBanner(error, isError: true)
             }
+
+            tabContent
         }
         .onAppear {
             applyInitialBundleFilter()
@@ -65,30 +63,32 @@ struct PrivacyView: View {
     }
 
     private var headerBar: some View {
-        WorkspaceHeaderBar {
-            GlassPillPicker(
-                items: PrivacyTab.allCases,
-                selection: $viewModel.selectedTab,
-                icon: { $0.iconName },
-                label: { $0.localizedTitle }
-            )
+        GlassEffectContainer {
+            WorkspaceHeaderBar {
+                GlassPillPicker(
+                    items: PrivacyTab.allCases,
+                    selection: $viewModel.selectedTab,
+                    icon: { $0.iconName },
+                    label: { $0.localizedTitle }
+                )
 
-            Spacer()
+                Spacer()
 
-            CompactSearchField(
-                placeholder: "privacy_search_placeholder".localized,
-                text: $viewModel.searchText,
-                width: 210
-            )
-            .focused($isSearchFocused)
+                CompactSearchField(
+                    placeholder: "privacy_search_placeholder".localized,
+                    text: $viewModel.searchText,
+                    width: 210
+                )
+                .focused($isSearchFocused)
 
-            Button {
-                Task { await viewModel.refreshCurrentTab() }
-            } label: {
-                Image(systemName: "arrow.clockwise")
+                Button {
+                    Task { await viewModel.refreshCurrentTab() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .glassButtonStyle()
+                .help("privacy_refresh".localized)
             }
-            .glassButtonStyle()
-            .help("privacy_refresh".localized)
         }
     }
 

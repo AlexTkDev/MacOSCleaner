@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import os
 
 private extension Logger {
     static let fileActor = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.macos-cleaner", category: "FileCleanupActor")
@@ -14,6 +15,9 @@ public actor FileCleanupActor {
 
     /// Skip scan preview for items that reclaim nothing meaningful on disk.
     private static let minPreviewBytes: Int64 = 1024
+
+    /// Bytes actually removed in the current task tree; lets callers journal work done before an abort.
+    @TaskLocal static var freedBytesTally: OSAllocatedUnfairLock<Int64>?
 
     public init(
         safetyManager: SafetyManager = SafetyManager(),
@@ -30,6 +34,15 @@ public actor FileCleanupActor {
     private func deleteItem(at url: URL, bypassTrash: Bool) async throws {
         try fileSystemContext.assertAllowedForMutation(url)
         try await trashManager.removeItem(at: url, bypassTrash: bypassTrash)
+    }
+
+    private func recordFreed(_ bytes: Int64) {
+        guard bytes > 0 else { return }
+        Self.freedBytesTally?.withLock { $0 += bytes }
+    }
+
+    static func removedSizeUnknownLog(_ path: String) -> String {
+        "  \(shortPath(path)) — removed (size unknown)"
     }
 
     func getDirectorySize(_ path: String) async -> Int64 {
@@ -74,12 +87,13 @@ public actor FileCleanupActor {
                 progress?(.log("  \(Self.shortPath(path)) — still present after delete, not counting"))
                 return (0, nil, 1)
             }
+            recordFreed(size)
             progress?(.log("  \(Self.shortPath(path)) — removed, freed \(Self.formatBytes(size))"))
             return (size, nil, 0)
         }
 
-        let before = await getDirectorySize(path)
         if dryRun {
+            let before = await getDirectorySize(path)
             progress?(.log("  \(Self.shortPath(path)) — \(Self.formatBytes(before))"))
             guard before >= Self.minPreviewBytes else { return (0, nil, 0) }
             return (before, Self.fileItemForPath(path, size: before, isDirectory: true), 0)
@@ -98,6 +112,7 @@ public actor FileCleanupActor {
             }
             return (0, nil, 1)
         }
+        var freed: Int64 = 0
         var removedCount = 0
         var failedCount = 0
         let runningBundle = Bundle.main.bundlePath
@@ -118,9 +133,28 @@ public actor FileCleanupActor {
                 progress?(.log("  \(Self.shortPath(itemURL.path)) — protected, skipped"))
                 continue
             }
+            // Measure once before deletion so we never need a second post-deletion traversal.
+            var childIsDir: ObjCBool = false
+            fm.fileExists(atPath: itemURL.path, isDirectory: &childIsDir)
+            let itemSize: Int64
+            if childIsDir.boolValue {
+                itemSize = await getDirectorySize(itemURL.path)
+            } else {
+                itemSize = Self.physicalSize(of: itemURL.path, fm: fm)
+            }
             do {
                 try await deleteItem(at: itemURL, bypassTrash: bypassTrash)
-                removedCount += 1
+                if !fm.fileExists(atPath: itemURL.path) {
+                    freed += itemSize
+                    recordFreed(itemSize)
+                    removedCount += 1
+                    if childIsDir.boolValue {
+                        await sizeCache.invalidate(itemURL.path)
+                    }
+                } else {
+                    failedCount += 1
+                    progress?(.log("  \(Self.shortPath(itemURL.path)) — still present after delete, not counting"))
+                }
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
@@ -131,8 +165,6 @@ public actor FileCleanupActor {
         }
 
         await sizeCache.invalidate(path)
-        let after = await getDirectorySize(path)
-        let freed = max(0, before - after)
         if failedCount > 0 {
             progress?(.log("  \(Self.shortPath(path)) — removed \(removedCount), failed \(failedCount), freed \(Self.formatBytes(freed))"))
         } else if freed > 0 {
@@ -141,7 +173,13 @@ public actor FileCleanupActor {
         return (freed, nil, failedCount)
     }
 
-    func removeDirectory(_ path: String, dryRun: Bool, bypassTrash: Bool = false, progress: (@Sendable (CleanupEngineEvent) -> Void)? = nil) async throws -> (freed: Int64, item: CleanupFileItem?) {
+    func removeDirectory(
+        _ path: String,
+        dryRun: Bool,
+        bypassTrash: Bool = false,
+        sizeHint: DirectorySizeMeasurement? = nil,
+        progress: (@Sendable (CleanupEngineEvent) -> Void)? = nil
+    ) async throws -> (freed: Int64, item: CleanupFileItem?) {
         let url = URL(fileURLWithPath: path)
         try safetyManager.validate(url: url)
         try fileSystemContext.assertAllowedForMutation(url)
@@ -156,7 +194,19 @@ public actor FileCleanupActor {
             return (0, nil)
         }
 
-        let before = await getDirectorySize(path)
+        let before: Int64
+        let sizeUnknown: Bool
+        switch sizeHint {
+        case .some(.measured(let size)):
+            before = size
+            sizeUnknown = false
+        case .some(.timedOut):
+            before = 0
+            sizeUnknown = true
+        case .none:
+            before = await getDirectorySize(path)
+            sizeUnknown = false
+        }
 
         if dryRun {
             progress?(.log("  \(Self.shortPath(path)) — \(Self.formatBytes(before))"))
@@ -176,6 +226,11 @@ public actor FileCleanupActor {
             progress?(.log("  \(Self.shortPath(path)) — still present after delete, not counting"))
             return (0, nil)
         }
+        if sizeUnknown {
+            progress?(.log(Self.removedSizeUnknownLog(path)))
+            return (0, nil)
+        }
+        recordFreed(before)
         progress?(.log("  \(Self.shortPath(path)) — removed, freed \(Self.formatBytes(before))"))
         return (before, nil)
     }
@@ -211,6 +266,7 @@ public actor FileCleanupActor {
             progress?(.log("  \(Self.shortPath(path)) — still present after delete, not counting"))
             return (0, nil)
         }
+        recordFreed(size)
         progress?(.log("  \(Self.shortPath(path)) — removed, freed \(Self.formatBytes(size))"))
         return (size, nil)
     }
@@ -273,6 +329,7 @@ public actor FileCleanupActor {
                         try await deleteItem(at: itemURL, bypassTrash: bypassTrash)
                         guard !fm.fileExists(atPath: itemURL.path) else { continue }
                         freed += size
+                        recordFreed(size)
                         removedCount += 1
                     } catch {
                         progress?(.log("  \(Self.shortPath(itemURL.path)) — delete failed: \(error.localizedDescription)"))
@@ -300,13 +357,14 @@ public actor FileCleanupActor {
         let safety = safetyManager
         let fsContext = fileSystemContext
 
-        // Enumerate off the actor executor so other categories are not blocked on FileCleanupActor.
-        let candidates: [(path: String, size: Int64)] = await Task.detached(priority: .utility) {
+        // Enumerate off the cooperative pool so other categories and UI stay responsive.
+        let qos = ScanResourcePolicy.current.dispatchQoS
+        let candidates: [(path: String, size: Int64)] = await BlockingIO.run(qos: qos) { cancelFlag in
             let localFM = FileManager.default
             guard let enumerator = localFM.enumerator(atPath: path) else { return [] }
             var matched: [(String, Int64)] = []
             while let item = enumerator.nextObject() as? String {
-                if Task.isCancelled { break }
+                if cancelFlag.isCancelled { break }
                 let itemPath = "\(path)/\(item)"
                 let itemURL = URL(fileURLWithPath: itemPath)
                 if Self.pathContainsRunningBundle(itemURL.path, bundlePath: runningBundle) {
@@ -333,7 +391,7 @@ public actor FileCleanupActor {
                 }
             }
             return matched
-        }.value
+        }
 
         try Task.checkCancellation()
 
@@ -350,6 +408,7 @@ public actor FileCleanupActor {
                     try await deleteItem(at: itemURL, bypassTrash: bypassTrash)
                     guard !fm.fileExists(atPath: itemPath) else { continue }
                     freed += size
+                    recordFreed(size)
                     removedCount += 1
                 } catch {
                     progress?(.log("  \(Self.shortPath(itemPath)) — delete failed: \(error.localizedDescription)"))

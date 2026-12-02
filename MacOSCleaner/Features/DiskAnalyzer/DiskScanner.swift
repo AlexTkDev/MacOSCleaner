@@ -16,15 +16,20 @@ public actor DiskScanner {
         directoryURL: URL,
         onProgress: @Sendable @escaping (String) -> Void
     ) async throws -> DiskItem {
-        let activity = ProcessInfo.processInfo.beginActivity(
-            options: .userInitiated,
-            reason: "Scanning disk space at \(directoryURL.lastPathComponent)"
-        )
-        defer {
-            ProcessInfo.processInfo.endActivity(activity)
-        }
-        
+        let policy = ScanResourcePolicy.current
         let rootURL = directoryURL.standardizedFileURL
+        return await ScanActivity.run(policy: policy, reason: "Scanning disk space at \(directoryURL.lastPathComponent)") {
+            await BlockingIO.run(qos: policy.dispatchQoS) { cancelFlag in
+                Self.scanSynchronously(rootURL: rootURL, cancelFlag: cancelFlag, onProgress: onProgress)
+            }
+        }
+    }
+
+    private nonisolated static func scanSynchronously(
+        rootURL: URL,
+        cancelFlag: CancellationFlag,
+        onProgress: @Sendable (String) -> Void
+    ) -> DiskItem {
         let fm = FileManager.default
         let keys: [URLResourceKey] = [
             .isDirectoryKey,
@@ -36,12 +41,12 @@ public actor DiskScanner {
             .isUbiquitousItemKey,
             .ubiquitousItemDownloadingStatusKey
         ]
-        
+
         let rootNode = DirectoryNode(url: rootURL, name: rootURL.lastPathComponent, parentURL: nil)
         var directoryNodes: [URL: DirectoryNode] = [rootURL: rootNode]
         var seenHardlinkIDs = Set<HardlinkKey>()
         var seenFileURLs = Set<URL>()
-        
+
         guard let enumerator = fm.enumerator(
             at: rootURL,
             includingPropertiesForKeys: keys,
@@ -50,22 +55,22 @@ public actor DiskScanner {
         ) else {
             return rootNode.toDiskItem()
         }
-        
+
         var count = 0
-        
+
         while let fileURL = enumerator.nextObject() as? URL {
-            if Task.isCancelled { break }
+            if cancelFlag.isCancelled { break }
             let standardURL = fileURL.standardizedFileURL
-            
+
             if FileManager.shouldExclude(url: standardURL) {
                 if (try? standardURL.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
                     enumerator.skipDescendants()
                 }
                 continue
             }
-            
+
             guard let values = try? standardURL.resourceValues(forKeys: Set(keys)) else { continue }
-            
+
             // Never follow or duplicate symlink entries.
             if values.isSymbolicLink == true {
                 if values.isDirectory == true {
@@ -73,7 +78,7 @@ public actor DiskScanner {
                 }
                 continue
             }
-            
+
             // Skip dataless iCloud files to avoid triggering network downloads
             if let isUbiquitous = values.isUbiquitousItem, isUbiquitous {
                 if values.ubiquitousItemDownloadingStatus == .notDownloaded {
@@ -83,11 +88,11 @@ public actor DiskScanner {
                     continue
                 }
             }
-            
+
             let isDir = values.isDirectory ?? false
             let ext = standardURL.pathExtension.lowercased()
             let isPackage = (values.isPackage ?? false) || Self.packageExtensions.contains(ext)
-            
+
             if isDir && !isPackage {
                 _ = getOrCreateDirectoryNode(
                     url: standardURL,
@@ -97,14 +102,14 @@ public actor DiskScanner {
             } else if isDir && isPackage {
                 enumerator.skipDescendants()
                 guard seenFileURLs.insert(standardURL).inserted else { continue }
-                let pkgSize = await calculatePackageSize(url: standardURL, seenHardlinkIDs: &seenHardlinkIDs)
+                let pkgSize = calculatePackageSize(url: standardURL, seenHardlinkIDs: &seenHardlinkIDs, cancelFlag: cancelFlag)
                 let parentURL = standardURL.deletingLastPathComponent().standardizedFileURL
                 let parentNode = getOrCreateDirectoryNode(
                     url: parentURL,
                     rootURL: rootURL,
                     directoryNodes: &directoryNodes
                 )
-                
+
                 let item = DiskItem(
                     url: standardURL,
                     name: standardURL.lastPathComponent,
@@ -127,7 +132,7 @@ public actor DiskScanner {
                     rootURL: rootURL,
                     directoryNodes: &directoryNodes
                 )
-                
+
                 let item = DiskItem(
                     url: standardURL,
                     name: standardURL.lastPathComponent,
@@ -141,18 +146,17 @@ public actor DiskScanner {
                 parentNode.fileChildren.append(item)
                 propagateSize(allocatedSize, fileCount: 1, from: parentNode, directoryNodes: directoryNodes, rootURL: rootURL)
             }
-            
+
             count += 1
             if count % 1000 == 0 {
                 onProgress(standardURL.lastPathComponent)
-                await Task.yield()
             }
         }
-        
+
         return rootNode.toDiskItem()
     }
-    
-    private func getOrCreateDirectoryNode(
+
+    private nonisolated static func getOrCreateDirectoryNode(
         url: URL,
         rootURL: URL,
         directoryNodes: inout [URL: DirectoryNode]
@@ -160,7 +164,7 @@ public actor DiskScanner {
         if let existing = directoryNodes[url] {
             return existing
         }
-        
+
         let parentURL = url.deletingLastPathComponent().standardizedFileURL
         let parentNode: DirectoryNode?
         if url != rootURL && url.path.hasPrefix(rootURL.path) {
@@ -172,7 +176,7 @@ public actor DiskScanner {
         } else {
             parentNode = nil
         }
-        
+
         let node = DirectoryNode(
             url: url,
             name: url.lastPathComponent,
@@ -182,8 +186,8 @@ public actor DiskScanner {
         parentNode?.subdirectories[url] = node
         return node
     }
-    
-    private func propagateSize(
+
+    private nonisolated static func propagateSize(
         _ size: Int64,
         fileCount: Int,
         from node: DirectoryNode,
@@ -202,12 +206,13 @@ public actor DiskScanner {
             }
         }
     }
-    
-    private func calculatePackageSize(
+
+    private nonisolated static func calculatePackageSize(
         url: URL,
-        seenHardlinkIDs: inout Set<HardlinkKey>
-    ) async -> (size: Int64, fileCount: Int) {
-        if Task.isCancelled { return (0, 0) }
+        seenHardlinkIDs: inout Set<HardlinkKey>,
+        cancelFlag: CancellationFlag
+    ) -> (size: Int64, fileCount: Int) {
+        if cancelFlag.isCancelled { return (0, 0) }
         let fm = FileManager.default
         let keys: [URLResourceKey] = [
             .totalFileAllocatedSizeKey,
@@ -218,7 +223,7 @@ public actor DiskScanner {
             .isUbiquitousItemKey,
             .ubiquitousItemDownloadingStatusKey,
         ]
-        
+
         guard let enumerator = fm.enumerator(
             at: url,
             includingPropertiesForKeys: keys,
@@ -231,12 +236,12 @@ public actor DiskScanner {
             let s = Int64(values?.totalFileAllocatedSize ?? values?.fileSize ?? 0)
             return (s, 1)
         }
-        
+
         var totalSize: Int64 = 0
         var totalFiles = 0
-        
+
         while let fileURL = enumerator.nextObject() as? URL {
-            if Task.isCancelled { break }
+            if cancelFlag.isCancelled { break }
             guard let values = try? fileURL.resourceValues(forKeys: Set(keys)) else { continue }
             if values.isSymbolicLink == true {
                 if values.isDirectory == true { enumerator.skipDescendants() }
@@ -250,7 +255,7 @@ public actor DiskScanner {
                 totalFiles += 1
             }
         }
-        
+
         return (totalSize, max(1, totalFiles))
     }
 

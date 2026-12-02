@@ -1,4 +1,5 @@
 import Foundation
+import os
 @testable import MacOSCleaner
 
 /// Mock CommandRunner for unit testing CleanupEngine.
@@ -8,7 +9,42 @@ final class MockCommandRunner: CommandRunning, @unchecked Sendable {
     var runDelay: Duration = .milliseconds(10)
     var availableCommands: Set<String> = []
 
+    private let metricsLock = OSAllocatedUnfairLock(initialState: Metrics())
+
+    struct Metrics: Sendable {
+        var runCalls: [(command: String, arguments: [String], environment: [String: String]?, qos: QualityOfService?, timeout: Duration)] = []
+        var commandExistsCalls: [String] = []
+    }
+
+    var runCallCount: Int { metricsLock.withLock { $0.runCalls.count } }
+    var commandExistsCallCount: Int { metricsLock.withLock { $0.commandExistsCalls.count } }
+    var recordedRunCalls: [(command: String, arguments: [String], environment: [String: String]?, qos: QualityOfService?, timeout: Duration)] {
+        metricsLock.withLock { $0.runCalls }
+    }
+    var recordedCommandExistsCalls: [String] {
+        metricsLock.withLock { $0.commandExistsCalls }
+    }
+
     func run(command: String, arguments: [String], timeout: Duration = .seconds(30)) async throws -> CommandResult {
+        try await run(
+            command: command,
+            arguments: arguments,
+            environment: nil,
+            qualityOfService: nil,
+            timeout: timeout
+        )
+    }
+
+    func run(
+        command: String,
+        arguments: [String],
+        environment: [String: String]?,
+        qualityOfService: QualityOfService?,
+        timeout: Duration = .seconds(30)
+    ) async throws -> CommandResult {
+        metricsLock.withLock {
+            $0.runCalls.append((command, arguments, environment, qualityOfService, timeout))
+        }
         if let handler = runHandler {
             return try await handler(command, arguments)
         }
@@ -33,7 +69,8 @@ final class MockCommandRunner: CommandRunning, @unchecked Sendable {
     }
 
     func commandExists(_ command: String) async -> Bool {
-        availableCommands.contains(command) || commandExistsResult(command)
+        metricsLock.withLock { $0.commandExistsCalls.append(command) }
+        return availableCommands.contains(command) || commandExistsResult(command)
     }
 
     // Forensics engine mock helpers

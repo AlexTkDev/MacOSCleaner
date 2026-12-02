@@ -521,8 +521,8 @@ final class UninstallerServiceTests: XCTestCase {
         }
         let tracker = Tracker()
         let inputs = Array(0..<30)
-        let results = try await UninstallerService.mapWithBoundedConcurrency(
-            items: inputs,
+        let results = try await BoundedConcurrency.map(
+            inputs,
             maxConcurrent: 6
         ) { value in
             tracker.enter()
@@ -565,7 +565,9 @@ final class UninstallerServiceTests: XCTestCase {
         )
 
         vm.loadAppsIfNeeded(mode: .safe)
-        try await Task.sleep(for: .milliseconds(50))
+        for _ in 0..<100 where vm.isLoading || vm.lastUpdatedAt == nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
         XCTAssertEqual(counter.value(), 1)
         XCTAssertNotNil(vm.lastUpdatedAt)
         XCTAssertEqual(vm.allApps.count, 1)
@@ -574,12 +576,14 @@ final class UninstallerServiceTests: XCTestCase {
         for _ in 0..<5 {
             vm.loadAppsIfNeeded(mode: .safe)
         }
-        try await Task.sleep(for: .milliseconds(50))
+        await Task.yield()
         XCTAssertEqual(counter.value(), 1)
 
         // Explicit refresh reloads.
         vm.loadApps(mode: .safe)
-        try await Task.sleep(for: .milliseconds(50))
+        for _ in 0..<100 where vm.isLoading || counter.value() < 2 {
+            try await Task.sleep(for: .milliseconds(20))
+        }
         XCTAssertEqual(counter.value(), 2)
     }
 

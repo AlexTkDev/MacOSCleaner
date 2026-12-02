@@ -330,7 +330,7 @@ struct SettingsActionRow: View {
                     Text(buttonTitle)
                 }
             }
-            .prominentGlassButtonStyle(tint: isDestructive ? .red : .accentColor)
+            .rowButtonStyle(prominent: true, tint: isDestructive ? .red : .accentColor)
         }
     }
 }

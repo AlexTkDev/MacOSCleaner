@@ -154,6 +154,10 @@ public enum ProjectArtifactsAgeLimit: Int, CaseIterable, Identifiable, Sendable 
     }
 }
 
+public enum SettingsNavigationTarget: Equatable, Sendable {
+    case cleanupScanPerformance
+}
+
 @MainActor
 @Observable
 public final class AppSettings {
@@ -173,6 +177,9 @@ public final class AppSettings {
         static let processSortOption = "settings_processSortOption"
         static let uninstallerScanMode = "settings_uninstallerScanMode"
         static let projectArtifactsOlderThanDays = "settings_projectArtifactsOlderThanDays"
+        static let scanResourceMode = "settings_scanResourceMode"
+        static let scanResourceModeAutoAssigned = "settings_scanResourceModeAutoAssigned"
+        static let hasShownResourceModeBanner = "settings_hasShownResourceModeBanner"
         static let enableAI = "settings_enableAI"
         static let enableSiri = "settings_enableSiri"
         static let enableShortcutsAndAutomator = "settings_enableShortcutsAndAutomator"
@@ -183,6 +190,17 @@ public final class AppSettings {
         static let enableEmptyTrashCommand = "settings_cmd_empty_trash"
         static let customSiriCommands = "settings_custom_siri_commands"
         static let isDebugMode = "settings_isDebugMode"
+    }
+
+    private let defaults: UserDefaults
+    private let policyCenter: ScanResourcePolicyCenter?
+    public let hardwareProfile: HardwareProfile
+
+    /// Transient navigation request (not persisted) used to jump directly to a settings section.
+    public var pendingSettingsNavigation: SettingsNavigationTarget? = nil
+
+    public var recommendedResourceMode: ScanResourceMode {
+        ScanResourceMode.recommended(for: hardwareProfile)
     }
 
     // MARK: - General
@@ -308,7 +326,29 @@ public final class AppSettings {
     }
 
     public var projectArtifactsOlderThanDays: Int {
-        didSet { UserDefaults.standard.set(projectArtifactsOlderThanDays, forKey: Keys.projectArtifactsOlderThanDays) }
+        didSet { defaults.set(projectArtifactsOlderThanDays, forKey: Keys.projectArtifactsOlderThanDays) }
+    }
+
+    public var scanResourceMode: ScanResourceMode {
+        didSet {
+            defaults.set(scanResourceMode.rawValue, forKey: Keys.scanResourceMode)
+            policyCenter?.setConfiguredMode(scanResourceMode)
+        }
+    }
+
+    public var scanResourceModeAutoAssigned: Bool {
+        didSet { defaults.set(scanResourceModeAutoAssigned, forKey: Keys.scanResourceModeAutoAssigned) }
+    }
+
+    public var hasShownResourceModeBanner: Bool {
+        didSet { defaults.set(hasShownResourceModeBanner, forKey: Keys.hasShownResourceModeBanner) }
+    }
+
+    /// Manual mode selection from Settings: clears the auto-assigned flag and suppresses the one-time banner.
+    public func selectScanResourceMode(_ mode: ScanResourceMode) {
+        scanResourceMode = mode
+        scanResourceModeAutoAssigned = false
+        hasShownResourceModeBanner = true
     }
 
     // MARK: - Uninstaller
@@ -355,8 +395,14 @@ public final class AppSettings {
 
     // MARK: - Init
 
-    public init() {
-        let defaults = UserDefaults.standard
+    public init(
+        defaults: UserDefaults = .standard,
+        hardware: HardwareProfile = .current,
+        policyCenter: ScanResourcePolicyCenter? = .shared
+    ) {
+        self.defaults = defaults
+        self.hardwareProfile = hardware
+        self.policyCenter = policyCenter
 
         let lang = AppLanguage(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .english
         self.language = lang
@@ -365,6 +411,24 @@ public final class AppSettings {
         self.autoScanOnStartup = defaults.bool(forKey: Keys.autoScanOnStartup)
         self.emptyTrashDuringCleanup = defaults.bool(forKey: Keys.emptyTrashDuringCleanup)
         self.projectArtifactsOlderThanDays = defaults.object(forKey: Keys.projectArtifactsOlderThanDays) as? Int ?? 60
+
+        let resolvedResourceMode: ScanResourceMode
+        if let storedModeRaw = defaults.string(forKey: Keys.scanResourceMode),
+           let storedMode = ScanResourceMode(rawValue: storedModeRaw) {
+            resolvedResourceMode = storedMode
+            self.scanResourceMode = storedMode
+            self.scanResourceModeAutoAssigned = defaults.bool(forKey: Keys.scanResourceModeAutoAssigned)
+        } else {
+            let recommended = ScanResourceMode.recommended(for: hardware)
+            resolvedResourceMode = recommended
+            self.scanResourceMode = recommended
+            self.scanResourceModeAutoAssigned = true
+            defaults.set(recommended.rawValue, forKey: Keys.scanResourceMode)
+            defaults.set(true, forKey: Keys.scanResourceModeAutoAssigned)
+        }
+        self.hasShownResourceModeBanner = defaults.bool(forKey: Keys.hasShownResourceModeBanner)
+        policyCenter?.setConfiguredMode(resolvedResourceMode)
+
         self.bypassTrashOnUninstall = defaults.bool(forKey: Keys.bypassTrashOnUninstall)
         self.showRelatedFiles = defaults.object(forKey: Keys.showRelatedFiles) as? Bool ?? true
         self.removeFromDockOnUninstall = defaults.object(forKey: Keys.removeFromDockOnUninstall) as? Bool ?? true
@@ -412,7 +476,6 @@ public final class AppSettings {
     // MARK: - Reset
 
     public func resetAll() {
-        let defaults = UserDefaults.standard
         let allKeys = [
             Keys.language, Keys.theme, Keys.showNotifications,
             Keys.autoScanOnStartup, Keys.emptyTrashDuringCleanup, Keys.bypassTrashOnUninstall,
@@ -420,6 +483,7 @@ public final class AppSettings {
             Keys.isDebugMode,
             Keys.processRefreshInterval, Keys.processSortOption, Keys.uninstallerScanMode,
             Keys.projectArtifactsOlderThanDays,
+            Keys.scanResourceMode, Keys.scanResourceModeAutoAssigned, Keys.hasShownResourceModeBanner,
             Keys.enableAI, Keys.enableSiri, Keys.enableShortcutsAndAutomator,
             Keys.enableDeveloperCachesCommand, Keys.enableStorageStatusCommand,
             Keys.enableCleanCategoryCommand, Keys.enableScheduledCleanupCommand,
@@ -438,6 +502,10 @@ public final class AppSettings {
         autoScanOnStartup = false
         emptyTrashDuringCleanup = false
         projectArtifactsOlderThanDays = 60
+        let recommended = ScanResourceMode.recommended(for: hardwareProfile)
+        scanResourceMode = recommended
+        scanResourceModeAutoAssigned = true
+        hasShownResourceModeBanner = false
         bypassTrashOnUninstall = false
         showRelatedFiles = true
         removeFromDockOnUninstall = true
