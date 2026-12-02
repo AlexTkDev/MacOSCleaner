@@ -4,12 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MacOSCleaner – Free macOS Cleaner &amp; App Uninstaller</title>
-  <meta name="description" content="Free source-available macOS cleaner (GPLv3 + Commons Clause) for Apple Silicon. Clean storage, inspect TCC privacy permissions &amp; sockets, uninstall apps, clean Xcode and Docker — zero telemetry.">
+  <meta name="description" content="Free source-available macOS cleaner for Apple Silicon. Economy &amp; Power scan modes, Privacy Inspector, App Uninstaller, Xcode &amp; Docker — zero telemetry.">
 
   <meta name="keywords" content="mac cleaner, macOS cleaner, free mac cleaner, clean mac storage, app uninstaller mac, cache cleaner, disk cleanup, remove app leftovers, Xcode cleanup, Docker cleanup, Homebrew cache, developer cleanup">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
   <link rel="preload" as="image" href="static/assets/hero-dashboard.webp" type="image/webp" fetchpriority="high">
   <link rel="preload" href="static/src/style.css?v=13" as="style">
   <link rel="canonical" href="https://alextkdev.github.io/MacOSCleaner/">
@@ -99,25 +100,28 @@
       "description": "Free solely for personal and academic/educational non-commercial use. Any commercial use by individuals or organizations requires prior written permission or a Commercial License."
     },
     "description": "Free source-available macOS cleaner (GPLv3 + Commons Clause) for Apple Silicon. Clean Mac storage, inspect TCC permissions and active sockets, uninstall apps with leftover scan, clean Xcode and Docker data — zero telemetry.",
-    "softwareVersion": "3.0.1",
+    "softwareVersion": "3.1.0",
     "fileFormat": "application/x-apple-diskimage",
-    "downloadUrl": "https://github.com/AlexTkDev/MacOSCleaner/releases/download/3.0.1/MacOSCleaner.dmg",
+    "downloadUrl": "https://github.com/AlexTkDev/MacOSCleaner/releases/download/3.1.0/MacOSCleaner.dmg",
     "installUrl": "https://github.com/AlexTkDev/MacOSCleaner/releases/latest",
-    "releaseNotes": "https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.0.1",
+    "releaseNotes": "https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.1.0",
     "license": "https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE",
     "featureList": [
+      "Unified Scan Performance modes (Economy and Power) with automatic hardware selection and Low Power/thermal fallback",
+      "Offloaded BlockingIO scanning and single-probe cached PATH execution",
+      "Protected font/icon caches and per-user Darwin directory safety rules",
       "Single-pass ResidualScanIndex, in-process SecStaticCode verification, and iterative POSIX directory sizing",
       "External volume (/Volumes/.../Applications) and symlinked .app support with Spotlight-off fallback",
       "Progressive live-scanning disk ring dashboard and system restart prompts after critical cleanup",
       "Privacy Inspector: TCC permissions viewer & reset, on-demand network sockets, and browser extensions",
       "Compact 48pt Liquid Glass Navigation Rail with unified header and ⌘1–⌘9 shortcuts",
       "Honest APFS free-space delta and unified Trash-by-default deletion policy",
-      "2,427 known remnant paths for 305 apps and 105 developer toolchains",
+      "2,422 known remnant paths for 305 apps and 105 developer toolchains",
       "Siri & Shortcuts automation via 5 App Intents with biometric authentication",
       "Master-Detail Duplicate File Finder with Quick Look",
       "Apple Watch-style disk ring dashboard",
       "On-device Apple Intelligence explanations (@Generable verdicts)",
-      "Smart Cleanup for 42 categories with project-marker artifact validation",
+      "Smart Cleanup for 41 categories with project-marker artifact validation",
       "App Uninstaller with 3-second soft quit, forensic leftover scan, and Dock icon cleanup",
       "Navigable Disk Space Analyzer with APFS allocated sizing",
       "Dedicated Cleanup History window (⌘Y) and full keyboard navigation",
@@ -263,9 +267,9 @@
 <header class="hero">
   <div class="container">
     <div class="hero-copy">
-      <a class="hero-badge" href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.0.1">
+      <a class="hero-badge" href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.1.0">
         <span class="dot" aria-hidden="true"></span>
-        v3.0.1 — Single-Pass Uninstaller Index, Live Disk Rings &amp; External Volume Support
+        v3.1.0 — Economy &amp; Power Scan Modes, Low-CPU Engine &amp; Liquid Glass Fixes
         <span aria-hidden="true">→</span>
       </a>
       <p class="hero-eyebrow">Free macOS Cleaner &amp; App Uninstaller</p>
@@ -284,16 +288,16 @@
     </div>
 
     <figure class="hero-window">
-      <img src="static/assets/hero-dashboard.webp" width="2272" height="1648" alt="MacOSCleaner v3.0.1 dashboard" fetchpriority="high" decoding="async">
+      <img src="static/assets/hero-dashboard.webp" width="2272" height="1648" alt="MacOSCleaner v3.1.0 dashboard" fetchpriority="high" decoding="async">
     </figure>
 
     <div class="hero-stats">
       <div class="stat">
-        <div class="stat-num" data-count="42">0</div>
+        <div class="stat-num" data-count="41">0</div>
         <div class="stat-label">cleanup categories</div>
       </div>
       <div class="stat">
-        <div class="stat-num" data-count="2427">0</div>
+        <div class="stat-num" data-count="2422">0</div>
         <div class="stat-label">known remnant paths</div>
       </div>
       <div class="stat">
@@ -341,9 +345,9 @@
           <span class="cell-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m16 22-1-4"/><path d="M19 13.99a1 1 0 0 0 1-1V12a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v.99a1 1 0 0 0 1 1"/><path d="M5 14h14l1.973 6.767A1 1 0 0 1 20 22H4a1 1 0 0 1-.973-1.233z"/><path d="m8 22 1-4"/></svg>
           </span>
-          Smart Cleanup (42 Categories)
+          Smart Cleanup (41 Categories)
         </h3>
-        <p>42 cleanup categories and 2,427 known remnant paths covering 305 apps and 105 developer toolchains — exact per-bundle browser cache templates (profiles &amp; extensions untouched), deduplicated dynamic cache discovery, package managers, Xcode, Docker, AI models, and project build folders verified by project markers. Honest APFS space delta and post-cleanup restart prompts.</p>
+        <p>41 cleanup categories and 2,422 known remnant paths covering 305 apps and 105 developer toolchains. Choose <strong>Economy</strong> or <strong>Power</strong> scan modes (hardware auto-selection with Low Power and thermal step-down) with identical findings, exact per-bundle browser cache templates, deduplicated dynamic cache discovery, Xcode, Docker, AI models, and project build folders verified by project markers. Honest APFS space delta and <code>loginwindow</code> restart prompts.</p>
       </li>
       <li class="bento-span-3">
         <h3>
@@ -352,7 +356,7 @@
           </span>
           Forensic App Uninstaller
         </h3>
-        <p>Drag &amp; drop any <code>.app</code>. Fast indexed deep scan (<code>ResidualScanIndex</code>) across 30 evidence signals and 2,427 known remnant paths. Finds apps in <code>/Applications</code>, <code>~/Applications</code>, and writable <code>/Volumes/.../Applications</code> (even with Spotlight off). 3-stage removal (soft quit → <code>launchd</code> bootout → Trash) with Dock cleanup, Homebrew/MacPorts/Nix protection, and restart banners.</p>
+        <p>Drag &amp; drop any <code>.app</code>. Fast indexed deep scan (<code>ResidualScanIndex</code>) across 30 evidence signals and 2,422 known remnant paths. Finds apps in <code>/Applications</code>, <code>~/Applications</code>, and writable <code>/Volumes/.../Applications</code> (even with Spotlight off). 3-stage removal (soft quit → <code>launchd</code> bootout → Trash) with Dock cleanup, Homebrew/MacPorts/Nix protection, and restart banners.</p>
       </li>
       <li class="bento-span-2">
         <h3>
@@ -397,7 +401,7 @@
           </span>
           Privacy Inspector &amp; Safety
         </h3>
-        <p>Read-only TCC permission audit (<code>tccutil reset</code>), on-demand active sockets (<code>proc_pidfdinfo</code>), and browser extension risk ratings. Trash-by-default deletion; blocklists protect SIP, <code>/System</code>, <code>~/.ssh</code>, <code>.env</code> / <code>.npmrc</code> / <code>.yarnrc</code> / <code>.pypirc</code>, IDE folders, and Finder favorites (<code>FavoriteItems.sfl3</code> / <code>.sfl4</code>).</p>
+        <p>Read-only TCC permission audit (<code>tccutil reset</code>), on-demand active sockets (<code>proc_pidfdinfo</code>), and browser extension risk ratings. Trash-by-default deletion; blocklists protect SIP, <code>/System</code>, <code>/bin</code>, <code>/sbin</code>, <code>/private</code>, <code>~/.ssh</code>, <code>~/.gnupg</code>, user documents, font/icon caches (<code>com.apple.fontd</code>, <code>com.apple.iconservices</code>, <code>/Library/Fonts</code>), per-user Darwin <code>…/C</code>/<code>…/X</code> caches, <code>.env</code> / <code>.npmrc</code> / <code>.yarnrc</code> / <code>.pypirc</code>, IDE folders, and Finder favorites (<code>FavoriteItems.sfl3</code> / <code>.sfl4</code>).</p>
       </li>
       <li class="bento-span-2">
         <h3>
@@ -473,7 +477,7 @@
   <div class="container">
     <div class="section-header reveal">
       <p class="sec-label">03 · What gets cleaned</p>
-      <h2>42 categories, one scan</h2>
+      <h2>41 categories, one scan</h2>
       <p>Every category is scanned; risk badges appear after scan, and review-only items stay unchecked by default</p>
     </div>
     <div class="cells reveal">
@@ -520,7 +524,7 @@
           </span>
           System &amp; Docker
         </h3>
-        <p>QuickLook, guarded Font Cache reset, Spotlight, CloudKit, Time Machine snapshot thinning (<code>thinlocalsnapshots</code>), Docker prune, crash reports, Mail downloads, privileged DNS flush</p>
+        <p>QuickLook, Spotlight, CloudKit, Time Machine snapshot thinning (<code>thinlocalsnapshots</code>), Docker prune, crash reports, Mail downloads, privileged DNS flush</p>
       </div>
       <div class="cell-cat">
         <h3>
@@ -532,7 +536,7 @@
         <p>Post-uninstall leftovers sheet; standalone orphaned remnants (Guaranteed, Very Likely, Possible); forgotten installers (<code>.dmg</code>, <code>.pkg</code>, <code>.iso</code>, <code>.zip</code> inspected without mounting); iOS backups</p>
       </div>
     </div>
-    <p class="clean-note reveal">Review-only items are unchecked by default. Opt-in toggles: <code>.DS_Store</code>, Time Machine snapshots (<code>thinlocalsnapshots</code>), guarded Font Cache reset, DNS Flush, and AI Models. Developer caches (Maven <code>~/.m2</code>, Go <code>GOMODCACHE</code>, Flutter <code>.dart_tool</code>) are included in standard cleanup without separate toggles.</p>
+    <p class="clean-note reveal">Review-only items are unchecked by default. Opt-in toggles: <code>.DS_Store</code>, Time Machine snapshots (<code>thinlocalsnapshots</code>), DNS Flush, and AI Models. Developer caches (Maven <code>~/.m2</code>, Go <code>GOMODCACHE</code>, Flutter <code>.dart_tool</code>) are included in standard cleanup without separate toggles.</p>
   </div>
 </section>
 
@@ -541,49 +545,49 @@
   <div class="container">
     <div class="section-header reveal">
       <p class="sec-label">04 · Changelog</p>
-      <h2>What's new in v3.0.1 <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.0.1" target="_blank" rel="noopener" class="changelog-link" title="View v3.0.1 on GitHub" style="display: inline-flex; vertical-align: middle; margin-left: 6px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a></h2>
-      <p>Single-pass ResidualScanIndex for fast low-memory uninstaller deep scans, live progressive Dashboard disk rings, external volume &amp; symlinked app support, browser profile isolation, Homebrew/Nix orphan protection, and post-cleanup restart prompts</p>
+      <h2>What's new in v3.1.0 <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.1.0" target="_blank" rel="noopener" class="changelog-link" title="View v3.1.0 on GitHub" style="display: inline-flex; vertical-align: middle; margin-left: 6px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a></h2>
+      <p>Unified Economy and Power scan performance modes, off-main and low-CPU engine overhaul, Font Cache removal and safety hardening, redesigned Dashboard recent operations cards, Liquid Glass scroll clipping fixes, and live Privacy localization</p>
     </div>
     
     <!-- Active Latest Release Details -->
     <div class="release-list reveal">
       <article>
-        <h3>High-Speed Uninstaller &amp; POSIX Sizing</h3>
+        <h3>Unified Scan Performance Modes (Economy &amp; Power)</h3>
         <ul>
-          <li><strong>Single-Pass <code>ResidualScanIndex</code></strong> — bulk <code>URLResourceValues</code> snapshot and inverted prefix/token index across <code>~/Library</code>, <code>/Library</code>, XDG, receipts, and Homebrew Cellar with bounded concurrency</li>
-          <li><strong>In-Process <code>SecStaticCode</code> &amp; <code>LSRegisterCache</code></strong> — replaced <code>/usr/bin/codesign</code> subprocesses with in-process Security framework calls and streaming Launch Services parsing</li>
-          <li><strong>Iterative POSIX Directory Sizing</strong> — allocation-free <code>opendir</code>/<code>readdir</code>/<code>fstatat</code> traversal with <code>SF_DATALESS</code> skipping, inode cycle guards, and batched <code>autoreleasepool</code> memory bounds</li>
+          <li><strong>Two App-Wide Modes</strong> — <code>ScanResourceMode</code> and <code>ScanResourcePolicy</code> in Settings → Cleanup → Scan Performance control CPU priority and parallelism across Cleanup, Uninstaller, Disk Analyzer, Duplicates, and Dashboard (<code>Economy</code>: <code>.utility</code> QoS, 1–2 parallel categories; <code>Power</code>: <code>.userInitiated</code> QoS, up to 8 P-cores, stepping down to <code>Economy</code> in Low Power Mode or <code>thermalState &gt;= .serious</code>)</li>
+          <li><strong>Hardware Auto-Selection &amp; One-Time Banner</strong> — detects P-core/E-core counts and RAM via <code>sysctlbyname</code> (≤ 4 P-cores, ≤ 8 GB RAM, or Intel default to <code>Economy</code>; higher-core Apple Silicon defaults to <code>Power</code>) and shows a contextual banner (<code>ResourceModeBannerView</code>) on first visit to scan sections</li>
+          <li><strong>Timeout Retries &amp; Unknown-Size Handling</strong> — timed-out categories retry sequentially at 2× timeout, and directory sizing retries once at 2× before marking items <code>Size unknown</code> (<code>isSizeUnknown</code>, unchecked by default) instead of dropping them</li>
         </ul>
       </article>
       <article>
-        <h3>Browser Profile Isolation &amp; Smarter Orphans</h3>
+        <h3>Low-CPU Engine, Offloaded I/O &amp; Single-Probe Shell</h3>
         <ul>
-          <li><strong>Strict Browser Profile Protection</strong> — targets exact cache templates per bundle ID so Chrome/Chromium profiles, extensions, cookies, and PWA data remain untouched</li>
-          <li><strong>Package Manager &amp; SDK Awareness</strong> — <code>OrphanScanner</code> verifies active Homebrew (<code>homebrew.mxcl.*</code>, <code>homebrew.cask.*</code>), MacPorts, and Nix binaries plus shared telemetry/updater SDKs to eliminate false positives</li>
-          <li><strong>Versioned Plists &amp; Deduplicated Caches</strong> — preserves dotted names (<code>python3.8.plist</code>), groups <code>LaunchAgents</code>/<code>LaunchDaemons</code>, and skips caches already covered by dedicated categories</li>
+          <li><strong>No Main-Thread Stalls or QoS Escalation</strong> — root workers launch via <code>Task.detached</code> at policy priority; engine events batch off-main every 120 ms (<code>CleanupEventBatcher</code>), <code>CleanupItemManager</code> uses <code>O(1)</code> deduplication, Dashboard updates cap at ~4–5 Hz, Trash operations run off <code>@MainActor</code>, and <code>AnimatedScanView</code> runs a single 30 FPS instance</li>
+          <li><strong>Offloaded <code>BlockingIO</code> &amp; Single-Pass Cleanup</strong> — filesystem traversals run on a dedicated concurrent QoS-matched queue with <code>CancellationFlag</code> (<code>PosixScanner</code> bounded by policy), and freed space sums actually deleted items without a second walk</li>
+          <li><strong>Single-Probe Cached <code>PATH</code></strong> — prewarms <code>UserShellEnvironment</code> once per session (3s probe, 60s fallback retry), runs CLI tools via <code>/usr/bin/env</code>, caches only found commands in <code>CommandCache</code>, and adds <code>-l -c</code> quoting for <code>fish</code> and <code>nushell</code></li>
         </ul>
       </article>
       <article>
-        <h3>External Volumes, Spotlight-Off &amp; Icon Pipeline</h3>
+        <h3>Safety Hardening &amp; Cancellation Accuracy</h3>
         <ul>
-          <li><strong>External Volume &amp; Symlinked Apps</strong> — discovers apps in writable <code>/Volumes/.../Applications</code> and symlinked <code>.app</code> bundles while guarding volume roots, Time Machine, and OS directories</li>
-          <li><strong>Spotlight-Disabled Resilience</strong> — nil-safe <code>SpotlightMetadata</code> fallback and async indexing probe prevent crashes when <code>mdutil -a -i off</code> is set; no spurious CLT prompts on Macs without Xcode</li>
-          <li><strong>Off-Main Icon Pipeline &amp; Tab Persistence</strong> — <code>AppIconCache</code> with <code>RenderGate</code> (max 4 concurrent, 64/128px downsampling) and <code>WorkspaceStore</code> eliminate tab-switch rescans and memory spikes</li>
+          <li><strong>Font Cache Removed &amp; Protected (41 Categories, 2,422 Paths)</strong> — removed the <code>atsutil</code> Font Cache category and added <code>SafetyManager.isProtectedFontOrIconPath</code> to block <code>com.apple.fontd</code>, <code>com.apple.fontregistry</code>, <code>com.apple.ats</code>, <code>com.apple.iconservices</code>, and <code>Fonts</code> folders</li>
+          <li><strong>Per-User Darwin Directory Guards</strong> — <code>DarwinUserDirectories</code> resolves <code>…/C</code>, <code>…/T</code>, and <code>…/X</code>; allows Uninstaller access while blocking <code>/var/folders</code>, root <code>…/C</code>/<code>…/X</code>, Cleanup targets, and <code>com.apple.*</code> entries</li>
+          <li><strong>Cancellation History &amp; Preview Accuracy</strong> — cancelled cleanups preserve completed categories, deleted bytes, and accurate <code>.trash</code> vs <code>.permanent</code> modes; unselected <code>~/Library/Caches</code> entries skip sizing and non-deletable review items do not inflate parent sizes</li>
         </ul>
       </article>
       <article>
-        <h3>Live Disk Rings &amp; System Restart Prompts</h3>
+        <h3>Dashboard Polish, Liquid Glass &amp; Localization (#45)</h3>
         <ul>
-          <li><strong>Progressive Live Dashboard Rings</strong> — <code>DiskRingsChartView</code> renders real-time <code>Free</code>/<code>Total</code> capacity immediately and animates category arcs and byte counters as scanning progresses</li>
-          <li><strong>System Restart Recommendations</strong> — post-cleanup and post-uninstall restart prompts (<code>kAERestart</code> to <code>com.apple.loginwindow</code>) after clearing Font Cache, <code>.kext</code>/<code>.systemextension</code> bundles, LaunchDaemons, or hardware plug-ins</li>
-          <li><strong>14-Language Localization Parity</strong> — localized scan progress, leftover categories, and restart banners across all 14 supported languages</li>
+          <li><strong>Redesigned Recent Operations &amp; Live Rings</strong> — updated <code>CleanupCardView</code> with category-colored icons, relative timestamps, proportional freed-space bars, trigger and deletion-mode chips, click-to-history navigation, and refined 30 FPS <code>DiskRingsChartView</code> animations</li>
+          <li><strong>Liquid Glass Scroll Clipping (macOS 27.2.1+)</strong> — scoped <code>GlassEffectContainer</code> to pinned headers and footers across views, added <code>rowButtonStyle()</code> and horizontally scrollable <code>GlassPillPicker(surface: .content)</code>, and pinned filter bars above <code>ScrollView</code></li>
+          <li><strong>Live Privacy Localization</strong> — render-time <code>PrivacyNotice</code> and <code>TCCDatabaseStatus</code> localization with stale error clearing on language switch, plus duplicate-key tests across all 14 languages</li>
         </ul>
       </article>
     </div>
 
     <div class="release-current-cta reveal" style="margin-top: 24px;">
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.0.1" target="_blank" rel="noopener" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem;">
-        View v3.0.1 release notes on GitHub →
+      <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.1.0" target="_blank" rel="noopener" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.88rem;">
+        View v3.1.0 release notes on GitHub →
       </a>
     </div>
 
@@ -593,6 +597,25 @@
       <h3 class="changelog-subhead">Previous Releases</h3>
       
       <div class="changelog-timeline">
+        <!-- v3.0.1 -->
+        <details class="changelog-item">
+          <summary class="changelog-summary">
+            <span class="changelog-version">v3.0.1</span>
+            <span class="changelog-title">Single-Pass Uninstaller Index, Live Disk Rings &amp; External Volume Support</span>
+            <span class="changelog-chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <div class="changelog-content">
+            <ul>
+              <li><strong>Single-Pass <code>ResidualScanIndex</code> &amp; POSIX Sizing</strong> — bulk <code>URLResourceValues</code> snapshot, in-process <code>SecStaticCode</code> checks, and iterative <code>fstatat</code> sizing with <code>SF_DATALESS</code> skipping.</li>
+              <li><strong>Browser Profile Isolation &amp; Smarter Orphans</strong> — exact per-bundle browser cache templates, Homebrew/MacPorts/Nix protection, and versioned plist preservation.</li>
+              <li><strong>External Volumes &amp; Spotlight-Off Fallback</strong> — discovers apps in writable <code>/Volumes/.../Applications</code> and symlinked bundles even when <code>mdutil -a -i off</code> is set.</li>
+              <li><strong>Live Disk Rings &amp; Restart Prompts</strong> — progressive <code>DiskRingsChartView</code> arcs and <code>kAERestart</code> prompts across all 14 languages.</li>
+            </ul>
+            <p class="changelog-footer-link"><a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.0.1" target="_blank" rel="noopener">View release on GitHub ↗</a></p>
+          </div>
+        </details>
         <!-- v3.0.0 -->
         <details class="changelog-item">
           <summary class="changelog-summary">
@@ -651,26 +674,6 @@
             <p class="changelog-footer-link"><a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.2.0" target="_blank" rel="noopener">View release on GitHub ↗</a></p>
           </div>
         </details>
-        <!-- v2.1.1 -->
-        <details class="changelog-item">
-          <summary class="changelog-summary">
-            <span class="changelog-version">v2.1.1</span>
-            <span class="changelog-title">Privileged App Uninstaller Fix &amp; System Maintenance</span>
-            <span class="changelog-chevron" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-            </span>
-          </summary>
-          <div class="changelog-content">
-            <ul>
-              <li><strong>Privileged Uninstaller</strong> — single admin prompt for root-owned bundles in <code>/Applications</code> via PrivilegedTaskRunner.</li>
-              <li><strong>Touch ID for sudo</strong> — 1-click terminal command copying with dynamic status verification.</li>
-              <li><strong>Spotlight Index Rebuild</strong> — force reindex system startup disk with <code>mdutil -E</code>.</li>
-              <li><strong>10-Language Parity</strong> — full key parity across all 10 supported localizations.</li>
-            </ul>
-            <p class="changelog-footer-link"><a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.1.1" target="_blank" rel="noopener">View release on GitHub ↗</a></p>
-          </div>
-        </details>
-
         <!-- Older Releases Archive Accordion -->
         <details class="changelog-archive">
           <summary class="changelog-archive-summary">
@@ -678,13 +681,32 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
             </span>
             <span class="changelog-archive-label">Earlier releases</span>
-            <span class="changelog-archive-range">v2.1.0 – v1.0</span>
-            <span class="changelog-archive-count">6 releases</span>
+            <span class="changelog-archive-range">v2.1.1 – v1.0</span>
+            <span class="changelog-archive-count">7 releases</span>
             <span class="changelog-chevron" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </span>
           </summary>
           <div class="changelog-archive-list">
+            <!-- v2.1.1 -->
+            <details class="changelog-item">
+              <summary class="changelog-summary">
+                <span class="changelog-version">v2.1.1</span>
+                <span class="changelog-title">Privileged App Uninstaller Fix &amp; System Maintenance</span>
+                <span class="changelog-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <div class="changelog-content">
+                <ul>
+                  <li><strong>Privileged Uninstaller</strong> — single admin prompt for root-owned bundles in <code>/Applications</code> via PrivilegedTaskRunner.</li>
+                  <li><strong>Touch ID for sudo</strong> — 1-click terminal command copying with dynamic status verification.</li>
+                  <li><strong>Spotlight Index Rebuild</strong> — force reindex system startup disk with <code>mdutil -E</code>.</li>
+                  <li><strong>10-Language Parity</strong> — full key parity across all 10 supported localizations.</li>
+                </ul>
+                <p class="changelog-footer-link"><a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.1.1" target="_blank" rel="noopener">View release on GitHub ↗</a></p>
+              </div>
+            </details>
             <!-- v2.1.0 -->
             <details class="changelog-item">
               <summary class="changelog-summary">
@@ -827,7 +849,7 @@
       <li>
         <span class="step-num">01</span>
         <h3>Scan</h3>
-        <p>Single-pass <code>ResidualScanIndex</code> and iterative POSIX <code>fstatat</code> sizing deduplicate inodes and skip dataless iCloud files. Categories run concurrently across cores.</p>
+        <p>Single-pass <code>ResidualScanIndex</code> and iterative POSIX <code>fstatat</code> sizing deduplicate inodes and skip dataless iCloud files. Offloaded <code>BlockingIO</code> runs under your chosen <code>Economy</code> or <code>Power</code> mode.</p>
       </li>
       <li>
         <span class="step-num">02</span>
@@ -854,9 +876,9 @@
     <div class="download-panel reveal">
       <div>
         <h2>Download</h2>
-        <p class="dl-meta">v3.0.1 · macOS 26.0+ · Apple Silicon only (Intel Macs are not supported)</p>
+        <p class="dl-meta">v3.1.0 · macOS 26.0+ · Apple Silicon only (Intel Macs are not supported)</p>
         <div class="actions">
-          <a class="btn btn-primary" href="https://github.com/AlexTkDev/MacOSCleaner/releases/download/3.0.1/MacOSCleaner.dmg">
+          <a class="btn btn-primary" href="https://github.com/AlexTkDev/MacOSCleaner/releases/download/3.1.0/MacOSCleaner.dmg">
             Download DMG <span class="arrow">→</span>
           </a>
           <a class="btn btn-secondary" href="https://github.com/AlexTkDev/MacOSCleaner/releases">All Releases</a>

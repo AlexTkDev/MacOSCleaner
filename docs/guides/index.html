@@ -6,10 +6,13 @@
   <title>Developer Cleanup Guides — MacOSCleaner</title>
   <meta name="description" content="Practical macOS disk cleanup guides for developers: reclaim Xcode caches, prune Docker Desktop safely, and shrink macOS System Data without breaking your environment.">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
-  <meta name="robots" content="index, follow">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
   <link rel="canonical" href="https://alextkdev.github.io/MacOSCleaner/guides/">
+
+  <link rel="alternate" type="text/plain" title="llms.txt" href="https://alextkdev.github.io/MacOSCleaner/llms.txt">
+  <link rel="alternate" type="text/plain" title="llms-full.txt" href="https://alextkdev.github.io/MacOSCleaner/llms-full.txt">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MacOSCleaner">
@@ -29,7 +32,55 @@
   <meta name="twitter:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta name="twitter:image:alt" content="MacOSCleaner banner">
 
-  <link rel="icon" type="image/png" href="../static/assets/logo-96.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    "name": "Developer Cleanup Guides — MacOSCleaner",
+    "url": "https://alextkdev.github.io/MacOSCleaner/guides/",
+    "description": "Practical macOS disk cleanup guides for developers: reclaim Xcode caches, prune Docker Desktop safely, and shrink macOS System Data without breaking your environment.",
+    "inLanguage": "en",
+    "hasPart": [
+      {
+        "@type": "HowTo",
+        "name": "How to clean Xcode caches safely on Mac",
+        "url": "https://alextkdev.github.io/MacOSCleaner/guides/clean-xcode-caches-mac.html"
+      },
+      {
+        "@type": "HowTo",
+        "name": "Clean Docker disk space on Mac (never delete Docker.raw)",
+        "url": "https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html"
+      },
+      {
+        "@type": "HowTo",
+        "name": "macOS System Data is too large — a developer reclaim order",
+        "url": "https://alextkdev.github.io/MacOSCleaner/guides/macos-system-data-too-large-developers.html"
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": "https://alextkdev.github.io/MacOSCleaner/"
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Guides",
+        "item": "https://alextkdev.github.io/MacOSCleaner/guides/"
+      }
+    ]
+  }
+  </script>
+
+  <link rel="icon" type="image/png" sizes="96x96" href="../static/assets/logo-96.png">
   <link rel="apple-touch-icon" href="../static/assets/logo-96.png">
 
   <script>
@@ -131,10 +182,10 @@
         <div class="download-support-content">
           <div class="download-support-badge">
             <span class="cell-icon" aria-hidden="true" style="width: 20px; height: 20px; font-size: 0.75rem;">♥</span>
-            <span>MacOSCleaner v3.0.1 · Native SwiftUI · Zero Telemetry</span>
+            <span>MacOSCleaner v3.1.0 · Native SwiftUI · Zero Telemetry</span>
           </div>
           <h2>Prefer inspecting everything in one native app?</h2>
-          <p>MacOSCleaner scans 42 cleanup categories, 2,427 known remnant paths, and app leftovers with Trash-by-default safety.</p>
+          <p>MacOSCleaner scans 41 cleanup categories, 2,422 known remnant paths, and app leftovers with Trash-by-default safety.</p>
         </div>
         <div class="download-support-actions">
           <a href="../index.html#download" class="btn btn-primary">Download DMG →</a>
