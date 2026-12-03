@@ -4,7 +4,7 @@
     <b style="font-size: 2rem">MacOS Cleaner</b>
   </h1>
   <p>
-    Free, native, privacy-first cleaner and application uninstaller for macOS.<br>
+    Native, privacy-first cleaner and application uninstaller for macOS.<br>
     Built with Swift 6 and SwiftUI. Review everything before cleaning. Deleted files go to Trash by default.
   </p>
 
@@ -56,7 +56,7 @@
 | **Safe Deletion** | Cleanup, Uninstaller, Disk Analyzer, Duplicates, and Startup Services move files to Trash (`trashItem(at:)`) by default. Bypass Trash is a Settings switch and is off by default. Package managers, Docker, simulator runtimes, DNS flush, and Time Machine thinning run the tool's own command and do not go through Trash. |
 | **Protected Paths** | Refuses SIP paths, `/System`, `/bin`, `/sbin`, `/private`, `~/.ssh`, `~/.gnupg`, and the user folders Documents, Desktop, Downloads, Movies, Music, and Pictures. `/Library` and `/usr` are refused except known cache and tool locations. Also blocks font/icon caches (`com.apple.fontd`, `com.apple.iconservices`, `/Library/Fonts`, `~/Library/Fonts`), per-user Darwin directories (`/var/folders/…/C`, `…/X`), `.env` / `.npmrc` / `.yarnrc` / `.pypirc`, IDE folders (`.vscode`, `.idea`, `.zed`), and Finder favorites (`FavoriteItems.sfl3` / `.sfl4`). |
 | **Non-Destructive Scan** | Scanning never quits apps or changes files. Cleaning waits up to 3 seconds on soft quit before force-quitting. |
-| **Open Core** | Native Swift 6 with actors and structured concurrency. Core cleanup and scan rules live in readable source. |
+| **Source-Available** | Native Swift 6 with actors and structured concurrency. Core cleanup and scan rules live in readable source. |
 | **On-Device AI** | File hashes and `FoundationModels` explanations run locally on your Mac with no cloud calls. |
 | **Native UI** | Built with SwiftUI and macOS 26 Liquid Glass materials. No Electron or web wrappers. |
 
@@ -241,7 +241,7 @@ If you find MacOS Cleaner useful, please consider giving it a ⭐️ on GitHub. 
 ## 📄 License
 
 Dual-licensed:
-- **[GNU GPLv3 + Commons Clause v1.0 (Non-Commercial)](LICENSE)** — free solely for personal non-commercial use, academic/educational projects, testing, and upstream contributions. Commercial resale, paid services, and commercial re-licensing are prohibited.
+- **[Source-Available (GPLv3 + Commons Clause · Non-Commercial)](LICENSE)** — free for personal and educational non-commercial use; commercial use needs a Commercial License.
 - **Commercial License / Permission** — required before any commercial use by a legal entity or an individual (including internal business use, enterprise deployment, client work, paid services, or proprietary distribution). Contact the author via [GitHub (@AlexTkDev)](https://github.com/AlexTkDev) or [LinkedIn](https://www.linkedin.com/in/aleksandrtk/) for licensing inquiries.
 
 > **Trademark Notice**: The license does not grant permission to use the project names ("MacOSCleaner", "MacOS Cleaner"), logos, icons, or branding in modified versions or third-party redistributions.
