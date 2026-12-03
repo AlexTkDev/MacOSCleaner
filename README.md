@@ -5,7 +5,7 @@
   </h1>
   <p>
     Free, native, privacy-first cleaner and application uninstaller for macOS.<br>
-    Built with Swift 6 and SwiftUI. Review everything before cleaning. Uninstalls and duplicates go to Trash.
+    Built with Swift 6 and SwiftUI. Review everything before cleaning. Deleted files go to Trash by default.
   </p>
 
   <p>
@@ -54,7 +54,7 @@
 | :--- | :--- |
 | **No Telemetry** | No background daemons, analytics, or remote logging. Only optional GitHub Releases update checks use the network (configurable in Settings). |
 | **Safe Deletion** | Cleanup, Uninstaller, Disk Analyzer, Duplicates, and Startup Services move files to Trash (`trashItem(at:)`) by default. Bypass Trash is a Settings switch and is off by default. Package managers, Docker, simulator runtimes, DNS flush, and Time Machine thinning run the tool's own command and do not go through Trash. |
-| **Protected Paths** | Refuses SIP paths, `/System`, `/bin`, `/sbin`, `/private`, `~/.ssh`, `~/.gnupg`, and the user folders Documents, Desktop, Downloads, Movies, Music, and Pictures. `/Library` and `/usr` are refused except known cache and tool locations. Also blocks `.env` / `.npmrc` / `.yarnrc` / `.pypirc`, IDE folders (`.vscode`, `.idea`, `.zed`), and Finder favorites (`FavoriteItems.sfl3` / `.sfl4`). |
+| **Protected Paths** | Refuses SIP paths, `/System`, `/bin`, `/sbin`, `/private`, `~/.ssh`, `~/.gnupg`, and the user folders Documents, Desktop, Downloads, Movies, Music, and Pictures. `/Library` and `/usr` are refused except known cache and tool locations. Also blocks font/icon caches (`com.apple.fontd`, `com.apple.iconservices`, `/Library/Fonts`, `~/Library/Fonts`), per-user Darwin directories (`/var/folders/…/C`, `…/X`), `.env` / `.npmrc` / `.yarnrc` / `.pypirc`, IDE folders (`.vscode`, `.idea`, `.zed`), and Finder favorites (`FavoriteItems.sfl3` / `.sfl4`). |
 | **Non-Destructive Scan** | Scanning never quits apps or changes files. Cleaning waits up to 3 seconds on soft quit before force-quitting. |
 | **Open Core** | Native Swift 6 with actors and structured concurrency. Core cleanup and scan rules live in readable source. |
 | **On-Device AI** | File hashes and `FoundationModels` explanations run locally on your Mac with no cloud calls. |
@@ -113,7 +113,7 @@
 - Scans **41 cleanup categories** across system caches, user logs, browser caches, **305** applications, and **105** developer toolchains (Xcode, Docker, `uv`, `mise`, Rust, Go `modcache`, Python, Node, CocoaPods).
 - Detects old project build folders (checked by project markers), forgotten installers (`.dmg`, `.pkg`, `.iso`, `.zip` inspected without mounting), local AI models (Ollama, Hugging Face, LM Studio, MLX, Whisper), Claude Code and WhisperKit caches, and safe Time Machine snapshot thinning (`thinlocalsnapshots`).
 - Browser cleanup targets exact cache templates per bundle ID — profiles and extensions stay untouched. Review-only items are unchecked by default.
-- Scan performance in Settings → Cleanup is **Economy** (utility priority) or **Power** (performance cores, high priority). Power switches to Economy in Low Power Mode or under thermal pressure. Both modes scan the same categories.
+- Scan performance in Settings → Cleanup is **Economy** (utility priority) or **Power** (performance cores, high priority), applied app-wide across all scan sections. First launch selects the mode from hardware (≤ 4 P-cores or ≤ 8 GB RAM defaults to Economy; higher-core Apple Silicon defaults to Power), and Power steps down to Economy in Low Power Mode or under thermal pressure. Both modes scan the same categories; timed-out categories and directory sizing retry once at `2×` timeout (with `Size unknown` fallback instead of silent drops).
 - After a cleanup that deletes permanently, shows the APFS free-space change. History is `⌘Y`. Debug logs appear only when debug mode is on. A restart uses the system `loginwindow` dialog.
 
 ### 🗑️ App Uninstaller & Leftovers
@@ -131,7 +131,7 @@
 ### ⚙️ Processes, Startup Services & Privacy
 - **Processes & Startup Services:** Live CPU/RAM monitor (safeguarding `kernel_task` and `launchd`) plus Startup Services grouping LaunchAgents, LaunchDaemons, and Login Items (`sfltool dumpbtm`) with code-signature checks (`Needs Attention` filter), disable/bootout, and removal.
 - **Privacy Inspector:** Read-only TCC permission audit (`tccutil reset` for user grants), on-demand active socket snapshot for current-UID processes, and read-only browser extension audit with risk ratings across Safari, Chrome, Edge, Brave, Arc, and Firefox.
-- **Live Dashboard:** Progressive disk-usage rings animate category progress and live byte counts while scanning.
+- **Live Dashboard:** Progressive disk-usage rings animate category progress and live byte counts while scanning, paired with redesigned Recent Operations cards (relative dates, proportional freed-space bars, and `Trash` / `Permanent` / `Mixed` mode chips).
 
 ###  Native macOS & Apple Intelligence
 - On-device `FoundationModels` classifies items as safe, caution, or danger with streaming explanations and an Apple Intelligence storage overview in Settings.
@@ -141,6 +141,7 @@
 <details>
 <summary>Technical details</summary>
 
+- **Performance & Shell:** `ScanResourcePolicy` (`Economy` / `Power`), off-pool `BlockingIO` executor with `CancellationFlag`, `CleanupEventBatcher`, single-flight `UserShellEnvironment` `PATH` cache (`fish` / `nushell` quoting), and `DarwinUserDirectories` safety guards.
 - **Uninstaller & Sizing:** single-pass `ResidualScanIndex` (`URLResourceValues` bulk snapshot), in-process `SecStaticCode` signature verification, iterative POSIX directory sizing (`fstatat` with `SF_DATALESS` and inode cycle guards).
 - **System & Privacy APIs:** read-only SQLite URI (`?mode=ro&immutable=1`) for `TCC.db`, `libproc` (`proc_pidfdinfo`) socket snapshots, Chromium extension tab navigation via Apple Events (with clipboard fallback).
 - **App Intents:** `GetStorageStatusIntent` (read-only), plus `.requiresAuthentication`-guarded `CleanCategoryIntent`, `CleanDeveloperCachesIntent`, `EmptyTrashIntent`, and `RunScheduledCleanupIntent`.
@@ -172,7 +173,7 @@ Build and run with **⌘R**, or run tests with **⌘U**.
 Compare the downloaded `.dmg` checksum against the SHA-256 value published on [GitHub Releases](https://github.com/AlexTkDev/MacOSCleaner/releases):
 
 ```bash
-shasum -a 256 MacOSCleaner-*.dmg
+shasum -a 256 MacOSCleaner.dmg
 codesign -dv --verbose=4 /Applications/MacOSCleaner.app
 ```
 
