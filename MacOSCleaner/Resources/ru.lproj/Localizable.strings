@@ -1198,6 +1198,7 @@
 "scan_updated_just_now" = "только что";
 "cleanup_restart_recommended_title" = "Рекомендуется перезагрузка";
 "cleanup_restart_recommended_body" = "Системные службы macOS могут удерживать удалённые кэши в памяти. Перезагрузка полностью освободит блоки APFS и обновит индексы.";
+"cleanup_star_hint_body" = "Если MacOS Cleaner пригодился, звезда на GitHub поможет другим людям его найти.";
 "uninstaller_restart_recommended_title" = "Рекомендуется перезагрузка";
 "uninstaller_restart_recommended_body" = "Удалены системные компоненты (демоны, расширения или плагины). Перезагрузите Mac для их полной выгрузки из памяти.";
 "restart_mac_button" = "Перезагрузить Mac…";

@@ -1198,6 +1198,7 @@
 "scan_updated_just_now" = "ahora mismo";
 "cleanup_restart_recommended_title" = "Reinicio recomendado";
 "cleanup_restart_recommended_body" = "Los servicios de macOS pueden mantener referencias en memoria a las cachés eliminadas. Reiniciar libera bloques APFS pendientes y actualiza los índices.";
+"cleanup_star_hint_body" = "Si MacOS Cleaner te ha servido, una estrella en GitHub ayuda a que otras personas lo encuentren.";
 "uninstaller_restart_recommended_title" = "Reinicio recomendado";
 "uninstaller_restart_recommended_body" = "Se eliminaron componentes del sistema (daemons, extensiones o complementos). Reinicia tu Mac para descargarlos por completo de la memoria.";
 "restart_mac_button" = "Reiniciar Mac…";

@@ -1163,6 +1163,7 @@
 "scan_updated_just_now" = "gerade eben";
 "cleanup_restart_recommended_title" = "Neustart empfohlen";
 "cleanup_restart_recommended_body" = "macOS-Hintergrunddienste halten möglicherweise noch offene Verweise auf gelöschte Caches. Ein Neustart gibt APFS-Blöcke frei und aktualisiert Systemindizes.";
+"cleanup_star_hint_body" = "Wenn MacOS Cleaner dir geholfen hat, hilft ein Stern auf GitHub anderen, die App zu finden.";
 "uninstaller_restart_recommended_title" = "Neustart empfohlen";
 "uninstaller_restart_recommended_body" = "Systemkomponenten (Daemons, Erweiterungen oder Plug-ins) wurden entfernt. Starten Sie Ihren Mac neu, um sie vollständig aus dem Speicher zu entladen.";
 "restart_mac_button" = "Mac neu starten…";

@@ -1199,6 +1199,7 @@
 "scan_updated_just_now" = "방금 전";
 "cleanup_restart_recommended_title" = "재시동 권장";
 "cleanup_restart_recommended_body" = "macOS 백그라운드 서비스가 삭제된 캐시에 대한 핸들을 메모리에 유지할 수 있습니다. 재시동하면 남은 APFS 블록이 해제되고 시스템 인덱스가 새로고침됩니다.";
+"cleanup_star_hint_body" = "MacOS Cleaner가 도움이 되었다면 GitHub에서 별을 눌러 주세요. 다른 사람들이 앱을 찾는 데 도움이 됩니다.";
 "uninstaller_restart_recommended_title" = "재시동 권장";
 "uninstaller_restart_recommended_body" = "시스템 구성 요소(데몬, 확장 프로그램 또는 플러그인)가 제거되었습니다. 메모리에서 완전히 언로드하려면 Mac을 재시동하세요.";
 "restart_mac_button" = "Mac 재시동…";
