@@ -1199,6 +1199,7 @@
 "scan_updated_just_now" = "just now";
 "cleanup_restart_recommended_title" = "Restart Recommended";
 "cleanup_restart_recommended_body" = "macOS background daemons may hold open handles to deleted caches in memory. Restarting frees remaining APFS blocks and refreshes system indexes.";
+"cleanup_star_hint_body" = "If MacOS Cleaner was useful, a star on GitHub helps other people find it.";
 "uninstaller_restart_recommended_title" = "Restart Recommended";
 "uninstaller_restart_recommended_body" = "System components (daemons, extensions, or plug-ins) were removed. Restart your Mac to unload them completely from memory.";
 "restart_mac_button" = "Restart Mac…";

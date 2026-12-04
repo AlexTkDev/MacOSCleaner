@@ -1195,6 +1195,7 @@
 "scan_updated_just_now" = "щойно";
 "cleanup_restart_recommended_title" = "Рекомендується перезавантаження";
 "cleanup_restart_recommended_body" = "Системні служби macOS можуть утримувати видалені кеші в пам’яті. Перезавантаження повністю звільнить блоки APFS та оновить індекси.";
+"cleanup_star_hint_body" = "Якщо MacOS Cleaner став у пригоді, зірка на GitHub допоможе іншим людям його знайти.";
 "uninstaller_restart_recommended_title" = "Рекомендується перезавантаження";
 "uninstaller_restart_recommended_body" = "Видалено системні компоненти (демони, розширення або плагіни). Перезавантажте Mac, щоб повністю вивантажити їх із пам’яті.";
 "restart_mac_button" = "Перезавантажити Mac…";

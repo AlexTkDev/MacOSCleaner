@@ -1161,6 +1161,7 @@
 "scan_updated_just_now" = "à l'instant";
 "cleanup_restart_recommended_title" = "Redémarrage recommandé";
 "cleanup_restart_recommended_body" = "Les services macOS peuvent conserver des références aux caches supprimés en mémoire. Un redémarrage libère les blocs APFS et actualise les index système.";
+"cleanup_star_hint_body" = "Si MacOS Cleaner vous a été utile, une étoile sur GitHub aide d'autres personnes à le trouver.";
 "uninstaller_restart_recommended_title" = "Redémarrage recommandé";
 "uninstaller_restart_recommended_body" = "Des composants système (daemons, extensions ou modules) ont été supprimés. Redémarrez votre Mac pour les décharger complètement de la mémoire.";
 "restart_mac_button" = "Redémarrer le Mac…";

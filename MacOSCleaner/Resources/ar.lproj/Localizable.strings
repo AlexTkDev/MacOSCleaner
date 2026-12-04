@@ -1199,6 +1199,7 @@
 "scan_updated_just_now" = "الآن";
 "cleanup_restart_recommended_title" = "يُوصى بإعادة التشغيل";
 "cleanup_restart_recommended_body" = "قد تحتفظ خدمات macOS الخلفية بمراجع في الذاكرة للملفات المؤقتة المحذوفة. تساعد إعادة التشغيل في تحرير كتل APFS المتبقية وتحديث فهارس النظام.";
+"cleanup_star_hint_body" = "إذا كان MacOS Cleaner مفيدًا لك، فإن نجمة على GitHub تساعد الآخرين في العثور عليه.";
 "uninstaller_restart_recommended_title" = "يُوصى بإعادة التشغيل";
 "uninstaller_restart_recommended_body" = "تمت إزالة مكونات النظام (الخدمات الخلفية أو الملحقات أو الإضافات). أعد تشغيل Mac لإفراغها بالكامل من الذاكرة.";
 "restart_mac_button" = "إعادة تشغيل Mac…";

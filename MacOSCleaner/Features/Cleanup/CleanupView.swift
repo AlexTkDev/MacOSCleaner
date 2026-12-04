@@ -7,6 +7,7 @@ public struct CleanupView: View {
     @Environment(\.openWindow) private var openWindow
     @State private var showLogs = false
     @State private var showCopiedHint = false
+    @State private var showStarHint = false
     @State private var scrollTaskBox = ScrollTaskBox()
 
     private var shouldShowFooter: Bool {
@@ -544,6 +545,10 @@ public struct CleanupView: View {
                     restartRecommendationCard
                 }
 
+                if showStarHint {
+                    starHintCard
+                }
+
                 HStack(spacing: 12) {
                     Button("dashboard_view_all_history".localized) {
                         openWindow(id: "cleanup-history")
@@ -565,6 +570,65 @@ public struct CleanupView: View {
             .padding(.horizontal, 24)
         }
         .transition(.opacity.combined(with: .scale(scale: 0.95)))
+        .onAppear { presentStarHintIfFirstCleanup() }
+        .onDisappear { showStarHint = false }
+    }
+
+    private static let starHintShownKey = "starHintShown"
+
+    /// Shown once, after the first cleanup that removed something. The flag is set on display, so it never returns.
+    private func presentStarHintIfFirstCleanup() {
+        guard !viewModel.cleanedItems.isEmpty,
+              !UserDefaults.standard.bool(forKey: Self.starHintShownKey) else { return }
+        UserDefaults.standard.set(true, forKey: Self.starHintShownKey)
+        showStarHint = true
+    }
+
+    @ViewBuilder
+    private var starHintCard: some View {
+        HStack(alignment: .center, spacing: 14) {
+            Image(systemName: "star.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(.yellow)
+                .frame(width: 28, height: 28)
+
+            Text("cleanup_star_hint_body".localized)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 8)
+
+            Button {
+                if let url = URL(string: "https://github.com/AlexTkDev/MacOSCleaner") {
+                    NSWorkspace.shared.open(url)
+                }
+                showStarHint = false
+            } label: {
+                Text("about_star_github".localized)
+                    .font(.subheadline.weight(.medium))
+            }
+            .rowButtonStyle(tint: .yellow)
+
+            Button {
+                showStarHint = false
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("close".localized)
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color.yellow.opacity(0.06))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(Color.yellow.opacity(0.18), lineWidth: 1)
+        )
     }
 
     @ViewBuilder
