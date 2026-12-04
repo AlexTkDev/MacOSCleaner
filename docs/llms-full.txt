@@ -18,7 +18,6 @@
 - Repository: https://github.com/AlexTkDev/MacOSCleaner
 - Releases Page: https://github.com/AlexTkDev/MacOSCleaner/releases/latest
 - Canonical Direct DMG: https://github.com/AlexTkDev/MacOSCleaner/releases/latest/download/MacOSCleaner.dmg
-- Current Version DMG: https://github.com/AlexTkDev/MacOSCleaner/releases/download/3.1.0/MacOSCleaner.dmg
 - Bundle Identifier: input.MacOSCleaner
 - Current Version: 3.1.0
 - System Requirements: macOS 26.0 or later, Apple Silicon Mac (M1, M2, M3, M4, M5 or newer; Intel Macs are not supported)
