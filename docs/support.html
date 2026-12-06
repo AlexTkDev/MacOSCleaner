@@ -8,8 +8,8 @@
   <meta name="keywords" content="support MacOSCleaner, donate crypto, Ko-fi MacOSCleaner, source-available support, free mac cleaner donate">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#08090b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)">
   <link rel="canonical" href="https://alextkdev.github.io/MacOSCleaner/support.html">
 
   <link rel="alternate" type="text/plain" title="llms.txt" href="https://alextkdev.github.io/MacOSCleaner/llms.txt">
@@ -41,6 +41,7 @@
     "@type": "WebPage",
     "name": "Support MacOSCleaner – Ko-fi & Crypto Donations",
     "url": "https://alextkdev.github.io/MacOSCleaner/support.html",
+    "dateModified": "2026-12-06",
     "description": "Support MacOSCleaner development. Help keep the app free, active, and improving with regular updates, performance work, and new features.",
     "potentialAction": {
       "@type": "DonateAction",
@@ -88,26 +89,31 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <link rel="stylesheet" href="static/src/style.css?v=13">
+  <link rel="stylesheet" href="static/src/style.css?v=17">
 </head>
 <body>
 
 <nav id="main-nav">
   <div class="container">
     <a class="nav-brand" href="index.html" aria-label="MacOSCleaner home">
-      <img src="static/assets/logo-96.png" width="40" height="40" alt="">
+      <img src="static/assets/logo-96.png" width="30" height="30" alt="">
       MacOSCleaner
     </a>
     <div class="nav-links" id="nav-links">
-      <a href="index.html#features">features</a>
-      <a href="index.html#screenshots">screenshots</a>
-      <a href="index.html#release">changelog</a>
-      <a href="about.html">about</a>
-      <a href="index.html#download">download</a>
-      <a href="support.html" style="color: var(--accent);">support&nbsp;♥</a>
-      <a class="nav-github" href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub">GitHub ↗</a>
+      <a href="index.html#features">Features</a>
+      <a href="index.html#screenshots">Screenshots</a>
+      <a href="index.html#how-it-works">How It Works</a>
+      <a href="index.html#release">Changelog</a>
+      <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">Guides</a>
+      <a href="about.html">About</a>
+      <a href="support.html" aria-current="page">Support <span class="heart" aria-hidden="true">♥</span></a>
+      <a href="index.html#download" class="nav-mobile-cta">Download DMG</a>
     </div>
     <div class="nav-end">
+      <a class="nav-github" href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub" title="GitHub Repository">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
+      </a>
+      <a class="nav-cta" href="index.html#download">Download</a>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark theme">
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="4"/>
@@ -117,7 +123,7 @@
           <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"/>
         </svg>
       </button>
-      <button class="nav-toggle" aria-label="Toggle menu" id="nav-toggle">
+      <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links" id="nav-toggle">
         <span></span>
         <span></span>
         <span></span>
@@ -131,27 +137,36 @@
   <header class="page-header">
     <div class="container">
       <a href="index.html" class="back-link">← Back to home</a>
+      <p class="page-eyebrow">Independent Software</p>
       <h1>Support the project</h1>
-      <p>Commercial Mac cleaners charge $40/year on subscription. MacOSCleaner is free for personal &amp; educational use, private, and source-available. If it freed up tens of gigabytes or replaced a paid tool, help keep development independent.</p>
+      <p>Commercial Mac cleaners charge $40/year subscriptions. MacOSCleaner is free for personal &amp; educational use, private, and source-available. Help keep development independent.</p>
+      <ul class="hero-pills" aria-label="Project values">
+        <li>Free Personal Use</li>
+        <li>No Subscriptions</li>
+        <li>Zero Telemetry</li>
+        <li>Source-Available</li>
+      </ul>
     </div>
   </header>
 
-  <section id="support" style="border-bottom: none; padding: 48px 0 80px;">
+  <section id="support" style="border-bottom: none;">
     <div class="container">
 
       <!-- Hero Donation Panel -->
       <div class="support-hero-card reveal">
         <h2>Choose how to support</h2>
-        <p>One-time coffee tips or monthly sponsorships help support independent development, Apple Developer notarization, and ongoing maintenance.</p>
+        <p>One-time tips or monthly sponsorships help fund independent development, Apple Developer notarization, and ongoing maintenance.</p>
         <div class="support-actions">
           <a href="https://ko-fi.com/alextkdev" target="_blank" rel="noopener" class="btn btn-primary">
-            ☕ Buy a Coffee (One-time or Monthly)
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>
+            Support on Ko-fi (Card / Apple Pay)
           </a>
           <button type="button" id="open-crypto-modal-support" class="btn btn-secondary">
-            ₿ Donate Crypto
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M14.5 9.5a2.5 2.5 0 0 0-2.5-2.5H9v10h3.5a2.5 2.5 0 0 0 0-5H9"/><line x1="11" x2="11" y1="5" y2="7"/><line x1="11" x2="11" y1="17" y2="19"/></svg>
+            Donate Crypto (USDT / BTC / SOL / TON)
           </button>
         </div>
-        <p class="support-note">No account required · Secure payment via Ko-fi or direct crypto</p>
+        <p class="support-note">No account required · Ko-fi (Card, Apple Pay, PayPal) or direct crypto / Binance Pay</p>
       </div>
 
       <!-- Ko-fi Milestone Goal Card -->
@@ -177,8 +192,8 @@
         </div>
 
         <div class="support-goal-body">
-          <p>Ambitious goal: grow MacOSCleaner into the best free, privacy-first cleaner for Apple Silicon — native SwiftUI, zero telemetry, source-available (GPLv3 + Commons Clause), no ads, no paywalled core features.</p>
-          <p>Your support helps cover priorities such as the Apple Developer Program, notarization (so Gatekeeper trusts the DMG), infrastructure, testing, and continued feature work for developers and power users.</p>
+          <p>Ambitious goal: grow MacOSCleaner into the best free, privacy-first cleaner for Apple Silicon — native SwiftUI, zero telemetry, source-available (GNU GPLv3 + Commons Clause v1.0 &amp; Non-Commercial Condition), no ads, no paywalled core features.</p>
+          <p>Your support helps cover priorities such as the Apple Developer Program ($99/yr), notarization (so Gatekeeper trusts the DMG), infrastructure, testing, and continued feature work for developers and power users.</p>
           <p>The app stays free for personal and academic/educational non-commercial use. Thank you for helping build something people can trust.</p>
         </div>
 
@@ -201,6 +216,10 @@
             Apple Developer Program ($99/yr)
           </h3>
           <p>Our immediate community goal: funding the annual Apple Developer membership to code-sign and notarize releases — eliminating Gatekeeper warnings and <code>xattr</code> terminal workarounds for everyone.</p>
+          <div class="cell-tags">
+            <span class="chip">Code Signing</span>
+            <span class="chip">Notarization</span>
+          </div>
         </div>
 
         <div class="support-item reveal">
@@ -211,6 +230,10 @@
             Zero Paywalls &amp; No Telemetry
           </h3>
           <p>Commercial cleaners charge $40/year subscriptions and run invasive background daemons. MacOSCleaner has zero locked features, zero analytics, zero network calls during cleanup, and will never monetize your data.</p>
+          <div class="cell-tags">
+            <span class="chip">Zero Telemetry</span>
+            <span class="chip">Local-First</span>
+          </div>
         </div>
 
         <div class="support-item reveal">
@@ -220,7 +243,11 @@
             </span>
             Engineered in Pure Swift 6
           </h3>
-          <p>Built exclusively for Apple Silicon with Swift 6 structured concurrency and actors. Adaptive <strong>Economy</strong> and <strong>Power</strong> scan modes across 41 cleanup categories, 2,422 known remnant paths, 305 apps, and 105 developer toolchains with offloaded <code>BlockingIO</code> and zero Electron bloat.</p>
+          <p>Built exclusively for Apple Silicon with Swift 6 structured concurrency and actors. Adaptive <strong>Economy</strong> and <strong>Power</strong> scan modes across 41 categories, 2,422 known remnant paths, 305 apps, and 105 developer toolchains with offloaded <code>BlockingIO</code>.</p>
+          <div class="cell-tags">
+            <span class="chip">Economy &amp; Power</span>
+            <span class="chip">41 Categories</span>
+          </div>
         </div>
 
         <div class="support-item reveal">
@@ -230,15 +257,19 @@
             </span>
             Forensic Depth &amp; 14 Languages
           </h3>
-          <p>A fast indexed deep uninstaller with 30 evidence signals, continuous rule updates for developer tools (Docker, Xcode, AI CLIs, uv, Cargo), and complete parity across 14 global languages.</p>
+          <p>A fast single-pass indexed uninstaller (<code>ResidualScanIndex</code>) with 30 evidence signals, Privacy Inspector (TCC &amp; sockets), continuous rules for Docker, Xcode, AI CLIs, uv, and Cargo, plus 14 global languages.</p>
+          <div class="cell-tags">
+            <span class="chip">30 Signals</span>
+            <span class="chip">14 Languages</span>
+          </div>
         </div>
 
       </div>
 
       <!-- Supporter Recognition -->
       <div class="support-recognition reveal">
-        <span class="cell-icon" aria-hidden="true" style="font-size: 1.1rem;">
-          🎖
+        <span class="cell-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
         </span>
         <div>
           <h3>Supporter Hall of Fame</h3>
@@ -250,13 +281,22 @@
       <div class="support-free-tier reveal">
         <h3>Other ways to help (100% free)</h3>
         <div class="support-free-links">
-          <span>⭐ <a href="https://github.com/AlexTkDev/MacOSCleaner" target="_blank" rel="noopener">Star on GitHub</a> to boost discoverability</span>
-          <span>🗣 Tell friends, teammates, or post on Reddit / X / Mastodon</span>
-          <span>🐛 <a href="https://github.com/AlexTkDev/MacOSCleaner/issues" target="_blank" rel="noopener">Report an issue</a> or request a new cleaning rule</span>
+          <span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            <a href="https://github.com/AlexTkDev/MacOSCleaner" target="_blank" rel="noopener">Star on GitHub</a> to boost discoverability
+          </span>
+          <span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            Share with Mac users or post on Reddit / X / Mastodon
+          </span>
+          <span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+            <a href="https://github.com/AlexTkDev/MacOSCleaner/issues" target="_blank" rel="noopener">Report an issue</a> or request a new cleaning rule
+          </span>
         </div>
       </div>
 
-      <p class="clean-note reveal" style="margin-top: 24px;"><strong>Legal notice:</strong> Donations are voluntary, unconditional, non-refundable, and unrestricted gifts supporting independent development; they are not charitable contributions and are not tax-deductible. A donation does not purchase software or grant a Commercial License, technical support, SLA, feature priority, or warranty (commercial use requires separate written permission — see <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">LICENSE</a> and <a href="privacy.html#donations">Privacy &amp; Legal</a>). Cryptocurrency transactions are irreversible; verify the exact token and network before sending.</p>
+      <p class="clean-note reveal" style="max-width: 860px; margin: 28px auto 0;"><strong>Legal notice:</strong> Donations are voluntary, unconditional, non-refundable, and unrestricted gifts supporting independent development; they are not charitable contributions and are not tax-deductible. A donation does not purchase software or grant a Commercial License, technical support, SLA, feature priority, or warranty (commercial use requires separate written permission — see <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE" style="color: var(--accent);">LICENSE</a>, <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/DONATE.md" style="color: var(--accent);">DONATE.md</a>, and <a href="privacy.html#donations" style="color: var(--accent);">Privacy &amp; Legal</a>). Cryptocurrency transactions are irreversible; verify the exact token and network (<code>TRC20</code>, <code>BEP20</code>, <code>ERC20</code>, <code>TON</code>, <code>BTC SegWit</code>, <code>Solana</code>) before sending.</p>
 
     </div>
   </section>
@@ -292,27 +332,69 @@
     </div>
   </section>
   <div class="container">
-    <div class="footer-links">
-      <a href="about.html">About</a>
-      <a href="guides/">Guides</a>
-      <a href="support.html">Support</a>
-      <a href="privacy.html">Privacy &amp; Legal</a>
-      <a href="llms.txt">llms.txt</a>
-      <a href="llms-full.txt">llms-full.txt</a>
-      <a href="https://ko-fi.com/alextkdev" target="_blank" rel="noopener">Ko-fi</a>
-      <button type="button" class="footer-link-btn" id="open-crypto-modal" aria-label="Donate Crypto">Crypto</button>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub">GitHub</a>
-      <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/SECURITY.md">Security</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/issues">Report issue</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">License</a>
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="footer-brand-title" href="index.html">
+          <img src="static/assets/logo-96.png" width="28" height="28" alt="">
+          MacOSCleaner
+        </a>
+        <p class="footer-brand-desc">Free, native SwiftUI macOS cleaner &amp; forensic uninstaller for Apple Silicon. Zero telemetry.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="index.html#features">Features</a></li>
+          <li><a href="index.html#screenshots">Screenshots</a></li>
+          <li><a href="index.html#how-it-works">How It Works</a></li>
+          <li><a href="index.html#download">Download DMG</a></li>
+          <li><a href="index.html#release">Changelog</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Guides</h3>
+        <ul>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">All Guides (Wiki)</a></li>
+          <li><a href="guides/clean-xcode-caches-mac.html">Clean Xcode Caches</a></li>
+          <li><a href="guides/clean-docker-mac-disk-space.html">Clean Docker Space</a></li>
+          <li><a href="guides/macos-system-data-too-large-developers.html">Shrink System Data</a></li>
+          <li><a href="about.html">About</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/issues" target="_blank" rel="noopener">Report Issue</a></li>
+          <li><a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID</a></li>
+          <li><a href="llms.txt">llms.txt</a></li>
+          <li><a href="llms-full.txt">llms-full.txt</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Legal &amp; Support</h3>
+        <ul>
+          <li><a href="support.html">Support Project ♥</a></li>
+          <li><a href="https://ko-fi.com/alextkdev" target="_blank" rel="noopener">Ko-fi</a></li>
+          <li><button type="button" class="footer-link-btn" id="open-crypto-modal" aria-label="Donate Crypto">Donate Crypto</button></li>
+          <li><a href="privacy.html">Privacy &amp; Legal</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/SECURITY.md">Security</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">License</a></li>
+        </ul>
+      </div>
     </div>
-    <p class="footer-legal">Provided "AS IS" without warranty; review selections and keep backups before cleaning. Independent project — not affiliated with or endorsed by Apple Inc. Apple, Mac, macOS, Apple Silicon, Apple Intelligence, Siri, Xcode, and Time Machine are trademarks of Apple Inc.</p>
-    <p class="center">© 2026 AlexTkDev · <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID 0009-0002-8907-5406</a> · free for personal &amp; educational use (<a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">GPLv3 + Commons Clause · Non-Commercial</a>) · commercial use requires permission</p>
+
+    <div class="footer-bottom">
+      <p class="footer-legal">Provided "AS IS" without warranty; review selections and keep backups before cleaning. Independent project — not affiliated with or endorsed by Apple Inc. Apple, Mac, macOS, Apple Silicon, Apple Intelligence, Siri, Xcode, and Time Machine are trademarks of Apple Inc.</p>
+      <p>© 2026 AlexTkDev · <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID 0009-0002-8907-5406</a> · free for personal &amp; educational use (<a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">GPLv3 + Commons Clause · Non-Commercial</a>) · commercial use requires permission</p>
+    </div>
   </div>
 </footer>
 
 <script src="static/src/partners.js?v=6" defer></script>
-<script src="static/src/script.js?v=6" defer></script>
+<script src="static/src/script.js?v=8" defer></script>
 </body>
 </html>

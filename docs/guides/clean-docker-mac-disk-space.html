@@ -8,8 +8,8 @@
   <meta name="keywords" content="Docker disk space Mac, Docker.raw, docker system df, docker prune, Docker Desktop sparse file">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#08090b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)">
   <link rel="canonical" href="https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html">
 
   <link rel="alternate" type="text/plain" title="llms.txt" href="https://alextkdev.github.io/MacOSCleaner/llms.txt">
@@ -27,7 +27,7 @@
   <meta property="og:url" content="https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html">
   <meta property="og:locale" content="en_US">
   <meta property="article:published_time" content="2026-09-13">
-  <meta property="article:modified_time" content="2026-09-13">
+  <meta property="article:modified_time" content="2026-12-06">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Clean Docker disk space on Mac (never delete Docker.raw)">
@@ -42,7 +42,7 @@
     "name": "Clean Docker disk space on Mac (never delete Docker.raw)",
     "url": "https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html",
     "description": "Measure Docker Desktop's sparse VM disk, then reclaim space with docker system df and prune. Never delete Docker.raw.",
-    "dateModified": "2026-09-13",
+    "dateModified": "2026-12-06",
     "inLanguage": "en",
     "step": [
       {
@@ -115,7 +115,7 @@
         "@type": "ListItem",
         "position": 2,
         "name": "Guides",
-        "item": "https://alextkdev.github.io/MacOSCleaner/guides/"
+        "item": "https://github.com/AlexTkDev/MacOSCleaner/wiki"
       },
       {
         "@type": "ListItem",
@@ -135,26 +135,31 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <link rel="stylesheet" href="../static/src/style.css?v=13">
+  <link rel="stylesheet" href="../static/src/style.css?v=17">
 </head>
 <body>
 
 <nav id="main-nav">
   <div class="container">
     <a class="nav-brand" href="../index.html" aria-label="MacOSCleaner home">
-      <img src="../static/assets/logo-96.png" width="40" height="40" alt="">
+      <img src="../static/assets/logo-96.png" width="30" height="30" alt="">
       MacOSCleaner
     </a>
     <div class="nav-links" id="nav-links">
-      <a href="../index.html#features">features</a>
-      <a href="../index.html#screenshots">screenshots</a>
-      <a href="../index.html#release">changelog</a>
-      <a href="../about.html">about</a>
-      <a href="../index.html#download">download</a>
-      <a href="../support.html" style="color: var(--accent);">support&nbsp;♥</a>
-      <a class="nav-github" href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub">GitHub ↗</a>
+      <a href="../index.html#features">Features</a>
+      <a href="../index.html#screenshots">Screenshots</a>
+      <a href="../index.html#how-it-works">How It Works</a>
+      <a href="../index.html#release">Changelog</a>
+      <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">Guides</a>
+      <a href="../about.html">About</a>
+      <a href="../support.html">Support <span class="heart" aria-hidden="true">♥</span></a>
+      <a href="../index.html#download" class="nav-mobile-cta">Download DMG</a>
     </div>
     <div class="nav-end">
+      <a class="nav-github" href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub" title="GitHub Repository">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
+      </a>
+      <a class="nav-cta" href="../index.html#download">Download</a>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark theme">
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="4"/>
@@ -164,7 +169,7 @@
           <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"/>
         </svg>
       </button>
-      <button class="nav-toggle" aria-label="Toggle menu" id="nav-toggle">
+      <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links" id="nav-toggle">
         <span></span>
         <span></span>
         <span></span>
@@ -178,16 +183,32 @@
   <header class="page-header">
     <div class="container">
       <a href="../index.html" class="back-link">← Back to home</a>
+      <p class="page-eyebrow">Developer Guide · Docker</p>
       <h1>Clean Docker disk space on Mac (never delete Docker.raw)</h1>
       <p>Sparse VM disks lie about size. Prune images, containers, and build cache — leave the raw disk alone</p>
-      <p class="page-meta">Updated <time datetime="2026-09-13">2026-09-13</time></p>
+      <ul class="hero-pills" aria-label="Guide safety highlights">
+        <li>Apple Silicon VM</li>
+        <li>docker system df</li>
+        <li>Protect Volumes</li>
+        <li>Never Delete Docker.raw</li>
+      </ul>
+      <p class="page-meta">Updated <time datetime="2026-12-06">2026-12-06</time></p>
     </div>
   </header>
 
-  <section class="about-seo guide-seo" style="border-bottom: none;">
+  <section class="about-seo" style="border-bottom: none;">
     <div class="container">
 
-      <article class="seo-layout">
+      <nav class="page-toc reveal" aria-label="Guide sections">
+        <a href="#sparse-disk">Logical vs Allocated</a>
+        <a href="#docker-df">Measure</a>
+        <a href="#docker-prune">Prune</a>
+        <a href="#docker-volumes">Volumes</a>
+        <a href="#never-raw">Never Docker.raw</a>
+        <a href="#docker-faq">FAQ</a>
+      </nav>
+
+      <article class="guide-layout">
         <p class="seo-lead reveal">
           On Apple Silicon, Docker Desktop stores a Linux VM behind a sparse disk usually named <code>Docker.raw</code>.
           Finder can show a huge file while <code>du</code> reports far less allocated space.
@@ -195,8 +216,23 @@
           that wipes images, containers, and volumes in one shot. No SIP changes, no <code>/System</code> deletes.
         </p>
 
-        <div class="seo-topics">
-          <div class="seo-topic reveal">
+        <div class="guide-callout-grid reveal">
+          <div class="guide-callout">
+            <div class="guide-callout-title"><span class="dot-ok" aria-hidden="true"></span>Safe to prune</div>
+            <p>Stopped containers, dangling images, and unused builder cache (<code>docker builder prune</code>).</p>
+          </div>
+          <div class="guide-callout">
+            <div class="guide-callout-title"><span class="dot-warn" aria-hidden="true"></span>Review first</div>
+            <p>Named volumes (databases/state) and tagged images (<code>-a</code>) you would need to re-pull.</p>
+          </div>
+          <div class="guide-callout">
+            <div class="guide-callout-title"><span class="dot-danger" aria-hidden="true"></span>Never touch</div>
+            <p><code>Docker.raw</code> in Finder, <code>rm</code>/truncate on the VM disk, SIP, or <code>/System</code>.</p>
+          </div>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step reveal" id="sparse-disk">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></svg>
@@ -216,7 +252,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal" id="docker-df">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>
@@ -242,7 +278,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal" id="docker-prune">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
@@ -274,7 +310,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal" id="docker-volumes">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4M12 16h.01"/></svg>
@@ -300,7 +336,7 @@
             </div>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal" id="never-raw">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg>
@@ -319,7 +355,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
@@ -328,49 +364,51 @@
             </h2>
             <p>
               The commands above are the whole workflow.
-              If you prefer a review list afterward, <a href="../index.html">MacOSCleaner</a> Smart Cleanup can surface its Docker category mapped to prune-style targets (unused images, containers, related build cache) with risk badges —
-              not a Finder delete of <code>Docker.raw</code>.
-              Optional. Related:
-              <a href="clean-xcode-caches-mac.html">Xcode caches</a>
-              and <a href="macos-system-data-too-large-developers.html">System Data reclaim order</a>.
+              If you prefer a review list afterward, <a href="../index.html">MacOSCleaner</a> Smart Cleanup (<code>Economy</code> &amp; <code>Power</code> modes) surfaces its Docker category mapped to prune-style targets (unused images, containers, related build cache) with risk badges — never a Finder delete of <code>Docker.raw</code>.
             </p>
           </div>
         </div>
 
-        <div class="seo-faq reveal">
+        <div class="seo-faq reveal" id="docker-faq">
           <h2>Frequently asked questions</h2>
-          <dl>
-            <div class="faq-item">
-              <dt>Why is Docker.raw so large on Mac?</dt>
-              <dd>
-                <code>Docker.raw</code> is a sparse virtual disk. Finder and <code>ls -lh</code> show logical capacity.
-                <code>du</code> shows allocated blocks. Those numbers often disagree; that is expected.
-                Do not delete the file to “fix” the logical size.
-              </dd>
-            </div>
-            <div class="faq-item">
-              <dt>Is docker system prune safe for volumes?</dt>
-              <dd>
-                <code>docker system prune</code> without <code>--volumes</code> leaves volumes alone.
-                <code>docker volume prune</code> and <code>docker system prune --volumes</code> delete unused volumes,
-                which often hold databases and app data. Review named volumes first.
-              </dd>
-            </div>
-            <div class="faq-item">
-              <dt>Can I delete Docker.raw in Finder?</dt>
-              <dd>
-                No. Deleting <code>Docker.raw</code> destroys the Linux VM: images, containers, and volumes.
-                Reclaim space with <code>docker</code> prune commands instead.
-              </dd>
-            </div>
-          </dl>
+          <div class="faq-grid">
+            <details class="changelog-item faq-card">
+              <summary class="changelog-summary">
+                <span>Why is Docker.raw so large on Mac?</span>
+                <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+              <div class="changelog-content">
+                <p><code>Docker.raw</code> is a sparse virtual disk. Finder and <code>ls -lh</code> show logical capacity. <code>du</code> shows allocated blocks. Those numbers often disagree; that is expected. Do not delete the file to “fix” the logical size.</p>
+              </div>
+            </details>
+
+            <details class="changelog-item faq-card">
+              <summary class="changelog-summary">
+                <span>Is docker system prune safe for volumes?</span>
+                <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+              <div class="changelog-content">
+                <p><code>docker system prune</code> without <code>--volumes</code> leaves volumes alone. <code>docker volume prune</code> and <code>docker system prune --volumes</code> delete unused volumes, which often hold databases and app data. Review named volumes first.</p>
+              </div>
+            </details>
+
+            <details class="changelog-item faq-card">
+              <summary class="changelog-summary">
+                <span>Can I delete Docker.raw in Finder?</span>
+                <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+              <div class="changelog-content">
+                <p>No. Deleting <code>Docker.raw</code> destroys the Linux VM: images, containers, and volumes. Reclaim space with <code>docker</code> prune commands instead.</p>
+              </div>
+            </details>
+          </div>
         </div>
 
         <div class="guide-cta-card reveal">
           <div class="guide-cta-content">
             <h2>Automate developer cleanup with MacOSCleaner</h2>
             <p>
-              Rather than hunting gigabytes across manual terminal commands, MacOSCleaner scans Docker reclaimable targets, Xcode caches, Homebrew packages, and app leftovers in seconds. 100% native Swift 6, zero telemetry; moves deleted files to macOS Trash (<code>trashItem(at:)</code>) by default across every module (permanent removal is opt-in).
+              Scan Docker reclaimable targets, Xcode caches, Homebrew, and 41 total categories across 2,422 known remnant paths in native Swift 6 — with Economy &amp; Power scan modes, Trash-by-default safety, and zero telemetry.
             </p>
           </div>
           <div class="guide-cta-actions">
@@ -379,12 +417,21 @@
           </div>
         </div>
 
-        <p class="guide-related reveal">
-          <strong>Guides:</strong>
-          <a href="clean-xcode-caches-mac.html">Xcode caches</a> ·
-          <a href="clean-docker-mac-disk-space.html">Docker disk space</a> ·
-          <a href="macos-system-data-too-large-developers.html">System Data reclaim order</a>
-        </p>
+        <h3 class="guide-related-heading reveal">Related guides</h3>
+        <div class="guide-related-grid reveal">
+          <a class="guide-related-card" href="clean-xcode-caches-mac.html">
+            <strong>Clean Xcode caches safely</strong>
+            <span>DerivedData, DeviceSupport, and Simulator runtimes without losing dSYMs.</span>
+          </a>
+          <a class="guide-related-card" href="macos-system-data-too-large-developers.html">
+            <strong>Shrink macOS System Data</strong>
+            <span>Top-down developer reclaim order across Xcode, Docker, and snapshots.</span>
+          </a>
+          <a class="guide-related-card" href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">
+            <strong>MacOSCleaner Wiki ↗</strong>
+            <span>Full reference documentation on GitHub Wiki.</span>
+          </a>
+        </div>
       </article>
 
     </div>
@@ -421,27 +468,69 @@
     </div>
   </section>
   <div class="container">
-    <div class="footer-links">
-      <a href="../about.html">About</a>
-      <a href="../guides/">Guides</a>
-      <a href="../support.html">Support</a>
-      <a href="../privacy.html">Privacy &amp; Legal</a>
-      <a href="../llms.txt">llms.txt</a>
-      <a href="../llms-full.txt">llms-full.txt</a>
-      <a href="https://ko-fi.com/alextkdev" target="_blank" rel="noopener">Ko-fi</a>
-      <button type="button" class="footer-link-btn" id="open-crypto-modal" aria-label="Donate Crypto">Crypto</button>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub">GitHub</a>
-      <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/SECURITY.md">Security</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/issues">Report issue</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">License</a>
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="footer-brand-title" href="../index.html">
+          <img src="../static/assets/logo-96.png" width="28" height="28" alt="">
+          MacOSCleaner
+        </a>
+        <p class="footer-brand-desc">Free, native SwiftUI macOS cleaner &amp; forensic uninstaller for Apple Silicon. Zero telemetry.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#screenshots">Screenshots</a></li>
+          <li><a href="../index.html#how-it-works">How It Works</a></li>
+          <li><a href="../index.html#download">Download DMG</a></li>
+          <li><a href="../index.html#release">Changelog</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Guides</h3>
+        <ul>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">All Guides (Wiki)</a></li>
+          <li><a href="clean-xcode-caches-mac.html">Clean Xcode Caches</a></li>
+          <li><a href="clean-docker-mac-disk-space.html">Clean Docker Space</a></li>
+          <li><a href="macos-system-data-too-large-developers.html">Shrink System Data</a></li>
+          <li><a href="../about.html">About</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/issues" target="_blank" rel="noopener">Report Issue</a></li>
+          <li><a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID</a></li>
+          <li><a href="../llms.txt">llms.txt</a></li>
+          <li><a href="../llms-full.txt">llms-full.txt</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Legal &amp; Support</h3>
+        <ul>
+          <li><a href="../support.html">Support Project ♥</a></li>
+          <li><a href="https://ko-fi.com/alextkdev" target="_blank" rel="noopener">Ko-fi</a></li>
+          <li><button type="button" class="footer-link-btn" id="open-crypto-modal" aria-label="Donate Crypto">Donate Crypto</button></li>
+          <li><a href="../privacy.html">Privacy &amp; Legal</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/SECURITY.md">Security</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">License</a></li>
+        </ul>
+      </div>
     </div>
-    <p class="footer-legal">Provided "AS IS" without warranty; review selections and keep backups before cleaning. Independent project — not affiliated with or endorsed by Apple Inc. Apple, Mac, macOS, Apple Silicon, Apple Intelligence, Siri, Xcode, and Time Machine are trademarks of Apple Inc.</p>
-    <p class="center">© 2026 AlexTkDev · <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID 0009-0002-8907-5406</a> · free for personal &amp; educational use (<a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">GPLv3 + Commons Clause · Non-Commercial</a>) · commercial use requires permission</p>
+
+    <div class="footer-bottom">
+      <p class="footer-legal">Provided "AS IS" without warranty; review selections and keep backups before cleaning. Independent project — not affiliated with or endorsed by Apple Inc. Apple, Mac, macOS, Apple Silicon, Apple Intelligence, Siri, Xcode, and Time Machine are trademarks of Apple Inc.</p>
+      <p>© 2026 AlexTkDev · <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID 0009-0002-8907-5406</a> · free for personal &amp; educational use (<a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">GPLv3 + Commons Clause · Non-Commercial</a>) · commercial use requires permission</p>
+    </div>
   </div>
 </footer>
 
 <script src="../static/src/partners.js?v=6" defer></script>
-<script src="../static/src/script.js?v=6" defer></script>
+<script src="../static/src/script.js?v=8" defer></script>
 </body>
 </html>

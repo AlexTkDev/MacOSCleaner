@@ -8,8 +8,8 @@
   <meta name="keywords" content="clean Xcode cache Mac, DerivedData, DeviceSupport, CoreSimulator, Xcode Archives dSYM, DocumentationCache">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#08090b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)">
   <link rel="canonical" href="https://alextkdev.github.io/MacOSCleaner/guides/clean-xcode-caches-mac.html">
 
   <link rel="alternate" type="text/plain" title="llms.txt" href="https://alextkdev.github.io/MacOSCleaner/llms.txt">
@@ -27,7 +27,7 @@
   <meta property="og:url" content="https://alextkdev.github.io/MacOSCleaner/guides/clean-xcode-caches-mac.html">
   <meta property="og:locale" content="en_US">
   <meta property="article:published_time" content="2026-09-13">
-  <meta property="article:modified_time" content="2026-09-13">
+  <meta property="article:modified_time" content="2026-12-06">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="How to clean Xcode caches safely on Mac">
@@ -42,7 +42,7 @@
     "name": "How to clean Xcode caches safely on Mac",
     "url": "https://alextkdev.github.io/MacOSCleaner/guides/clean-xcode-caches-mac.html",
     "description": "Measure and safely reclaim Xcode disk space: DerivedData, DeviceSupport, CoreSimulator, DocumentationCache, and Xcode caches. Keep Archives and dSYMs. No SIP changes.",
-    "dateModified": "2026-09-13",
+    "dateModified": "2026-12-06",
     "inLanguage": "en",
     "step": [
       {
@@ -115,7 +115,7 @@
         "@type": "ListItem",
         "position": 2,
         "name": "Guides",
-        "item": "https://alextkdev.github.io/MacOSCleaner/guides/"
+        "item": "https://github.com/AlexTkDev/MacOSCleaner/wiki"
       },
       {
         "@type": "ListItem",
@@ -135,26 +135,31 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <link rel="stylesheet" href="../static/src/style.css?v=13">
+  <link rel="stylesheet" href="../static/src/style.css?v=17">
 </head>
 <body>
 
 <nav id="main-nav">
   <div class="container">
     <a class="nav-brand" href="../index.html" aria-label="MacOSCleaner home">
-      <img src="../static/assets/logo-96.png" width="40" height="40" alt="">
+      <img src="../static/assets/logo-96.png" width="30" height="30" alt="">
       MacOSCleaner
     </a>
     <div class="nav-links" id="nav-links">
-      <a href="../index.html#features">features</a>
-      <a href="../index.html#screenshots">screenshots</a>
-      <a href="../index.html#release">changelog</a>
-      <a href="../about.html">about</a>
-      <a href="../index.html#download">download</a>
-      <a href="../support.html" style="color: var(--accent);">support&nbsp;♥</a>
-      <a class="nav-github" href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub">GitHub ↗</a>
+      <a href="../index.html#features">Features</a>
+      <a href="../index.html#screenshots">Screenshots</a>
+      <a href="../index.html#how-it-works">How It Works</a>
+      <a href="../index.html#release">Changelog</a>
+      <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">Guides</a>
+      <a href="../about.html">About</a>
+      <a href="../support.html">Support <span class="heart" aria-hidden="true">♥</span></a>
+      <a href="../index.html#download" class="nav-mobile-cta">Download DMG</a>
     </div>
     <div class="nav-end">
+      <a class="nav-github" href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub" title="GitHub Repository">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"/></svg>
+      </a>
+      <a class="nav-cta" href="../index.html#download">Download</a>
       <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark theme">
         <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="4"/>
@@ -164,7 +169,7 @@
           <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"/>
         </svg>
       </button>
-      <button class="nav-toggle" aria-label="Toggle menu" id="nav-toggle">
+      <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="nav-links" id="nav-toggle">
         <span></span>
         <span></span>
         <span></span>
@@ -178,24 +183,56 @@
   <header class="page-header">
     <div class="container">
       <a href="../index.html" class="back-link">← Back to home</a>
+      <p class="page-eyebrow">Developer Guide · Xcode</p>
       <h1>How to clean Xcode caches safely on Mac</h1>
       <p>Measure first, quit Xcode, then remove only regenerable developer data — keep Archives and dSYMs</p>
-      <p class="page-meta">Updated <time datetime="2026-09-13">2026-09-13</time></p>
+      <ul class="hero-pills" aria-label="Guide safety highlights">
+        <li>Quit Xcode First</li>
+        <li>Trash-by-Default</li>
+        <li>Keep Archives &amp; dSYMs</li>
+        <li>No SIP Hacks</li>
+      </ul>
+      <p class="page-meta">Updated <time datetime="2026-12-06">2026-12-06</time></p>
     </div>
   </header>
 
-  <section class="about-seo guide-seo" style="border-bottom: none;">
+  <section class="about-seo" style="border-bottom: none;">
     <div class="container">
 
-      <article class="seo-layout">
+      <nav class="page-toc reveal" aria-label="Guide sections">
+        <a href="#quit-xcode">Quit Xcode</a>
+        <a href="#measure-du">Measure</a>
+        <a href="#derived-data">DerivedData</a>
+        <a href="#device-support">DeviceSupport</a>
+        <a href="#archives">Archives</a>
+        <a href="#simulators">CoreSimulator</a>
+        <a href="#xcode-faq">FAQ</a>
+      </nav>
+
+      <article class="guide-layout">
         <p class="seo-lead reveal">
           Xcode can occupy tens of gigabytes under <code>~/Library/Developer</code> without touching your git repos.
           The safe loop is: <strong>quit Xcode</strong>, <strong>measure with <code>du</code></strong>, then move regenerable caches to Trash.
           Archives are not cache. Do not disable SIP and do not delete anything under <code>/System</code>, <code>/Library</code>, or <code>/usr</code>.
         </p>
 
-        <div class="seo-topics">
-          <div class="seo-topic reveal">
+        <div class="guide-callout-grid reveal">
+          <div class="guide-callout">
+            <div class="guide-callout-title"><span class="dot-ok" aria-hidden="true"></span>Safe to clean</div>
+            <p><code>DerivedData</code>, <code>DeviceSupport</code>, <code>DocumentationCache</code>, <code>CoreSimulator/Caches</code>, <code>org.swift.swiftpm</code>, and <code>com.apple.dt.Xcode</code>.</p>
+          </div>
+          <div class="guide-callout">
+            <div class="guide-callout-title"><span class="dot-warn" aria-hidden="true"></span>Keep or review</div>
+            <p><code>Archives</code> (holds dSYMs for crash symbolication) and active Simulator runtimes you still test on.</p>
+          </div>
+          <div class="guide-callout">
+            <div class="guide-callout-title"><span class="dot-danger" aria-hidden="true"></span>Never touch</div>
+            <p>Source repositories, SIP paths, <code>/System</code>, <code>/Library</code>, <code>/usr</code>, or active signing keys.</p>
+          </div>
+        </div>
+
+        <div class="guide-steps">
+          <div class="guide-step reveal" id="quit-xcode">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
@@ -209,7 +246,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal" id="measure-du">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>
@@ -231,6 +268,7 @@
                 <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Developer/Xcode/Archives</div>
                 <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Developer/CoreSimulator</div>
                 <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Developer/Xcode/DocumentationCache</div>
+                <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Caches/org.swift.swiftpm</div>
                 <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Caches/com.apple.dt.Xcode</div>
               </div>
             </div>
@@ -240,7 +278,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal" id="derived-data">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"/><path d="m6 8-4 4 4 4"/><path d="m14.5 4-5 16"/></svg>
@@ -258,7 +296,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal" id="device-support">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
@@ -274,7 +312,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal" id="archives">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -292,7 +330,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal" id="simulators">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
@@ -323,16 +361,15 @@
             </div>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8M8 11h6"/></svg>
               </span>
-              DocumentationCache and <code>com.apple.dt.Xcode</code>
+              DocumentationCache, SwiftPM, and <code>com.apple.dt.Xcode</code>
             </h2>
             <p>
-              <code>~/Library/Developer/Xcode/DocumentationCache</code> is the downloaded DocC / documentation index.
-              Xcode fetches it again when you open Developer Documentation.
+              <code>~/Library/Developer/Xcode/DocumentationCache</code> is the downloaded DocC / documentation index, and <code>~/Library/Caches/org.swift.swiftpm</code> caches Swift Package Manager downloads. Xcode fetches both again as needed.
             </p>
             <p>
               <code>~/Library/Caches/com.apple.dt.Xcode</code> is a normal app cache.
@@ -340,7 +377,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg>
@@ -348,7 +385,7 @@
               Regenerate vs keep
             </h2>
             <ul>
-              <li><strong>Regenerate:</strong> DerivedData, DeviceSupport, DocumentationCache, CoreSimulator caches, <code>~/Library/Caches/com.apple.dt.Xcode</code>.</li>
+              <li><strong>Regenerate:</strong> DerivedData, DeviceSupport, DocumentationCache, SwiftPM caches, CoreSimulator caches, <code>~/Library/Caches/com.apple.dt.Xcode</code>.</li>
               <li><strong>Keep unless you chose to uninstall that runtime:</strong> simulator runtimes and device data you still boot.</li>
               <li><strong>Keep:</strong> Archives and the dSYMs inside them. Organizer is the review UI.</li>
               <li><strong>Never:</strong> SIP off, deletes under <code>/System</code>, <code>/Library</code>, <code>/usr</code>, or project source trees.</li>
@@ -359,7 +396,7 @@
             </p>
           </div>
 
-          <div class="seo-topic reveal">
+          <div class="guide-step reveal">
             <h2>
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
@@ -368,37 +405,51 @@
             </h2>
             <p>
               Finder, Terminal, Platforms, and Organizer are enough.
-              If you want a later review list, <a href="../index.html">MacOSCleaner</a> Smart Cleanup can show Xcode and Simulator categories with risk badges so you confirm before anything is removed.
-              The app is optional — this page stands on its own.
-              Related: <a href="clean-docker-mac-disk-space.html">Docker disk space</a>
-              and <a href="macos-system-data-too-large-developers.html">System Data reclaim order</a>.
+              If you want a later review list, <a href="../index.html">MacOSCleaner</a> Smart Cleanup scans Xcode, Simulator, and SwiftPM categories under <strong>Economy</strong> or <strong>Power</strong> mode with honest APFS sizing (<code>totalFileAllocatedSizeKey</code>) and risk badges before moving anything to Trash via <code>trashItem(at:)</code>.
             </p>
           </div>
         </div>
 
-        <div class="seo-faq reveal">
+        <div class="seo-faq reveal" id="xcode-faq">
           <h2>Frequently asked questions</h2>
-          <dl>
-            <div class="faq-item">
-              <dt>Is it safe to delete Xcode DerivedData?</dt>
-              <dd>Yes, after quitting Xcode. DerivedData is rebuildable. The next build is slower while indexes and products regenerate. It does not delete your source repositories.</dd>
-            </div>
-            <div class="faq-item">
-              <dt>Should I delete Xcode Archives to free space?</dt>
-              <dd>Treat Archives as keep-by-default, not cache. Each <code>.xcarchive</code> holds the app and dSYMs used to symbolicate crash reports. Remove an archive only if you already have those dSYMs elsewhere.</dd>
-            </div>
-            <div class="faq-item">
-              <dt>Do I need to disable SIP to clean Xcode?</dt>
-              <dd>No. Xcode developer data lives under your home folder. Do not disable SIP and do not delete anything under <code>/System</code>, <code>/Library</code>, or <code>/usr</code>.</dd>
-            </div>
-          </dl>
+          <div class="faq-grid">
+            <details class="changelog-item faq-card">
+              <summary class="changelog-summary">
+                <span>Is it safe to delete Xcode DerivedData?</span>
+                <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+              <div class="changelog-content">
+                <p>Yes, after quitting Xcode. DerivedData is rebuildable. The next build is slower while indexes and products regenerate. It does not delete your source repositories.</p>
+              </div>
+            </details>
+
+            <details class="changelog-item faq-card">
+              <summary class="changelog-summary">
+                <span>Should I delete Xcode Archives to free space?</span>
+                <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+              <div class="changelog-content">
+                <p>Treat Archives as keep-by-default, not cache. Each <code>.xcarchive</code> holds the app and dSYMs used to symbolicate crash reports. Remove an archive only if you already have those dSYMs elsewhere.</p>
+              </div>
+            </details>
+
+            <details class="changelog-item faq-card">
+              <summary class="changelog-summary">
+                <span>Do I need to disable SIP to clean Xcode?</span>
+                <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+              <div class="changelog-content">
+                <p>No. Xcode developer data lives under your home folder. Do not disable SIP and do not delete anything under <code>/System</code>, <code>/Library</code>, or <code>/usr</code>.</p>
+              </div>
+            </details>
+          </div>
         </div>
 
         <div class="guide-cta-card reveal">
           <div class="guide-cta-content">
             <h2>Automate Xcode &amp; developer cleanup with MacOSCleaner</h2>
             <p>
-              Free gigabytes instantly without memorizing terminal paths. MacOSCleaner safely scans DerivedData, archives, simulator runtimes, iOS device support, and package managers. 100% native Swift 6, zero telemetry; moves deleted files to macOS Trash (<code>trashItem(at:)</code>) by default across every module (permanent removal is opt-in).
+              Inspect DerivedData, Simulator caches, DeviceSupport, SwiftPM, and 41 total categories in one scan with Economy &amp; Power modes, Trash-by-default safety, and zero telemetry.
             </p>
           </div>
           <div class="guide-cta-actions">
@@ -407,12 +458,21 @@
           </div>
         </div>
 
-        <p class="guide-related reveal">
-          <strong>Guides:</strong>
-          <a href="clean-xcode-caches-mac.html">Xcode caches</a> ·
-          <a href="clean-docker-mac-disk-space.html">Docker disk space</a> ·
-          <a href="macos-system-data-too-large-developers.html">System Data reclaim order</a>
-        </p>
+        <h3 class="guide-related-heading reveal">Related guides</h3>
+        <div class="guide-related-grid reveal">
+          <a class="guide-related-card" href="clean-docker-mac-disk-space.html">
+            <strong>Clean Docker disk space</strong>
+            <span>Measure with docker system df and prune safely without touching Docker.raw.</span>
+          </a>
+          <a class="guide-related-card" href="macos-system-data-too-large-developers.html">
+            <strong>Shrink macOS System Data</strong>
+            <span>Top-down developer reclaim order across Xcode, Docker, and snapshots.</span>
+          </a>
+          <a class="guide-related-card" href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">
+            <strong>MacOSCleaner Wiki ↗</strong>
+            <span>Full reference documentation on GitHub Wiki.</span>
+          </a>
+        </div>
       </article>
 
     </div>
@@ -449,27 +509,69 @@
     </div>
   </section>
   <div class="container">
-    <div class="footer-links">
-      <a href="../about.html">About</a>
-      <a href="../guides/">Guides</a>
-      <a href="../support.html">Support</a>
-      <a href="../privacy.html">Privacy &amp; Legal</a>
-      <a href="../llms.txt">llms.txt</a>
-      <a href="../llms-full.txt">llms-full.txt</a>
-      <a href="https://ko-fi.com/alextkdev" target="_blank" rel="noopener">Ko-fi</a>
-      <button type="button" class="footer-link-btn" id="open-crypto-modal" aria-label="Donate Crypto">Crypto</button>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub">GitHub</a>
-      <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/SECURITY.md">Security</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/issues">Report issue</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">License</a>
+    <div class="footer-main">
+      <div class="footer-brand">
+        <a class="footer-brand-title" href="../index.html">
+          <img src="../static/assets/logo-96.png" width="28" height="28" alt="">
+          MacOSCleaner
+        </a>
+        <p class="footer-brand-desc">Free, native SwiftUI macOS cleaner &amp; forensic uninstaller for Apple Silicon. Zero telemetry.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Product</h3>
+        <ul>
+          <li><a href="../index.html#features">Features</a></li>
+          <li><a href="../index.html#screenshots">Screenshots</a></li>
+          <li><a href="../index.html#how-it-works">How It Works</a></li>
+          <li><a href="../index.html#download">Download DMG</a></li>
+          <li><a href="../index.html#release">Changelog</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Guides</h3>
+        <ul>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">All Guides (Wiki)</a></li>
+          <li><a href="clean-xcode-caches-mac.html">Clean Xcode Caches</a></li>
+          <li><a href="clean-docker-mac-disk-space.html">Clean Docker Space</a></li>
+          <li><a href="macos-system-data-too-large-developers.html">Shrink System Data</a></li>
+          <li><a href="../about.html">About</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Project</h3>
+        <ul>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/issues" target="_blank" rel="noopener">Report Issue</a></li>
+          <li><a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID</a></li>
+          <li><a href="../llms.txt">llms.txt</a></li>
+          <li><a href="../llms-full.txt">llms-full.txt</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <h3>Legal &amp; Support</h3>
+        <ul>
+          <li><a href="../support.html">Support Project ♥</a></li>
+          <li><a href="https://ko-fi.com/alextkdev" target="_blank" rel="noopener">Ko-fi</a></li>
+          <li><button type="button" class="footer-link-btn" id="open-crypto-modal" aria-label="Donate Crypto">Donate Crypto</button></li>
+          <li><a href="../privacy.html">Privacy &amp; Legal</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/SECURITY.md">Security</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">License</a></li>
+        </ul>
+      </div>
     </div>
-    <p class="footer-legal">Provided "AS IS" without warranty; review selections and keep backups before cleaning. Independent project — not affiliated with or endorsed by Apple Inc. Apple, Mac, macOS, Apple Silicon, Apple Intelligence, Siri, Xcode, and Time Machine are trademarks of Apple Inc.</p>
-    <p class="center">© 2026 AlexTkDev · <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID 0009-0002-8907-5406</a> · free for personal &amp; educational use (<a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">GPLv3 + Commons Clause · Non-Commercial</a>) · commercial use requires permission</p>
+
+    <div class="footer-bottom">
+      <p class="footer-legal">Provided "AS IS" without warranty; review selections and keep backups before cleaning. Independent project — not affiliated with or endorsed by Apple Inc. Apple, Mac, macOS, Apple Silicon, Apple Intelligence, Siri, Xcode, and Time Machine are trademarks of Apple Inc.</p>
+      <p>© 2026 AlexTkDev · <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID 0009-0002-8907-5406</a> · free for personal &amp; educational use (<a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">GPLv3 + Commons Clause · Non-Commercial</a>) · commercial use requires permission</p>
+    </div>
   </div>
 </footer>
 
 <script src="../static/src/partners.js?v=6" defer></script>
-<script src="../static/src/script.js?v=6" defer></script>
+<script src="../static/src/script.js?v=8" defer></script>
 </body>
 </html>

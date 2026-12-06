@@ -3,251 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Developer Cleanup Guides — MacOSCleaner</title>
-  <meta name="description" content="Practical macOS disk cleanup guides for developers: reclaim Xcode caches, prune Docker Desktop safely, and shrink macOS System Data without breaking your environment.">
-  <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
-  <link rel="canonical" href="https://alextkdev.github.io/MacOSCleaner/guides/">
-
-  <link rel="alternate" type="text/plain" title="llms.txt" href="https://alextkdev.github.io/MacOSCleaner/llms.txt">
-  <link rel="alternate" type="text/plain" title="llms-full.txt" href="https://alextkdev.github.io/MacOSCleaner/llms-full.txt">
-
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="MacOSCleaner">
-  <meta property="og:title" content="Developer Cleanup Guides — MacOSCleaner">
-  <meta property="og:description" content="Practical macOS disk cleanup guides for developers: reclaim Xcode caches, prune Docker Desktop safely, and shrink macOS System Data without breaking your environment.">
-  <meta property="og:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
-  <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="MacOSCleaner banner">
-  <meta property="og:url" content="https://alextkdev.github.io/MacOSCleaner/guides/">
-  <meta property="og:locale" content="en_US">
-
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Developer Cleanup Guides — MacOSCleaner">
-  <meta name="twitter:description" content="Practical macOS disk cleanup guides for developers: reclaim Xcode caches, prune Docker Desktop safely, and shrink macOS System Data.">
-  <meta name="twitter:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
-  <meta name="twitter:image:alt" content="MacOSCleaner banner">
-
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "CollectionPage",
-    "name": "Developer Cleanup Guides — MacOSCleaner",
-    "url": "https://alextkdev.github.io/MacOSCleaner/guides/",
-    "description": "Practical macOS disk cleanup guides for developers: reclaim Xcode caches, prune Docker Desktop safely, and shrink macOS System Data without breaking your environment.",
-    "inLanguage": "en",
-    "hasPart": [
-      {
-        "@type": "HowTo",
-        "name": "How to clean Xcode caches safely on Mac",
-        "url": "https://alextkdev.github.io/MacOSCleaner/guides/clean-xcode-caches-mac.html"
-      },
-      {
-        "@type": "HowTo",
-        "name": "Clean Docker disk space on Mac (never delete Docker.raw)",
-        "url": "https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html"
-      },
-      {
-        "@type": "HowTo",
-        "name": "macOS System Data is too large — a developer reclaim order",
-        "url": "https://alextkdev.github.io/MacOSCleaner/guides/macos-system-data-too-large-developers.html"
-      }
-    ]
-  }
-  </script>
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    "itemListElement": [
-      {
-        "@type": "ListItem",
-        "position": 1,
-        "name": "Home",
-        "item": "https://alextkdev.github.io/MacOSCleaner/"
-      },
-      {
-        "@type": "ListItem",
-        "position": 2,
-        "name": "Guides",
-        "item": "https://alextkdev.github.io/MacOSCleaner/guides/"
-      }
-    ]
-  }
-  </script>
-
+  <title>Developer Cleanup Guides — MacOSCleaner Wiki</title>
+  <meta http-equiv="refresh" content="0; url=https://github.com/AlexTkDev/MacOSCleaner/wiki">
+  <link rel="canonical" href="https://github.com/AlexTkDev/MacOSCleaner/wiki">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#08090b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)">
   <link rel="icon" type="image/png" sizes="96x96" href="../static/assets/logo-96.png">
-  <link rel="apple-touch-icon" href="../static/assets/logo-96.png">
-
   <script>
     (function () {
       var savedTheme = localStorage.getItem('theme');
       var theme = savedTheme || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
       document.documentElement.setAttribute('data-theme', theme);
+      window.location.replace('https://github.com/AlexTkDev/MacOSCleaner/wiki');
     })();
   </script>
-  <link rel="stylesheet" href="../static/src/style.css?v=13">
+  <link rel="stylesheet" href="../static/src/style.css?v=17">
 </head>
 <body>
-
-<nav id="main-nav">
-  <div class="container">
-    <a class="nav-brand" href="../index.html" aria-label="MacOSCleaner home">
-      <img src="../static/assets/logo-96.png" width="40" height="40" alt="">
-      MacOSCleaner
-    </a>
-    <div class="nav-links" id="nav-links">
-      <a href="../index.html#features">features</a>
-      <a href="../index.html#screenshots">screenshots</a>
-      <a href="../index.html#release">changelog</a>
-      <a href="../about.html">about</a>
-      <a href="../index.html#download">download</a>
-      <a href="../support.html" style="color: var(--accent);">support&nbsp;♥</a>
-      <a class="nav-github" href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub">GitHub ↗</a>
-    </div>
-    <div class="nav-end">
-      <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark theme">
-        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"/>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
-        </svg>
-        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"/>
-        </svg>
-      </button>
-      <button class="nav-toggle" aria-label="Toggle menu" id="nav-toggle">
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
-    </div>
-  </div>
-</nav>
-
-<main id="main">
-
-  <header class="page-header">
-    <div class="container">
-      <a href="../index.html" class="back-link">← Back to home</a>
-      <h1>Developer Cleanup Guides</h1>
-      <p>Safe, verifiable ways to reclaim macOS disk space without breaking Xcode, Docker, or active projects</p>
-    </div>
-  </header>
-
-  <section class="about-seo guide-seo" style="border-bottom: none;">
-    <div class="container">
-      <div class="measure">
-        <p class="seo-lead reveal">
-          Most macOS storage bloat for developers comes from predictable places: Xcode DerivedData and simulator runtimes, Docker Desktop sparse disks, and package manager caches lumped under <strong>System Data</strong>. Pick a guide below.
-        </p>
-
-        <div class="seo-topics">
-          <article class="seo-topic reveal">
-            <h2>
-              <span class="cell-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
-              </span>
-              <a href="clean-xcode-caches-mac.html">How to clean Xcode caches safely on Mac</a>
-            </h2>
-            <p>What lives inside <code>DerivedData</code>, <code>Archives</code>, <code>iOS DeviceSupport</code>, CoreSimulator runtimes, and SwiftPM caches — and what is safe to move to Trash.</p>
-          </article>
-
-          <article class="seo-topic reveal">
-            <h2>
-              <span class="cell-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>
-              </span>
-              <a href="clean-docker-mac-disk-space.html">Clean Docker disk space on Mac (never delete Docker.raw)</a>
-            </h2>
-            <p>Why Finder reports misleading logical sizes for sparse VM disks, how to measure with <code>docker system df</code>, and how to prune images and build cache safely.</p>
-          </article>
-
-          <article class="seo-topic reveal">
-            <h2>
-              <span class="cell-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-              </span>
-              <a href="macos-system-data-too-large-developers.html">macOS System Data is too large — a developer reclaim order</a>
-            </h2>
-            <p>Step-by-step order to audit APFS local snapshots, Homebrew, Cargo, npm/pnpm, CocoaPods, and build artifacts without touching system files.</p>
-          </article>
-        </div>
-      </div>
-
-      <div class="download-support-banner reveal" style="margin-top: 64px;">
-        <div class="download-support-content">
-          <div class="download-support-badge">
-            <span class="cell-icon" aria-hidden="true" style="width: 20px; height: 20px; font-size: 0.75rem;">♥</span>
-            <span>MacOSCleaner v3.1.0 · Native SwiftUI · Zero Telemetry</span>
-          </div>
-          <h2>Prefer inspecting everything in one native app?</h2>
-          <p>MacOSCleaner scans 41 cleanup categories, 2,422 known remnant paths, and app leftovers with Trash-by-default safety.</p>
-        </div>
-        <div class="download-support-actions">
-          <a href="../index.html#download" class="btn btn-primary">Download DMG →</a>
-          <a href="../about.html" class="btn btn-secondary">About the app</a>
-        </div>
+  <main style="min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center;">
+    <div style="max-width: 420px;">
+      <p style="color: var(--text-muted); font-size: 0.96rem; margin-bottom: 18px;">Redirecting to MacOSCleaner Wiki…</p>
+      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+        <a class="btn btn-primary" href="https://github.com/AlexTkDev/MacOSCleaner/wiki">Open GitHub Wiki →</a>
+        <a class="btn btn-secondary" href="../index.html">Back to Home</a>
       </div>
     </div>
-  </section>
-
-</main>
-
-<footer>
-  <section class="footer-partners" id="footer-partners" aria-labelledby="footer-partners-heading">
-    <div class="container">
-      <h2 id="footer-partners-heading" class="footer-partners-heading">Listed &amp; Featured On</h2>
-      <div class="footer-partners-marquee" data-partners-marquee>
-        <ul class="footer-partners-set">
-          <li><a href="https://macoscleaner.macupdate.com/" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/macupdate.svg" alt="Listed on MacUpdate" width="122" height="40" /><img class="badge-for-dark" src="../static/assets/badges/macupdate-dark.svg" alt="Listed on MacUpdate" width="122" height="40" /></a></li>
-          <li><a href="https://alternativeto.net/software/macoscleaner/about/?utm_source=badge&amp;utm_medium=referral" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/alternativeto.svg" alt="MacOSCleaner | AlternativeTo" width="244" height="83" /><img class="badge-for-dark" src="../static/assets/badges/alternativeto-dark.svg" alt="MacOSCleaner | AlternativeTo" width="244" height="83" /></a></li>
-          <li><a href="https://macworthy.com/apps/macos-cleaner/" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/macworthy.svg" alt="Listed on MacWorthy" width="122" height="40" /><img class="badge-for-dark" src="../static/assets/badges/macworthy-dark.svg" alt="Listed on MacWorthy" width="122" height="40" /></a></li>
-          <li><a href="https://macigniter.com/apps/macos-cleaner" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/macigniter.svg" alt="Listed on MacIgniter" width="116" height="40" /><img class="badge-for-dark" src="../static/assets/badges/macigniter-dark.svg" alt="Listed on MacIgniter" width="116" height="40" /></a></li>
-          <li><a href="https://macappindex.com/apps/macos-cleaner?ref=badge" target="_blank" rel="noopener" title="MacOS Cleaner on Mac App Index"><img class="badge-for-light" src="../static/assets/badges/macappindex.svg" alt="MacOS Cleaner on Mac App Index" width="160" height="40" /><img class="badge-for-dark" src="../static/assets/badges/macappindex-dark.svg" alt="MacOS Cleaner on Mac App Index" width="160" height="40" /></a></li>
-          <li><a href="https://allmacapps.com/app/macoscleaner" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/allmacapps.svg" alt="MacOSCleaner on All Mac Apps" width="208" height="48" /><img class="badge-for-dark" src="../static/assets/badges/allmacapps-dark.svg" alt="MacOSCleaner on All Mac Apps" width="208" height="48" /></a></li>
-          <li><a href="https://macnative.io/apps/macoscleaner?utm_source=macnative-badge&amp;utm_medium=referral" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/macnative.svg" alt="Listed on MacNative" width="168" height="44" /><img class="badge-for-dark" src="../static/assets/badges/macnative-dark.svg" alt="Listed on MacNative" width="168" height="44" /></a></li>
-          <li><a href="https://www.saashub.com/macoscleaner?utm_source=badge&amp;utm_campaign=badge&amp;utm_content=macoscleaner&amp;badge_variant=color&amp;badge_kind=approved" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/saashub.png" alt="MacOSCleaner badge" width="300" height="100" /><img class="badge-for-dark" src="../static/assets/badges/saashub-dark.png" alt="MacOSCleaner badge" width="300" height="100" /></a></li>
-          <li><a href="https://www.oldergeeks.com/downloads/file.php?id=5046" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/oldergeeks.svg" alt="Listed on OlderGeeks" width="122" height="40" /><img class="badge-for-dark" src="../static/assets/badges/oldergeeks-dark.svg" alt="Listed on OlderGeeks" width="122" height="40" /></a></li>
-          <li><a href="https://opendmg.app/apps/cleaner/" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/opendmg.svg" alt="Listed on OpenDMG" width="114" height="40" /><img class="badge-for-dark" src="../static/assets/badges/opendmg-dark.svg" alt="Listed on OpenDMG" width="114" height="40" /></a></li>
-          <li><a href="https://macpip.com/apps/macos-cleaner?ref=badge" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/macpip.svg" alt="Listed on MacPip" width="174" height="58" /><img class="badge-for-dark" src="../static/assets/badges/macpip-dark.svg" alt="Listed on MacPip" width="174" height="58" /></a></li>
-          <li><a href="https://www.no-subscription.com/apps/macoscleaner" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/no-subscription.svg" alt="Listed on no-subscription.com" width="180" height="40" /><img class="badge-for-dark" src="../static/assets/badges/no-subscription-dark.svg" alt="Listed on no-subscription.com" width="180" height="40" /></a></li>
-          <li><a href="https://www.mactools.pro/MacOSCleaner" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/mactools.svg" alt="Listed on MacTools Pro" width="144" height="40" /><img class="badge-for-dark" src="../static/assets/badges/mactools-dark.svg" alt="Listed on MacTools Pro" width="144" height="40" /></a></li>
-          <li><a href="https://macbase.app/apps/macoscleaner?ref=badge" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/macbase.svg" alt="MacOSCleaner is featured on MacBase" width="313" height="100" /><img class="badge-for-dark" src="../static/assets/badges/macbase-dark.svg" alt="MacOSCleaner is featured on MacBase" width="313" height="100" /></a></li>
-          <li><a href="https://nativeshelf.com/macoscleaner?ref=badge" target="_blank" rel="noopener" title="Featured on NativeShelf.com"><img class="badge-for-light" src="../static/assets/badges/nativeshelf-for-light.png" alt="Featured on NativeShelf.com" width="232" height="68" /><img class="badge-for-dark" src="../static/assets/badges/nativeshelf-for-dark.png" alt="Featured on NativeShelf.com" width="232" height="68" /></a></li>
-          <li><a href="https://macbrowse.com/utilities/macoscleaner?ref=badge" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/macbrowse.svg" alt="Listed on Mac Browse" width="220" height="48" /><img class="badge-for-dark" src="../static/assets/badges/macbrowse-dark.svg" alt="Listed on Mac Browse" width="220" height="48" /></a></li>
-          <li><a href="https://okiba-dev.com/apps/234" target="_blank" rel="noopener"><img src="../static/assets/badges/okiba.svg" alt="OKIBA に掲載中" width="166" height="28" /></a></li>
-          <li><a href="https://macapp.space/apps/macoscleaner?t=f0a217b664651a8a19b204f57158c2d2" target="_blank" rel="noopener"><img class="badge-for-light" src="../static/assets/badges/macappspace.svg" alt="Listed on Macapp.space" width="194" height="28" /><img class="badge-for-dark" src="../static/assets/badges/macappspace-dark.svg" alt="Listed on Macapp.space" width="194" height="28" /></a></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <div class="container">
-    <div class="footer-links">
-      <a href="../about.html">About</a>
-      <a href="../guides/">Guides</a>
-      <a href="../support.html">Support</a>
-      <a href="../privacy.html">Privacy &amp; Legal</a>
-      <a href="../llms.txt">llms.txt</a>
-      <a href="../llms-full.txt">llms-full.txt</a>
-      <a href="https://ko-fi.com/alextkdev" target="_blank" rel="noopener">Ko-fi</a>
-      <button type="button" class="footer-link-btn" id="open-crypto-modal" aria-label="Donate Crypto">Crypto</button>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner" aria-label="MacOSCleaner on GitHub">GitHub</a>
-      <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/SECURITY.md">Security</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/issues">Report issue</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">License</a>
-    </div>
-    <p class="footer-legal">Provided "AS IS" without warranty; review selections and keep backups before cleaning. Independent project — not affiliated with or endorsed by Apple Inc. Apple, Mac, macOS, Apple Silicon, Apple Intelligence, Siri, Xcode, and Time Machine are trademarks of Apple Inc.</p>
-    <p class="center">© 2026 AlexTkDev · <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID 0009-0002-8907-5406</a> · free for personal &amp; educational use (<a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">GPLv3 + Commons Clause · Non-Commercial</a>) · commercial use requires permission</p>
-  </div>
-</footer>
-
-<script src="../static/src/partners.js?v=6" defer></script>
-<script src="../static/src/script.js?v=6" defer></script>
+  </main>
 </body>
 </html>
