@@ -72,7 +72,7 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <link rel="stylesheet" href="static/src/style.css?v=18">
+  <link rel="stylesheet" href="static/src/style.css?v=19">
 </head>
 <body>
 
@@ -117,7 +117,7 @@
 
 <main id="main">
 
-  <header class="page-header">
+  <header class="page-header page-header--support">
     <div class="container">
       <a href="index.html" class="back-link">← Back to home</a>
       <p class="page-eyebrow">Legal &amp; Privacy</p>
@@ -134,7 +134,7 @@
     </div>
   </header>
 
-  <section style="border-bottom: none;">
+  <section class="privacy-section">
     <div class="container">
 
       <nav class="page-toc reveal" aria-label="Legal sections">
@@ -147,11 +147,44 @@
         <a href="#security">Security</a>
       </nav>
 
+      <!-- At-a-Glance Summary -->
+      <div class="privacy-summary-grid reveal" aria-label="Privacy and legal summary">
+        <div class="privacy-summary-card">
+          <span class="privacy-summary-icon privacy-summary-icon--ok" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+          </span>
+          <span class="privacy-summary-title">On-Device Only</span>
+          <span class="privacy-summary-desc">Zero telemetry, no analytics SDKs, and no cloud relays.</span>
+        </div>
+        <div class="privacy-summary-card">
+          <span class="privacy-summary-icon privacy-summary-icon--ok" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/></svg>
+          </span>
+          <span class="privacy-summary-title">No Tracking Cookies</span>
+          <span class="privacy-summary-desc">Self-hosted assets; only <code>localStorage.theme</code> saved.</span>
+        </div>
+        <div class="privacy-summary-card">
+          <span class="privacy-summary-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+          </span>
+          <span class="privacy-summary-title">Free Personal &amp; Edu</span>
+          <span class="privacy-summary-desc">GPLv3 + Commons Clause; commercial use requires license.</span>
+        </div>
+        <div class="privacy-summary-card">
+          <span class="privacy-summary-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </span>
+          <span class="privacy-summary-title">Private Security</span>
+          <span class="privacy-summary-desc">90-day safe harbor via GitHub Security Advisories.</span>
+        </div>
+      </div>
+
       <div class="legal-stack">
         <article class="legal-section reveal" id="app-privacy">
           <div class="legal-section-head">
             <span class="legal-num">01</span>
             <h2>macOS Application Privacy (Zero Telemetry)</h2>
+            <span class="legal-badge">Local-First</span>
           </div>
           <p>
             The <strong>MacOSCleaner</strong> desktop application (v3.1.0, Bundle ID <code>input.MacOSCleaner</code>) runs locally on your Apple Silicon Mac. It contains no analytics SDKs, crash-reporting telemetry, advertising identifiers, user accounts, or persistent background daemons.
@@ -168,6 +201,7 @@
           <div class="legal-section-head">
             <span class="legal-num">02</span>
             <h2>Website Privacy &amp; Static Hosting (GDPR / ePrivacy)</h2>
+            <span class="legal-badge">Self-Hosted</span>
           </div>
           <p>
             This website (<code>alextkdev.github.io/MacOSCleaner</code>) does not run analytics scripts, tracking pixels, fingerprinting, or advertising cookies. All stylesheets, scripts, screenshots, and directory badges are self-hosted so loading a page does not transmit your IP address to third-party font or badge servers.
@@ -184,6 +218,7 @@
           <div class="legal-section-head">
             <span class="legal-num">03</span>
             <h2>Software Licensing &amp; Non-Commercial Condition</h2>
+            <span class="legal-badge">GPLv3 + Commons</span>
           </div>
           <p>
             Copyright © 2026 <strong>Aleksandr (AlexTkDev)</strong> · <a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID 0009-0002-8907-5406</a>. MacOSCleaner is dual-licensed (authoritative text in <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE"><code>LICENSE</code></a>): <strong>GNU General Public License v3.0 (GPLv3)</strong> strictly subject to the <strong>Commons Clause License Condition v1.0</strong>, the <strong>Non-Commercial &amp; Educational Use Condition</strong>, and the <strong>Trademark &amp; Branding Restrictions</strong> (collectively, the <em>"Additional Conditions"</em>).
@@ -203,6 +238,7 @@
           <div class="legal-section-head">
             <span class="legal-num">04</span>
             <h2>Disclaimer of Warranty &amp; Technical Guides ("AS IS")</h2>
+            <span class="legal-badge">AS IS</span>
           </div>
           <p>
             MacOSCleaner, associated scripts, and all articles, checklists, and terminal commands published on this website (including cache removal, <code>docker prune</code>, <code>simctl</code>, <code>tmutil thinlocalsnapshots</code>, and <code>xattr</code> instructions) are provided <strong>"AS IS"</strong> and <strong>"AS AVAILABLE"</strong>, without warranty of any kind, express or implied, including implied warranties of merchantability, fitness for a particular purpose, or non-infringement.
@@ -216,6 +252,7 @@
           <div class="legal-section-head">
             <span class="legal-num">05</span>
             <h2>Donations &amp; Community Goals</h2>
+            <span class="legal-badge">Voluntary Gifts</span>
           </div>
           <p>
             Contributions made via Ko-fi, Binance Pay, or cryptocurrency wallets (<a href="support.html">Support page</a> and <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/DONATE.md"><code>DONATE.md</code></a>) are <strong>voluntary, unconditional, non-refundable, and unrestricted gifts</strong> supporting independent development.
@@ -231,6 +268,7 @@
           <div class="legal-section-head">
             <span class="legal-num">06</span>
             <h2>Trademarks, Branding Restrictions &amp; Non-Affiliation</h2>
+            <span class="legal-badge">Non-Affiliated</span>
           </div>
           <p>
             Per the Trademark &amp; Branding Restrictions in <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE"><code>LICENSE</code></a>, the trade names, trademarks, service marks, application icons, logo graphics, and product names of the Licensor — including <strong>"MacOSCleaner"</strong>, <strong>"MacOS Cleaner"</strong>, and associated artwork — are proprietary identifiers of AlexTkDev.
@@ -247,6 +285,7 @@
           <div class="legal-section-head">
             <span class="legal-num">07</span>
             <h2>Coordinated Vulnerability Disclosure</h2>
+            <span class="legal-badge">90-Day Safe Harbor</span>
           </div>
           <p>
             Under <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/SECURITY.md"><code>SECURITY.md</code></a>, security fixes target the latest <strong>3.x</strong> release line (versions <code>&lt; 3.0</code> are unsupported). Please do <strong>not</strong> post vulnerability details, exploit payloads, or sensitive reproduction steps in public GitHub Issues or public threads.

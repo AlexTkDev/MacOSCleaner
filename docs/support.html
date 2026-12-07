@@ -89,7 +89,7 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <link rel="stylesheet" href="static/src/style.css?v=18">
+  <link rel="stylesheet" href="static/src/style.css?v=19">
 </head>
 <body>
 
@@ -134,7 +134,7 @@
 
 <main id="main">
 
-  <header class="page-header">
+  <header class="page-header page-header--support">
     <div class="container">
       <a href="index.html" class="back-link">← Back to home</a>
       <p class="page-eyebrow">Independent Software</p>
@@ -149,24 +149,116 @@
     </div>
   </header>
 
-  <section id="support" style="border-bottom: none;">
+  <section id="support" class="support-section">
     <div class="container">
 
-      <!-- Hero Donation Panel -->
-      <div class="support-hero-card reveal">
-        <h2>Choose how to support</h2>
-        <p>One-time tips or monthly sponsorships help fund independent development, Apple Developer notarization, and ongoing maintenance.</p>
-        <div class="support-actions">
-          <a href="https://ko-fi.com/alextkdev" target="_blank" rel="noopener" class="btn btn-primary">
+      <!-- 2-Column Creative Donation Hub -->
+      <div class="support-hub reveal">
+
+        <!-- Left: Ko-fi with Interactive Impact Tiers -->
+        <div class="support-card support-card-primary">
+          <div class="support-card-head">
+            <span class="support-card-eyebrow">Ko-fi · Card · Apple Pay · PayPal</span>
+            <span class="support-card-logo" aria-hidden="true" title="Ko-fi">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path d="M18.5 7H4.5C3.67 7 3 7.67 3 8.5V14.5C3 17.54 5.46 20 8.5 20H13.5C16.54 20 19 17.54 19 14.5V14H19.5C21.16 14 22.5 12.66 22.5 11C22.5 9.34 21.16 8 19.5 8H18.5V7Z" fill="#72A5F2" fill-opacity="0.18" stroke="#72A5F2" stroke-width="1.6"/>
+                <path d="M11 16.2C11 16.2 7.5 13.9 7.5 11.4C7.5 10.2 8.4 9.3 9.5 9.3C10.2 9.3 10.7 9.7 11 10.2C11.3 9.7 11.8 9.3 12.5 9.3C13.6 9.3 14.5 10.2 14.5 11.4C14.5 13.9 11 16.2 11 16.2Z" fill="#FF5E5B"/>
+              </svg>
+            </span>
+          </div>
+          <h2>Choose how to support</h2>
+          <p class="support-card-lead">Commercial Mac cleaners charge $40/year. These tiers are just examples — you can enter <strong>any custom amount</strong> on Ko-fi (one-time or monthly, starting from $3).</p>
+
+          <div class="support-tiers" role="radiogroup" aria-label="Suggested support amounts">
+            <button type="button" class="support-tier" data-tier-amount="3" data-tier-label="$3" role="radio" aria-checked="false">
+              <div class="support-tier-top">
+                <span class="support-tier-amount">$3</span>
+              </div>
+              <span class="support-tier-name">Coffee &amp; Bugfix</span>
+              <span class="support-tier-desc">Fuels a quick fix or new cleanup rule</span>
+            </button>
+
+            <button type="button" class="support-tier is-selected" data-tier-amount="15" data-tier-label="$15" role="radio" aria-checked="true">
+              <div class="support-tier-top">
+                <span class="support-tier-amount">$15</span>
+                <span class="support-tier-badge">Popular</span>
+              </div>
+              <span class="support-tier-name">Indie Backer</span>
+              <span class="support-tier-desc">Funds a week of Apple Silicon testing</span>
+            </button>
+
+            <button type="button" class="support-tier" data-tier-amount="40" data-tier-label="$40" role="radio" aria-checked="false">
+              <div class="support-tier-top">
+                <span class="support-tier-amount">$40</span>
+              </div>
+              <span class="support-tier-name">Subscription Equalizer</span>
+              <span class="support-tier-desc">Same as 1 yr of paid cleaners — keeps it free</span>
+            </button>
+
+            <button type="button" class="support-tier" data-tier-amount="99" data-tier-label="$99" role="radio" aria-checked="false">
+              <div class="support-tier-top">
+                <span class="support-tier-amount">$99</span>
+              </div>
+              <span class="support-tier-name">Notarization Hero</span>
+              <span class="support-tier-desc">Covers 1 yr of Apple Developer signing</span>
+            </button>
+          </div>
+
+          <a href="https://ko-fi.com/alextkdev" target="_blank" rel="noopener" class="btn btn-primary support-card-cta" id="kofi-tier-cta">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>
-            Support on Ko-fi (Card / Apple Pay)
+            <span id="kofi-tier-cta-text">Support $15 on Ko-fi (Card / Apple Pay)</span>
+            <span class="arrow">↗</span>
           </a>
-          <button type="button" id="open-crypto-modal-support" class="btn btn-secondary">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M14.5 9.5a2.5 2.5 0 0 0-2.5-2.5H9v10h3.5a2.5 2.5 0 0 0 0-5H9"/><line x1="11" x2="11" y1="5" y2="7"/><line x1="11" x2="11" y1="17" y2="19"/></svg>
-            Donate Crypto (USDT / BTC / SOL / TON)
-          </button>
+          <p class="support-note">No account required · Enter any amount you like on Ko-fi — not limited to the examples above</p>
         </div>
-        <p class="support-note">No account required · Ko-fi (Card, Apple Pay, PayPal) or direct crypto / Binance Pay</p>
+
+        <!-- Right: Direct Crypto & Binance Pay -->
+        <div class="support-card support-card-crypto">
+          <div class="support-card-head">
+            <span class="support-card-eyebrow support-card-eyebrow--ok">0% Platform Fee · Instant</span>
+            <span class="support-card-logo" aria-hidden="true" title="Cryptocurrency">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="10" fill="#F7931A"/>
+                <path d="M14.7 10.5C15.1 10.1 15.3 9.5 15.2 8.8C15 7.6 13.9 6.8 12.5 6.8H9V17H13.2C14.7 17 15.8 16.1 16 14.7C16.1 13.7 15.6 12.8 14.7 12.4C15.2 12 15.4 11.2 14.7 10.5ZM11 8.5H12.5C13 8.5 13.5 8.9 13.5 9.4C13.5 9.9 13.1 10.3 12.5 10.3H11V8.5ZM13 15.2H11V12.1H13C13.6 12.1 14.1 12.6 14.1 13.2C14.1 13.8 13.6 15.2 13 15.2Z" fill="white"/>
+              </svg>
+            </span>
+          </div>
+          <h2>Donate Crypto</h2>
+          <p class="support-card-lead">Send directly to self-custody wallets or zero-fee Binance Pay with no intermediaries.</p>
+
+          <div class="support-crypto-pills" aria-label="Supported cryptocurrencies and networks">
+            <span class="support-crypto-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#26A17B"/><path d="M13.5 10.5V8.5H18V6H6V8.5H10.5V10.5C7.5 10.7 5.5 11.5 5.5 12.5C5.5 13.5 7.5 14.3 10.5 14.5V18H13.5V14.5C16.5 14.3 18.5 13.5 18.5 12.5C18.5 11.5 16.5 10.7 13.5 10.5ZM12 13.3C9.3 13.3 7.8 12.7 7.8 12.5C7.8 12.3 9.3 11.7 12 11.7C14.7 11.7 16.2 12.3 16.2 12.5C16.2 12.7 14.7 13.3 12 13.3Z" fill="white"/></svg>USDT</span>
+            <span class="support-crypto-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F7931A"/><path d="M14.7 10.5C15.1 10.1 15.3 9.5 15.2 8.8C15 7.6 13.9 6.8 12.5 6.8H9V17H13.2C14.7 17 15.8 16.1 16 14.7C16.1 13.7 15.6 12.8 14.7 12.4C15.2 12 15.4 11.2 14.7 10.5ZM11 8.5H12.5C13 8.5 13.5 8.9 13.5 9.4C13.5 9.9 13.1 10.3 12.5 10.3H11V8.5ZM13 15.2H11V12.1H13C13.6 12.1 14.1 12.6 14.1 13.2C14.1 13.8 13.6 15.2 13 15.2Z" fill="white"/></svg>BTC</span>
+            <span class="support-crypto-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#9945FF"/><path d="M7 15.5L8.5 14H17L15.5 15.5H7ZM7 11.5L8.5 10H17L15.5 11.5H7ZM7 7.5L8.5 9H17L15.5 7.5H7Z" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>SOL</span>
+            <span class="support-crypto-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#0098EA"/><path d="M16.2 7.5H7.8C7.1 7.5 6.7 8.2 7.1 8.8L12 17.2L16.9 8.8C17.3 8.2 16.9 7.5 16.2 7.5ZM11.3 14.4L8.6 9.3H11.3V14.4ZM12.7 14.4V9.3H15.4L12.7 14.4Z" fill="white"/></svg>TON</span>
+            <span class="support-crypto-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#627EEA"/><path d="M12 4L6.5 13L12 16.5L17.5 13L12 4Z" fill="white" fill-opacity="0.9"/><path d="M12 17.5L6.5 14L12 20L17.5 14L12 17.5Z" fill="white"/></svg>ETH</span>
+            <span class="support-crypto-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F3BA2F"/><path d="M12 6L14.2 8.2L12 10.4L9.8 8.2L12 6ZM7.8 10.2L10 12.4L7.8 14.6L5.6 12.4L7.8 10.2ZM16.2 10.2L18.4 12.4L16.2 14.6L14 12.4L16.2 10.2ZM12 14.4L14.2 16.6L12 18.8L9.8 16.6L12 14.4ZM12 11.2L13.2 12.4L12 13.6L10.8 12.4L12 11.2Z" fill="white"/></svg>BNB</span>
+            <span class="support-crypto-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#EF0027"/><path d="M6.5 7.5L17.5 6L14.5 18L6.5 7.5ZM8.5 9L13.5 15.5L15.5 8L8.5 9Z" fill="white"/></svg>TRX</span>
+            <span class="support-crypto-pill"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#F3BA2F"/><path d="M12 6L14.2 8.2L12 10.4L9.8 8.2L12 6ZM7.8 10.2L10 12.4L7.8 14.6L5.6 12.4L7.8 10.2ZM16.2 10.2L18.4 12.4L16.2 14.6L14 12.4L16.2 10.2ZM12 14.4L14.2 16.6L12 18.8L9.8 16.6L12 14.4ZM12 11.2L13.2 12.4L12 13.6L10.8 12.4L12 11.2Z" fill="white"/></svg>Binance Pay</span>
+          </div>
+
+          <ul class="support-crypto-perks">
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>100% of your gift goes straight to development</span>
+            </li>
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>QR codes + 1-tap Trust Wallet, MetaMask &amp; TronLink</span>
+            </li>
+            <li>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>TRC20, BEP20, TON, SegWit &amp; Solana supported</span>
+            </li>
+          </ul>
+
+          <button type="button" id="open-crypto-modal-support" class="btn btn-secondary support-card-cta">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M14.5 9.5a2.5 2.5 0 0 0-2.5-2.5H9v10h3.5a2.5 2.5 0 0 0 0-5H9"/><line x1="11" x2="11" y1="5" y2="7"/><line x1="11" x2="11" y1="17" y2="19"/></svg>
+            Open Crypto Wallets &amp; QR
+          </button>
+          <p class="support-note">Verify token &amp; network before sending</p>
+        </div>
+
       </div>
 
       <!-- Ko-fi Milestone Goal Card -->
@@ -181,6 +273,16 @@
 
         <h3>Make MacOSCleaner the best free Mac cleaner (source-available)</h3>
 
+        <div class="support-goal-achieved">
+          <span class="support-goal-achieved-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <div>
+            <span class="support-goal-achieved-title">Previous $1,000 goal completed — thank you!</span>
+            <span class="support-goal-achieved-desc">Huge thanks to everyone who donated and helped close our first $1,000 milestone. Your support keeps MacOSCleaner actively developed and moving toward the $10,000 roadmap.</span>
+          </div>
+        </div>
+
         <div class="support-goal-progress" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="10000" aria-label="0% of $10,000 goal">
           <div class="support-goal-track">
             <div class="support-goal-fill" style="width: 0%;"></div>
@@ -191,10 +293,26 @@
           </div>
         </div>
 
+        <div class="support-milestones" aria-label="Funding milestones">
+          <div class="support-milestone">
+            <span class="support-milestone-target">Milestone 1 · $99/yr</span>
+            <span class="support-milestone-title">Apple Developer Notarization</span>
+            <span class="support-milestone-desc">Eliminate Gatekeeper warnings and terminal <code>xattr</code> steps for everyone.</span>
+          </div>
+          <div class="support-milestone">
+            <span class="support-milestone-target">Milestone 2 · $1,500</span>
+            <span class="support-milestone-title">CI &amp; Apple Silicon Matrix</span>
+            <span class="support-milestone-desc">Automated build, signing, and regression testing across macOS releases.</span>
+          </div>
+          <div class="support-milestone">
+            <span class="support-milestone-target">Milestone 3 · $10,000</span>
+            <span class="support-milestone-title">Sustainable Indie Roadmap</span>
+            <span class="support-milestone-desc">Continuous rules for Xcode, Docker &amp; AI CLIs, plus 14+ languages.</span>
+          </div>
+        </div>
+
         <div class="support-goal-body">
-          <p>Ambitious goal: grow MacOSCleaner into the best free, privacy-first cleaner for Apple Silicon — native SwiftUI, zero telemetry, source-available (GNU GPLv3 + Commons Clause v1.0 &amp; Non-Commercial Condition), no ads, no paywalled core features.</p>
-          <p>Your support helps cover priorities such as the Apple Developer Program ($99/yr), notarization (so Gatekeeper trusts the DMG), infrastructure, testing, and continued feature work for developers and power users.</p>
-          <p>The app stays free for personal and academic/educational non-commercial use. Thank you for helping build something people can trust.</p>
+          <p>MacOSCleaner stays free for personal &amp; educational use under GNU GPLv3 + Commons Clause v1.0 &amp; Non-Commercial Condition — native SwiftUI, zero telemetry, zero ads, and no paywalled core features.</p>
         </div>
 
         <div class="support-goal-footer">
@@ -296,7 +414,7 @@
         </div>
       </div>
 
-      <p class="clean-note reveal" style="max-width: 860px; margin: 28px auto 0;"><strong>Legal notice:</strong> Donations are voluntary, unconditional, non-refundable, and unrestricted gifts supporting independent development; they are not charitable contributions and are not tax-deductible. A donation does not purchase software or grant a Commercial License, technical support, SLA, feature priority, or warranty (commercial use requires separate written permission — see <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE" style="color: var(--accent);">LICENSE</a>, <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/DONATE.md" style="color: var(--accent);">DONATE.md</a>, and <a href="privacy.html#donations" style="color: var(--accent);">Privacy &amp; Legal</a>). Cryptocurrency transactions are irreversible; verify the exact token and network (<code>TRC20</code>, <code>BEP20</code>, <code>ERC20</code>, <code>TON</code>, <code>BTC SegWit</code>, <code>Solana</code>) before sending.</p>
+      <p class="clean-note reveal" style="max-width: 940px; margin: 24px auto 0;"><strong>Legal notice:</strong> Donations are voluntary, unconditional, non-refundable, and unrestricted gifts supporting independent development; they are not charitable contributions and are not tax-deductible. A donation does not purchase software or grant a Commercial License, technical support, SLA, feature priority, or warranty (commercial use requires separate written permission — see <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE" style="color: var(--accent);">LICENSE</a>, <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/DONATE.md" style="color: var(--accent);">DONATE.md</a>, and <a href="privacy.html#donations" style="color: var(--accent);">Privacy &amp; Legal</a>). Cryptocurrency transactions are irreversible; verify the exact token and network (<code>TRC20</code>, <code>BEP20</code>, <code>ERC20</code>, <code>TON</code>, <code>BTC SegWit</code>, <code>Solana</code>) before sending.</p>
 
     </div>
   </section>
@@ -396,5 +514,23 @@
 
 <script src="static/src/partners.js?v=6" defer></script>
 <script src="static/src/script.js?v=8" defer></script>
+<script>
+  (function () {
+    var tiers = document.querySelectorAll('.support-tier[data-tier-label]');
+    var ctaText = document.getElementById('kofi-tier-cta-text');
+    if (!tiers.length || !ctaText) return;
+    tiers.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        tiers.forEach(function (t) {
+          t.classList.remove('is-selected');
+          t.setAttribute('aria-checked', 'false');
+        });
+        btn.classList.add('is-selected');
+        btn.setAttribute('aria-checked', 'true');
+        ctaText.textContent = 'Support ' + btn.getAttribute('data-tier-label') + ' on Ko-fi (Card / Apple Pay)';
+      });
+    });
+  })();
+</script>
 </body>
 </html>
