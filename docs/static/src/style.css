@@ -136,6 +136,8 @@ code {
   background: var(--bg-subtle);
   padding: 1.5px 6px;
   border-radius: 5px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* ===== Floating Liquid Glass Nav ===== */
@@ -392,6 +394,8 @@ nav.scrolled .container {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  max-width: 100%;
+  text-align: center;
   font-family: var(--font-mono);
   font-size: 0.76rem;
   color: var(--text-muted);
@@ -499,7 +503,7 @@ nav.scrolled .container {
 /* Stats */
 .hero-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   max-width: 960px;
   margin: 48px auto 0;
   background: transparent;
@@ -616,13 +620,14 @@ section {
 /* ===== Card grids (features / cleaned) ===== */
 .cells {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
   list-style: none;
 }
 
 .cells > * {
   position: relative;
+  min-width: 0;
   background: var(--glass-bg);
   backdrop-filter: blur(16px) saturate(1.5);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
@@ -642,7 +647,7 @@ section {
 
 @media (min-width: 900px) {
   #features .cells {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .bento-span-4 { grid-column: span 4; }
@@ -650,9 +655,9 @@ section {
   .bento-span-2 { grid-column: span 2; }
 }
 
-@media (min-width: 600px) and (max-width: 899px) {
+@media (min-width: 641px) and (max-width: 899px) {
   #features .cells {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .bento-span-4,
@@ -963,11 +968,12 @@ section {
 .steps {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 28px;
 }
 
 .steps li {
+  min-width: 0;
   background: transparent;
   border: none;
   border-top: 1px solid var(--line);
@@ -1008,7 +1014,7 @@ section {
 /* ===== Download & Terminal ===== */
 .download-panel {
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   gap: 36px 40px;
   align-items: start;
   border: 1px solid var(--glass-border);
@@ -1018,6 +1024,10 @@ section {
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: var(--glass-shine);
   padding: 40px;
+}
+
+.download-panel > * {
+  min-width: 0;
 }
 
 .download-panel h2 {
@@ -1156,6 +1166,7 @@ section {
 
 .gatekeeper-note {
   grid-column: 1 / -1;
+  min-width: 0;
   padding-top: 28px;
   border-top: 1px solid var(--line);
 }
@@ -1184,6 +1195,7 @@ section {
 }
 
 .gatekeeper-card {
+  min-width: 0;
   background: var(--bg-subtle);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
@@ -1220,6 +1232,8 @@ section {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
   background: #0c0d10;
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 8px;
@@ -1227,6 +1241,9 @@ section {
 }
 
 .cmd-copy-row code {
+  flex: 1;
+  min-width: 0;
+  display: block;
   border: none;
   background: none;
   padding: 0;
@@ -1234,6 +1251,8 @@ section {
   font-size: 0.74rem;
   overflow-x: auto;
   white-space: nowrap;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .cmd-copy-btn {
@@ -1361,6 +1380,7 @@ section {
 }
 
 .release-metric {
+  min-width: 0;
   background: color-mix(in srgb, var(--bg-elevated) 55%, transparent);
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1411,6 +1431,7 @@ section {
 }
 
 .release-pillar {
+  min-width: 0;
   background: color-mix(in srgb, var(--bg-elevated) 54%, transparent);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1621,6 +1642,7 @@ section {
 }
 
 .changelog-item {
+  min-width: 0;
   background: var(--glass-bg);
   backdrop-filter: blur(16px) saturate(1.5);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
@@ -2106,6 +2128,7 @@ section {
 }
 
 .about-seo .seo-topic {
+  min-width: 0;
   background: var(--glass-bg);
   backdrop-filter: blur(16px) saturate(1.5);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
@@ -2187,6 +2210,7 @@ section {
 }
 
 .legal-section {
+  min-width: 0;
   background: var(--glass-bg);
   backdrop-filter: blur(16px) saturate(1.5);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
@@ -2281,6 +2305,7 @@ section {
 }
 
 .guide-callout {
+  min-width: 0;
   background: var(--glass-bg);
   backdrop-filter: blur(16px) saturate(1.5);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
@@ -2324,6 +2349,7 @@ section {
 }
 
 .guide-step {
+  min-width: 0;
   background: var(--glass-bg);
   backdrop-filter: blur(16px) saturate(1.5);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
@@ -2392,6 +2418,7 @@ section {
 }
 
 .guide-related-card {
+  min-width: 0;
   background: var(--glass-bg);
   backdrop-filter: blur(16px) saturate(1.5);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
@@ -2564,6 +2591,8 @@ section {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
   margin-top: 8px;
   font-size: 0.8rem;
   font-family: var(--font-mono);
@@ -2617,6 +2646,7 @@ section {
 }
 
 .support-item {
+  min-width: 0;
   background: var(--glass-bg);
   backdrop-filter: blur(16px) saturate(1.5);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
@@ -2925,7 +2955,7 @@ footer {
 
 .footer-main {
   display: grid;
-  grid-template-columns: 1.5fr repeat(4, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.5fr) repeat(4, minmax(0, 1fr));
   gap: 32px;
   padding-bottom: 28px;
 }
@@ -3422,19 +3452,19 @@ dialog.lightbox::backdrop {
 
 /* ===== Responsive ===== */
 @media (max-width: 960px) {
-  .cells { grid-template-columns: repeat(2, 1fr); }
+  .cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cells > *:last-child:nth-child(odd) { grid-column: 1 / -1; }
-  .steps { grid-template-columns: repeat(2, 1fr); gap: 22px; }
-  .download-panel { grid-template-columns: 1fr; gap: 28px; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+  .download-panel { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .release-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .release-pillars { grid-template-columns: 1fr; }
-  .faq-split { grid-template-columns: 1fr; gap: 24px; }
+  .release-pillars { grid-template-columns: minmax(0, 1fr); }
+  .faq-split { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .faq-intro { position: static; }
 
   nav .container { border-radius: 14px; }
 
   .about-seo .seo-topics {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .footer-main {
@@ -3488,10 +3518,10 @@ dialog.lightbox::backdrop {
 }
 
 @media (max-width: 768px) {
-  .gatekeeper-grid { grid-template-columns: 1fr; }
-  .support-grid { grid-template-columns: 1fr; }
-  .guide-callout-grid { grid-template-columns: 1fr; }
-  .guide-related-grid { grid-template-columns: 1fr; }
+  .gatekeeper-grid { grid-template-columns: minmax(0, 1fr); }
+  .support-grid { grid-template-columns: minmax(0, 1fr); }
+  .guide-callout-grid { grid-template-columns: minmax(0, 1fr); }
+  .guide-related-grid { grid-template-columns: minmax(0, 1fr); }
   .page-toc { border-radius: 16px; }
   .legal-section { padding: 22px 20px; }
   .guide-step { padding: 22px 20px; }
@@ -3532,6 +3562,14 @@ dialog.lightbox::backdrop {
 @media (max-width: 640px) {
   .hero { padding: 108px 0 52px; }
 
+  .hero-badge {
+    border-radius: 14px;
+    padding: 7px 14px;
+    line-height: 1.4;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
   .hero-window { display: none; }
 
   .hero-actions {
@@ -3544,7 +3582,7 @@ dialog.lightbox::backdrop {
 
   .hero-actions .btn { justify-content: center; }
 
-  .hero-stats { grid-template-columns: repeat(2, 1fr); }
+  .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .stat { padding: 18px 12px; }
   .stat + .stat { border-left: none; }
   .stat:nth-child(even) { border-left: 1px solid var(--line); }
@@ -3552,9 +3590,9 @@ dialog.lightbox::backdrop {
 
   section { padding: 56px 0; }
 
-  .cells { grid-template-columns: 1fr; }
+  .cells { grid-template-columns: minmax(0, 1fr); }
   .cells > *:last-child:nth-child(odd) { grid-column: auto; }
-  .steps { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: minmax(0, 1fr); }
 
   .shot-viewport { aspect-ratio: 4 / 3; }
 
@@ -3577,14 +3615,39 @@ dialog.lightbox::backdrop {
 
   .download-panel .actions .btn { justify-content: center; }
 
+  .terminal-body {
+    padding: 38px 12px 12px;
+    font-size: 0.74rem;
+  }
+
+  .gatekeeper-card { padding: 14px; }
+
+  .changelog-summary {
+    padding: 14px;
+    gap: 10px;
+  }
+
+  .changelog-title {
+    white-space: normal;
+    line-height: 1.35;
+  }
+
   .release-spotlight { padding: 18px; }
   .release-deepdive .changelog-content { padding: 14px; }
   .release-pillar { padding: 15px; }
-  .release-mode-strip { grid-template-columns: 1fr; }
+  .release-mode-strip { grid-template-columns: minmax(0, 1fr); }
 
   .about-seo .seo-lead { margin-bottom: 28px; }
   .about-seo .seo-topic { padding: 20px; }
   .about-seo .seo-faq { margin-top: 36px; }
+
+  .support-hero-card { padding: 26px 18px; }
+
+  .download-support-banner,
+  .about-cta-banner,
+  .guide-cta-card {
+    padding: 20px 18px;
+  }
 
   .support-recognition {
     flex-direction: column;
@@ -3606,7 +3669,16 @@ dialog.lightbox::backdrop {
 }
 
 @media (max-width: 480px) {
-  .release-metrics { grid-template-columns: 1fr; }
+  .release-metrics { grid-template-columns: minmax(0, 1fr); }
+  .footer-main { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  nav { padding: 8px 12px; }
+  .nav-brand { font-size: 0.95rem; gap: 8px; }
+  .download-support-actions .btn,
+  .about-cta-actions .btn,
+  .guide-cta-actions .btn {
+    white-space: normal;
+    text-align: center;
+  }
   .nav-cta { display: none; }
   .nav-links a.nav-mobile-cta {
     display: block;
