@@ -158,6 +158,8 @@ final class LocalizationCompletenessTests: XCTestCase {
         "settings_scan_perf_recommended",
         "settings_scan_perf_power_warning",
         "settings_scan_perf_power_warning_intel",
+        "permissions_drag_hint",
+        "permissions_update_tip",
         "settings_scan_perf_limits_title",
         "settings_scan_perf_limit_disk",
         "settings_scan_perf_limit_fda",

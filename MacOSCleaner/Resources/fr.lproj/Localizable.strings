@@ -479,10 +479,12 @@
 "permissions_subtitle" = "MacOSCleaner a besoin d'un accès aux dossiers système pour le nettoyage.";
 "permissions_fda_description" = "Requis pour accéder à ~/Library/Caches et d'autres dossiers système.";
 "permissions_instructions_title" = "Accorder l'Accès complet au disque :";
-"permissions_step1" = "Cliquez sur 'Ouvrir les Réglages Système' ci-dessous.";
-"permissions_step2" = "Trouvez MacOSCleaner dans la liste.";
-"permissions_step3" = "Basculez l'interrupteur sur ACTIVÉ.";
-"permissions_step4" = "Revenez à MacOSCleaner et cliquez sur 'Vérifier l'état'.";
+"permissions_step1" = "Cliquez sur 'Ouvrir les Réglages Système' ci-dessous et ouvrez 'Accès complet au disque'.";
+"permissions_step2" = "Glissez MacOSCleaner depuis ci-dessus dans la liste, ou cliquez sur '+' et choisissez MacOSCleaner dans Applications.";
+"permissions_step3" = "Activez l'interrupteur et choisissez 'Quitter et rouvrir' si macOS vous le demande.";
+"permissions_step4" = "Revenez à MacOSCleaner et cliquez sur 'Vérifier l'état' si l'app ne s'est pas rouverte automatiquement.";
+"permissions_drag_hint" = "Glissez cette icône directement dans la liste Accès complet au disque";
+"permissions_update_tip" = "Déjà dans la liste après une mise à jour ? Sélectionnez MacOSCleaner, cliquez sur '−' pour supprimer l'ancienne entrée, puis ajoutez-la à nouveau.";
 "permissions_open_settings" = "Ouvrir les Réglages Système";
 "permissions_check_status" = "Vérifier l'état";
 "permissions_dismiss_temp" = "Me le rappeler plus tard";

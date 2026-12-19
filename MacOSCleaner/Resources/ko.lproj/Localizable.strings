@@ -492,10 +492,12 @@
 "permissions_subtitle" = "MacOSCleaner가 정리하려면 시스템 폴더 접근이 필요합니다.";
 "permissions_fda_description" = "~/Library/Caches, ~/Library/Application Support 및 기타 시스템 폴더에 접근하는 데 필요합니다.";
 "permissions_instructions_title" = "전체 디스크 접근 권한을 허용하는 방법:";
-"permissions_step1" = "아래의 ‘시스템 설정 열기’를 클릭하세요.";
-"permissions_step2" = "목록에서 MacOSCleaner를 찾으세요.";
-"permissions_step3" = "스위치를 켬으로 전환하세요.";
-"permissions_step4" = "MacOSCleaner로 돌아와 ‘상태 확인’을 클릭하세요.";
+"permissions_step1" = "아래의 ‘시스템 설정 열기’를 클릭하고 ‘전체 디스크 접근 권한’을 여세요.";
+"permissions_step2" = "위의 MacOSCleaner를 목록으로 드래그하거나 ‘+’를 클릭해 응용 프로그램에서 MacOSCleaner를 선택하세요.";
+"permissions_step3" = "스위치를 켬으로 전환하고 macOS가 요청하면 ‘종료 및 다시 열기’를 선택하세요.";
+"permissions_step4" = "앱이 자동으로 다시 열리지 않으면 돌아와서 ‘상태 확인’을 클릭하세요.";
+"permissions_drag_hint" = "이 앱 아이콘을 전체 디스크 접근 권한 목록으로 바로 드래그하세요";
+"permissions_update_tip" = "업데이트 후 이미 목록에 있다면 MacOSCleaner를 선택해 ‘−’로 제거한 다음 다시 추가하세요.";
 "permissions_open_settings" = "시스템 설정 열기";
 "permissions_check_status" = "상태 확인";
 "permissions_dismiss_temp" = "나중에 알림";

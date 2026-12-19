@@ -492,10 +492,12 @@
 "permissions_subtitle" = "MacOSCleaner needs access to system folders for cleanup.";
 "permissions_fda_description" = "Required to access ~/Library/Caches, ~/Library/Application Support, and other system folders.";
 "permissions_instructions_title" = "How to grant Full Disk Access:";
-"permissions_step1" = "Click 'Open System Settings' below.";
-"permissions_step2" = "Find MacOSCleaner in the list.";
-"permissions_step3" = "Toggle the switch to ON.";
-"permissions_step4" = "Return to MacOSCleaner and click 'Check Status'.";
+"permissions_step1" = "Click 'Open System Settings' below and open Full Disk Access.";
+"permissions_step2" = "Drag MacOSCleaner from above into the list, or click '+' and choose MacOSCleaner in Applications.";
+"permissions_step3" = "Turn the switch ON and choose 'Quit & Reopen' if macOS asks.";
+"permissions_step4" = "Return to MacOSCleaner and click 'Check Status' if the app did not reopen automatically.";
+"permissions_drag_hint" = "Drag this app icon directly into the Full Disk Access list";
+"permissions_update_tip" = "Already in the list after an update? Select MacOSCleaner, click '−' to remove the old entry, then add it again.";
 "permissions_open_settings" = "Open System Settings";
 "permissions_check_status" = "Check Status";
 "permissions_dismiss_temp" = "Remind me later";

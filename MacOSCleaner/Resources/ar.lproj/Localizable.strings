@@ -492,10 +492,12 @@
 "permissions_subtitle" = "يحتاج MacOSCleaner إلى الوصول إلى مجلدات النظام للتنظيف.";
 "permissions_fda_description" = "مطلوب للوصول إلى ~/Library/Caches و~/Library/Application Support ومجلدات النظام الأخرى.";
 "permissions_instructions_title" = "كيفية منح الوصول الكامل إلى القرص:";
-"permissions_step1" = "انقر على «فتح إعدادات النظام» أدناه.";
-"permissions_step2" = "ابحث عن MacOSCleaner في القائمة.";
-"permissions_step3" = "بدّل المفتاح إلى وضع التشغيل.";
-"permissions_step4" = "ارجع إلى MacOSCleaner وانقر على «التحقق من الحالة».";
+"permissions_step1" = "انقر على «فتح إعدادات النظام» أدناه ثم افتح «الوصول الكامل إلى القرص».";
+"permissions_step2" = "اسحب MacOSCleaner من الأعلى إلى القائمة، أو انقر على «+» واختر MacOSCleaner من مجلد التطبيقات.";
+"permissions_step3" = "بدّل المفتاح إلى وضع التشغيل واختر «إنهاء وإعادة الفتح» إذا طلب macOS ذلك.";
+"permissions_step4" = "ارجع إلى MacOSCleaner وانقر على «التحقق من الحالة» إذا لم يُعد التطبيق الفتح تلقائياً.";
+"permissions_drag_hint" = "اسحب أيقونة هذا التطبيق مباشرةً إلى قائمة الوصول الكامل إلى القرص";
+"permissions_update_tip" = "هل التطبيق موجود في القائمة بعد التحديث؟ حدّد MacOSCleaner، انقر على «−» لحذف الإدخال القديم، ثم أضفه مجدداً.";
 "permissions_open_settings" = "فتح إعدادات النظام";
 "permissions_check_status" = "التحقق من الحالة";
 "permissions_dismiss_temp" = "ذكّرني لاحقًا";

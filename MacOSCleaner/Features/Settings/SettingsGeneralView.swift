@@ -187,6 +187,19 @@ struct SettingsGeneralView: View {
                             fdaButtons
                         }
                     }
+
+                    if !permissionsManager.hasFullDiskAccess {
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "info.circle")
+                                .font(.caption)
+                                .foregroundStyle(.orange)
+                                .padding(.top, 1)
+                            Text("permissions_update_tip".localized)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
                 }
             }
         )
@@ -203,6 +216,13 @@ struct SettingsGeneralView: View {
             permissionsManager.refresh()
         }
         .rowButtonStyle()
+
+        if !permissionsManager.hasFullDiskAccess {
+            Button("startup_show_in_finder".localized) {
+                permissionsManager.revealCurrentAppInFinder()
+            }
+            .rowButtonStyle()
+        }
 
         Button("settings_permission_guide".localized) {
             showInstructionSheet = true

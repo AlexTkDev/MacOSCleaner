@@ -112,4 +112,12 @@ final class PermissionsManagerTests: XCTestCase {
         XCTAssertTrue(targets.directories.contains("/Users/test/Library/Mail"))
         XCTAssertTrue(targets.directories.contains("/Users/test/Library/Safari"))
     }
+
+    func testPrivacySettingsURLs_prefersLegacyAnchorFirstForDirectDeepLink() {
+        let urls = PermissionsManager.privacySettingsURLs(anchor: "Privacy_AllFiles")
+        XCTAssertEqual(urls.first, "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
+        XCTAssertTrue(urls.contains("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles"))
+        XCTAssertTrue(urls.contains("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"))
+        XCTAssertTrue(urls.contains("x-apple.systempreferences:com.apple.preference.security"))
+    }
 }

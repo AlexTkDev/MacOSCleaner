@@ -479,10 +479,12 @@
 "permissions_subtitle" = "MacOSCleaner 需要取用系統資料夾以執行清理。";
 "permissions_fda_description" = "需要此權限以取用 ~/Library/Caches 及其他系統偏好資料夾。";
 "permissions_instructions_title" = "如何授予完整磁碟取用權限：";
-"permissions_step1" = "點選下方的“開啟系統設定”。";
-"permissions_step2" = "在列表中找到 MacOSCleaner。";
-"permissions_step3" = "將開關切換為【開啟】狀態。";
-"permissions_step4" = "返回 MacOSCleaner 並點選“檢查權限狀態”。";
+"permissions_step1" = "點選下方的“開啟系統設定”，並進入“完全取用磁碟”。";
+"permissions_step2" = "將上方的 MacOSCleaner 拖入列表，或點選“+”並在“應用程式”中選擇 MacOSCleaner。";
+"permissions_step3" = "開啟開關；若 macOS 提示，請選擇“結束並重新開啟”。";
+"permissions_step4" = "若應用程式未自動重新啟動，請返回 MacOSCleaner 並點選“檢查權限狀態”。";
+"permissions_drag_hint" = "將此應用程式圖示直接拖入“完全取用磁碟”列表";
+"permissions_update_tip" = "更新後列表中已存在？請選取 MacOSCleaner，點選“−”移除舊項目後再重新加入。";
 "permissions_open_settings" = "開啟系統設定";
 "permissions_check_status" = "檢查權限狀態";
 "permissions_dismiss_temp" = "稍後提醒我";

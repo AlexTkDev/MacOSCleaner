@@ -105,7 +105,12 @@ struct SettingsSearchRegistry {
         // Advanced
         SettingsItem(id: "relatedFiles", category: .cleanup, titleKey: "settings_show_related_app_files", subtitleKey: "settings_show_related_app_files_sub", keywords: ["related", "advanced", "файлы", "связанные"], iconName: "doc.on.doc"),
         SettingsItem(id: "debugMode", category: .advanced, titleKey: "settings_debug_mode", subtitleKey: "settings_debug_mode_sub", keywords: ["debug", "log", "logs", "дебаг", "логи", "отладка"], iconName: "terminal"),
-        SettingsItem(id: "startupVendors", category: .advanced, titleKey: "startup_vendors_title", subtitleKey: "settings_startup_vendors_sub", keywords: ["startup", "vendor", "launch", "plist", "вендоры", "автозагрузка"], iconName: "bolt.horizontal.circle")
+        SettingsItem(id: "startupVendors", category: .advanced, titleKey: "startup_vendors_title", subtitleKey: "settings_startup_vendors_sub", keywords: ["startup", "vendor", "launch", "plist", "вендоры", "автозагрузка"], iconName: "bolt.horizontal.circle"),
+
+        // About
+        SettingsItem(id: "aboutResources", category: .about, titleKey: "settings_about_resources", subtitleKey: "settings_about_resources_sub", keywords: ["about", "github", "releases", "wiki", "website", "donate", "support", "orcid", "о программе", "гитхаб", "сайт", "поддержка"], iconName: "link"),
+        SettingsItem(id: "aboutPrivacy", category: .about, titleKey: "settings_privacy_safety_title", subtitleKey: "settings_privacy_safety_sub", keywords: ["privacy", "safety", "telemetry", "offline", "security", "приватность", "безопасность", "телеметрия"], iconName: "shield.fill"),
+        SettingsItem(id: "aboutLimitations", category: .about, titleKey: "about_limitations_title", subtitleKey: "about_limitations_sub", keywords: ["limitations", "limits", "tcc", "root", "daemon", "antivirus", "ограничения"], iconName: "info.circle")
     ]
 
     static func search(_ query: String) -> [SettingsItem] {

@@ -116,22 +116,33 @@ public final class PermissionsManager {
         openPrivacySettings(anchor: "Privacy_AllFiles")
     }
 
-    /// Opens Privacy & Security in System Settings, optionally targeting a specific TCC anchor.
-    public func openPrivacySettings(anchor: String? = nil) {
+    /// Ordered URL candidates for opening Privacy & Security in System Settings.
+    /// The legacy security anchor is tried first because it routes deeper to sub-panes
+    /// on macOS versions where the modern extension anchor falls back to the root pane.
+    static func privacySettingsURLs(anchor: String?) -> [String] {
         var urls: [String] = []
         if let anchor, !anchor.isEmpty {
-            urls.append("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?\(anchor)")
             urls.append("x-apple.systempreferences:com.apple.preference.security?\(anchor)")
+            urls.append("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?\(anchor)")
         }
         urls.append("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension")
         urls.append("x-apple.systempreferences:com.apple.preference.security")
+        return urls
+    }
 
-        for urlString in urls {
+    /// Opens Privacy & Security in System Settings, optionally targeting a specific TCC anchor.
+    public func openPrivacySettings(anchor: String? = nil) {
+        for urlString in Self.privacySettingsURLs(anchor: anchor) {
             if let url = URL(string: urlString), NSWorkspace.shared.open(url) {
                 Logger.permissions.info("Opened Privacy settings via: \(urlString, privacy: .public)")
                 return
             }
         }
+    }
+
+    /// Reveals the running app bundle in Finder so users can drag it into Full Disk Access.
+    public func revealCurrentAppInFinder() {
+        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
     }
     
     /// Shows the guidance panel to the user if access has not yet been granted.

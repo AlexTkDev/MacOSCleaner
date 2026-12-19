@@ -479,10 +479,12 @@
 "permissions_subtitle" = "O MacOSCleaner precisa de acesso a pastas do sistema para a limpeza.";
 "permissions_fda_description" = "Necessário para acessar ~/Library/Caches e outras pastas.";
 "permissions_instructions_title" = "Como conceder Acesso Total ao Disco:";
-"permissions_step1" = "Clique em 'Abrir Ajustes do Sistema' abaixo.";
-"permissions_step2" = "Encontre o MacOSCleaner na lista.";
-"permissions_step3" = "Ative a chave de seleção.";
-"permissions_step4" = "Retorne ao MacOSCleaner e clique em 'Verificar Status'.";
+"permissions_step1" = "Clique em 'Abrir Ajustes do Sistema' abaixo e abra 'Acesso Total ao Disco'.";
+"permissions_step2" = "Arraste o MacOSCleaner de cima para a lista ou clique em '+' e escolha MacOSCleaner em Aplicativos.";
+"permissions_step3" = "Ative a chave e escolha 'Encerrar e Reabrir' se o macOS perguntar.";
+"permissions_step4" = "Retorne ao MacOSCleaner e clique em 'Verificar Status' se o app não reabrir automaticamente.";
+"permissions_drag_hint" = "Arraste este ícone diretamente para a lista Acesso Total ao Disco";
+"permissions_update_tip" = "Já está na lista após uma atualização? Selecione o MacOSCleaner, clique em '−' para remover a entrada antiga e adicione novamente.";
 "permissions_open_settings" = "Abrir Ajustes do Sistema";
 "permissions_check_status" = "Verificar Status";
 "permissions_dismiss_temp" = "Lembrar mais tarde";

@@ -479,10 +479,12 @@
 "permissions_subtitle" = "MacOSCleaner benötigt Zugriff auf Systemordner für die Bereinigung.";
 "permissions_fda_description" = "Erforderlich für den Zugriff auf ~/Library/Caches und andere Ordner.";
 "permissions_instructions_title" = "Vollständigen Festplattenzugriff gewähren:";
-"permissions_step1" = "Klicken Sie unten auf 'Systemeinstellungen öffnen'.";
-"permissions_step2" = "Suchen Sie MacOSCleaner in der Liste.";
-"permissions_step3" = "Schalten Sie den Schalter auf EIN.";
-"permissions_step4" = "Kehren Sie zu MacOSCleaner zurück und klicken Sie auf 'Status prüfen'.";
+"permissions_step1" = "Klicken Sie unten auf 'Systemeinstellungen öffnen' und öffnen Sie 'Festplattenvollzugriff'.";
+"permissions_step2" = "Ziehen Sie MacOSCleaner von oben in die Liste oder klicken Sie auf '+' und wählen Sie MacOSCleaner in 'Programme'.";
+"permissions_step3" = "Schalten Sie den Schalter auf EIN und wählen Sie 'Beenden & erneut öffnen', falls macOS fragt.";
+"permissions_step4" = "Kehren Sie zu MacOSCleaner zurück und klicken Sie auf 'Status prüfen', falls die App nicht automatisch neu gestartet wurde.";
+"permissions_drag_hint" = "Ziehen Sie dieses App-Symbol direkt in die Liste 'Festplattenvollzugriff'";
+"permissions_update_tip" = "Nach einem Update bereits in der Liste? Wählen Sie MacOSCleaner aus, entfernen Sie den alten Eintrag mit '−' und fügen Sie ihn erneut hinzu.";
 "permissions_open_settings" = "Systemeinstellungen öffnen";
 "permissions_check_status" = "Status prüfen";
 "permissions_dismiss_temp" = "Später erinnern";

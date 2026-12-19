@@ -479,10 +479,12 @@
 "permissions_subtitle" = "クリーンアップにはシステムフォルダへのアクセス許可が必要です。";
 "permissions_fda_description" = "~/Library/Caches やその他のフォルダにアクセスするために必要です。";
 "permissions_instructions_title" = "フルディスクアクセスを許可する手順:";
-"permissions_step1" = "下の「システム設定を開く」をクリックします。";
-"permissions_step2" = "一覧から MacOSCleaner を探します。";
-"permissions_step3" = "スイッチをオンに切り替えます。";
-"permissions_step4" = "アプリに戻り「ステータスを確認」をクリックします。";
+"permissions_step1" = "下の「システム設定を開く」をクリックし、「フルディスクアクセス」を開きます。";
+"permissions_step2" = "上の MacOSCleaner を一覧へドラッグするか、「+」をクリックして「アプリケーション」から MacOSCleaner を選択します。";
+"permissions_step3" = "スイッチをオンにし、macOS が確認したら「終了して再度開く」を選択します。";
+"permissions_step4" = "アプリが自動で再起動しない場合は、戻って「ステータスを確認」をクリックします。";
+"permissions_drag_hint" = "このアプリアイコンをフルディスクアクセスの一覧に直接ドラッグしてください";
+"permissions_update_tip" = "アップデート後にすでに一覧にある場合は、MacOSCleaner を選択して「−」で削除し、もう一度追加してください。";
 "permissions_open_settings" = "システム設定を開く";
 "permissions_check_status" = "ステータスを確認";
 "permissions_dismiss_temp" = "後でリマインド";

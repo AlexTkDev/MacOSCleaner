@@ -479,10 +479,12 @@
 "permissions_subtitle" = "MacOSCleaner 需要访问系统文件夹以执行清理。";
 "permissions_fda_description" = "需要此权限以访问 ~/Library/Caches 及其他系统偏好文件夹。";
 "permissions_instructions_title" = "如何授予完全磁盘访问权限：";
-"permissions_step1" = "点击下方的“打开系统设置”。";
-"permissions_step2" = "在列表中找到 MacOSCleaner。";
-"permissions_step3" = "将开关切换为【开启】状态。";
-"permissions_step4" = "返回 MacOSCleaner 并点击“检查权限状态”。";
+"permissions_step1" = "点击下方的“打开系统设置”，并进入“完全磁盘访问权限”。";
+"permissions_step2" = "将上方的 MacOSCleaner 拖入列表，或点击“+”并在“应用程序”中选择 MacOSCleaner。";
+"permissions_step3" = "打开开关；如 macOS 提示，请选择“退出并重新打开”。";
+"permissions_step4" = "如果应用未自动重启，请返回 MacOSCleaner 并点击“检查权限状态”。";
+"permissions_drag_hint" = "将此应用图标直接拖入“完全磁盘访问权限”列表";
+"permissions_update_tip" = "更新后列表中已存在？请选中 MacOSCleaner，点击“−”移除旧条目后再重新添加。";
 "permissions_open_settings" = "打开系统设置";
 "permissions_check_status" = "检查权限状态";
 "permissions_dismiss_temp" = "稍后提醒我";

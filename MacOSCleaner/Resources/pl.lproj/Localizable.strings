@@ -492,10 +492,12 @@
 "permissions_subtitle" = "MacOSCleaner potrzebuje dostępu do folderów systemowych, aby czyścić.";
 "permissions_fda_description" = "Wymagane, aby uzyskać dostęp do ~/Library/Caches, ~/Library/Application Support i innych folderów systemowych.";
 "permissions_instructions_title" = "Jak przyznać pełny dostęp do dysku:";
-"permissions_step1" = "Kliknij poniżej „Otwórz Ustawienia systemowe”.";
-"permissions_step2" = "Znajdź MacOSCleaner na liście.";
-"permissions_step3" = "Przełącz przełącznik na włączony.";
-"permissions_step4" = "Wróć do MacOSCleaner i kliknij „Sprawdź status”.";
+"permissions_step1" = "Kliknij poniżej „Otwórz Ustawienia systemowe” i otwórz „Pełny dostęp do dysku”.";
+"permissions_step2" = "Przeciągnij MacOSCleaner z góry na listę lub kliknij „+” i wybierz MacOSCleaner w folderze Aplikacje.";
+"permissions_step3" = "Włącz przełącznik i wybierz „Zakończ i otwórz ponownie”, jeśli macOS o to poprosi.";
+"permissions_step4" = "Wróć do MacOSCleaner i kliknij „Sprawdź status”, jeśli aplikacja nie uruchomiła się ponownie.";
+"permissions_drag_hint" = "Przeciągnij tę ikonę bezpośrednio na listę Pełny dostęp do dysku";
+"permissions_update_tip" = "Aplikacja jest już na liście po aktualizacji? Zaznacz MacOSCleaner, usuń stary wpis przyciskiem „−”, a następnie dodaj go ponownie.";
 "permissions_open_settings" = "Otwórz Ustawienia systemowe";
 "permissions_check_status" = "Sprawdź status";
 "permissions_dismiss_temp" = "Przypomnij później";
