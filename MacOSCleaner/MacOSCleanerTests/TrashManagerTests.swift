@@ -149,4 +149,37 @@ final class TrashManagerTests: XCTestCase {
         XCTAssertEqual(moved, "new")
         XCTAssertNotEqual(trashed.standardizedFileURL.path, existing.standardizedFileURL.path)
     }
+
+    func testTrashErrorClassifyMapsPOSIXCocoaAndUnderlyingErrors() {
+        let url = URL(fileURLWithPath: "/tmp/sample.zip")
+
+        XCTAssertEqual(
+            TrashError.classify(NSError(domain: NSPOSIXErrorDomain, code: Int(EBUSY)), url: url),
+            .itemInUse("sample.zip")
+        )
+        XCTAssertEqual(
+            TrashError.classify(NSError(domain: NSPOSIXErrorDomain, code: Int(EACCES)), url: url),
+            .permissionDenied("sample.zip")
+        )
+        XCTAssertEqual(
+            TrashError.classify(NSError(domain: NSPOSIXErrorDomain, code: Int(EPERM)), url: url),
+            .permissionDenied("sample.zip")
+        )
+        XCTAssertEqual(
+            TrashError.classify(NSError(domain: NSCocoaErrorDomain, code: NSFileLockingError), url: url),
+            .itemInUse("sample.zip")
+        )
+        XCTAssertEqual(
+            TrashError.classify(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError), url: url),
+            .permissionDenied("sample.zip")
+        )
+
+        let underlying = NSError(domain: NSPOSIXErrorDomain, code: Int(EBUSY))
+        let wrapped = NSError(
+            domain: NSCocoaErrorDomain,
+            code: NSFileWriteUnknownError,
+            userInfo: [NSUnderlyingErrorKey: underlying]
+        )
+        XCTAssertEqual(TrashError.classify(wrapped, url: url), .itemInUse("sample.zip"))
+    }
 }

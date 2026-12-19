@@ -1162,6 +1162,7 @@
 "scan_updated_just_now" = "たった今";
 "cleanup_restart_recommended_title" = "再起動をおすすめします";
 "cleanup_restart_recommended_body" = "macOS のバックグラウンドサービスが削除済みキャッシュをメモリ上に保持している場合があります。再起動すると残りの APFS ブロックが解放され、システムインデックスが更新されます。";
+"cleanup_star_hint_body" = "MacOS Cleaner が役に立ったら、GitHub でスターを付けていただくと、他の人が見つけやすくなります。";
 "uninstaller_restart_recommended_title" = "再起動をおすすめします";
 "uninstaller_restart_recommended_body" = "システムコンポーネント（デーモン、機能拡張、またはプラグイン）を削除しました。メモリから完全にアンロードするため、Mac を再起動してください。";
 "restart_mac_button" = "Mac を再起動…";
@@ -1198,3 +1199,13 @@
 "settings_scan_perf_limit_disk" = "スキャン速度はディスクとファイルシステムに左右されるため、ベースモデルの Apple Silicon や Intel Mac では Power にしても速度向上は限定的で、負荷が大きく増えます。";
 "settings_scan_perf_limit_fda" = "フルディスクアクセスがない場合、保護された領域はどのモードでもスキャンできません。";
 "settings_scan_perf_limit_next_scan" = "スキャン中にモードを変更した場合、次回のスキャンから適用されます。";
+
+/* Disk Analyzer Deletion Feedback (3.2.0) */
+"disk_analyzer_deleted_to_trash" = "「%1$@」をゴミ箱に移動しました（%2$@）";
+"disk_analyzer_deleted_permanently" = "「%1$@」を完全に削除しました（%2$@）";
+"disk_analyzer_delete_failed" = "「%1$@」を削除できませんでした: %2$@";
+"disk_analyzer_error_app_running" = "アプリケーションは実行中です。終了してから再試行してください。";
+"disk_analyzer_error_dmg_mounted" = "ディスクイメージはマウント中です。Finderで取り出してから再試行してください。";
+"disk_analyzer_error_in_use" = "ファイルはmacOSまたは他のプロセスで使用中です。";
+"disk_analyzer_error_protected_path" = "安全ルールにより保護されています（%@）。";
+"disk_analyzer_error_permission_denied" = "この項目を変更するための権限が不足しています。";

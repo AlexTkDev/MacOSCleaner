@@ -1161,6 +1161,7 @@
 "scan_updated_just_now" = "à l'instant";
 "cleanup_restart_recommended_title" = "Redémarrage recommandé";
 "cleanup_restart_recommended_body" = "Les services macOS peuvent conserver des références aux caches supprimés en mémoire. Un redémarrage libère les blocs APFS et actualise les index système.";
+"cleanup_star_hint_body" = "Si MacOS Cleaner vous a été utile, une étoile sur GitHub aide d'autres personnes à le trouver.";
 "uninstaller_restart_recommended_title" = "Redémarrage recommandé";
 "uninstaller_restart_recommended_body" = "Des composants système (daemons, extensions ou modules) ont été supprimés. Redémarrez votre Mac pour les décharger complètement de la mémoire.";
 "restart_mac_button" = "Redémarrer le Mac…";
@@ -1197,3 +1198,13 @@
 "settings_scan_perf_limit_disk" = "La vitesse d'analyse dépend du disque et du système de fichiers : sur les Mac Apple Silicon d'entrée de gamme ou Intel, Power accélère peu l'analyse tout en augmentant nettement la charge.";
 "settings_scan_perf_limit_fda" = "Sans Accès complet au disque, certains emplacements protégés ne peuvent être analysés dans aucun mode.";
 "settings_scan_perf_limit_next_scan" = "Un changement de mode pendant une analyse prendra effet lors de la prochaine analyse.";
+
+/* Disk Analyzer Deletion Feedback (3.2.0) */
+"disk_analyzer_deleted_to_trash" = "« %1$@ » déplacé vers la Corbeille (%2$@)";
+"disk_analyzer_deleted_permanently" = "« %1$@ » supprimé définitivement (%2$@)";
+"disk_analyzer_delete_failed" = "Impossible de supprimer « %1$@ » : %2$@";
+"disk_analyzer_error_app_running" = "L’application est en cours d’exécution. Quittez-la et réessayez.";
+"disk_analyzer_error_dmg_mounted" = "L’image disque est actuellement montée. Éjectez-la dans le Finder et réessayez.";
+"disk_analyzer_error_in_use" = "Le fichier est utilisé par macOS ou un autre processus.";
+"disk_analyzer_error_protected_path" = "Protégé par les règles de sécurité (%@).";
+"disk_analyzer_error_permission_denied" = "Autorisations insuffisantes pour modifier cet élément.";

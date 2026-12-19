@@ -6,24 +6,157 @@ private extension Logger {
     static let trash = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.macos-cleaner", category: "TrashManager")
 }
 
-public enum TrashError: Error, Equatable {
+public enum TrashError: Error, Equatable, LocalizedError, Sendable {
+    case applicationRunning(String)
+    case diskImageMounted(String)
+    case itemInUse(String)
+    case permissionDenied(String)
     case trashOperationFailed(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .applicationRunning(let name):
+            return "Application is currently running: \(name)"
+        case .diskImageMounted(let name):
+            return "Disk image is currently mounted: \(name)"
+        case .itemInUse(let name):
+            return "Item is currently in use: \(name)"
+        case .permissionDenied(let name):
+            return "Insufficient permissions for: \(name)"
+        case .trashOperationFailed(let message):
+            return message
+        }
+    }
+
+    /// Maps NSError/POSIX/Cocoa/OSStatus failure chains to a specific `TrashError` reason.
+    public static func classify(_ error: Error, url: URL) -> TrashError {
+        if let trashError = error as? TrashError {
+            return trashError
+        }
+
+        let name = url.lastPathComponent
+        var current: NSError? = error as NSError
+        var depth = 0
+
+        while let nsError = current, depth < 5 {
+            switch nsError.domain {
+            case NSPOSIXErrorDomain:
+                if nsError.code == Int(EBUSY) || nsError.code == Int(ETXTBSY) {
+                    return .itemInUse(name)
+                }
+                if nsError.code == Int(EACCES) || nsError.code == Int(EPERM) || nsError.code == Int(EROFS) {
+                    return .permissionDenied(name)
+                }
+            case NSCocoaErrorDomain:
+                if nsError.code == NSFileLockingError {
+                    return .itemInUse(name)
+                }
+                if nsError.code == NSFileWriteNoPermissionError
+                    || nsError.code == NSFileReadNoPermissionError
+                    || nsError.code == NSFileWriteVolumeReadOnlyError {
+                    return .permissionDenied(name)
+                }
+            case NSOSStatusErrorDomain:
+                // fBsyErr (-47), fLckdErr (-45)
+                if nsError.code == -47 || nsError.code == -45 {
+                    return .itemInUse(name)
+                }
+                // afpAccessDenied (-5000), permErr (-54), wrPermErr (-61)
+                if nsError.code == -5000 || nsError.code == -54 || nsError.code == -61 {
+                    return .permissionDenied(name)
+                }
+            default:
+                break
+            }
+
+            current = nsError.userInfo[NSUnderlyingErrorKey] as? NSError
+            depth += 1
+        }
+
+        return .trashOperationFailed((error as NSError).localizedDescription)
+    }
 }
 
 public actor TrashManager {
     private let safetyManager: SafetyManager
     private let fileManager: FileManager
     private let bookmarkKey = "com.macoscleaner.trashBookmark"
+    private let runningApplicationURLs: @Sendable () -> [URL]
+    private let mountedDiskImagePaths: @Sendable () async -> Set<String>
     nonisolated public let trashDirectoryURL: URL
-    
+
     public init(
         safetyManager: SafetyManager = SafetyManager(),
         fileManager: FileManager = .default,
-        trashDirectoryURL: URL? = nil
+        trashDirectoryURL: URL? = nil,
+        runningApplicationURLs: (@Sendable () -> [URL])? = nil,
+        mountedDiskImagePaths: (@Sendable () async -> Set<String>)? = nil
     ) {
         self.safetyManager = safetyManager
         self.fileManager = fileManager
         self.trashDirectoryURL = trashDirectoryURL ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent(".Trash")
+        self.runningApplicationURLs = runningApplicationURLs ?? {
+            NSWorkspace.shared.runningApplications
+                .filter { !$0.isTerminated }
+                .compactMap(\.bundleURL)
+        }
+        self.mountedDiskImagePaths = mountedDiskImagePaths ?? {
+            await Self.queryMountedDiskImagePaths()
+        }
+    }
+
+    private static func queryMountedDiskImagePaths() async -> Set<String> {
+        let qos = ScanResourcePolicy.current.dispatchQoS
+        return await BlockingIO.run(qos: qos) { _ in
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil")
+            process.arguments = ["info", "-plist"]
+            let stdout = Pipe()
+            process.standardOutput = stdout
+            process.standardError = Pipe()
+
+            do {
+                try process.run()
+                let data = stdout.fileHandleForReading.readDataToEndOfFile()
+                process.waitUntilExit()
+                guard process.terminationStatus == 0 else {
+                    return []
+                }
+                guard let plist = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+                      let images = plist["images"] as? [[String: Any]] else {
+                    return []
+                }
+                var paths = Set<String>()
+                for image in images {
+                    if let rawPath = image["image-path"] as? String, !rawPath.isEmpty {
+                        paths.insert(URL(fileURLWithPath: rawPath).standardizedFileURL.path)
+                    }
+                }
+                return paths
+            } catch {
+                Logger.trash.debug("Failed to query mounted disk images: \(error.localizedDescription, privacy: .public)")
+                return []
+            }
+        }
+    }
+
+    private func preflightRemoval(at url: URL) async throws {
+        let ext = url.pathExtension.lowercased()
+        let targetPath = url.standardizedFileURL.path
+
+        if ext == "app" {
+            let isRunning = runningApplicationURLs().contains {
+                $0.standardizedFileURL.path == targetPath
+            }
+            if isRunning {
+                throw TrashError.applicationRunning(url.lastPathComponent)
+            }
+        } else if ext == "dmg" {
+            let mounted = await mountedDiskImagePaths()
+            if mounted.contains(targetPath) {
+                throw TrashError.diskImageMounted(url.lastPathComponent)
+            }
+        }
     }
     
     @discardableResult
@@ -39,8 +172,13 @@ public actor TrashManager {
     public func removeItem(at url: URL, bypassTrash: Bool, policy: DeletionPolicy = .cleanup) async throws {
         try safetyManager.validate(url: url, policy: policy)
         guard fileManager.fileExists(atPath: url.path) else { return }
+        try await preflightRemoval(at: url)
         if bypassTrash {
-            try fileManager.removeItem(at: url)
+            do {
+                try fileManager.removeItem(at: url)
+            } catch {
+                throw TrashError.classify(error, url: url)
+            }
         } else {
             try await trashItem(at: url, policy: policy)
         }
@@ -58,6 +196,8 @@ public actor TrashManager {
         var trashedURLs: [URL] = []
         var failedURLs: [URL] = []
         var missingURLs: [URL] = []
+        var lastError: Error?
+        var lastFailedURL: URL?
 
         // If an isolated test trash directory is configured (different from system ~/.Trash), simulate trash by moving into trashDirectoryURL
         let systemTrashDir = fileManager.homeDirectoryForCurrentUser.appendingPathComponent(".Trash").standardizedFileURL
@@ -74,6 +214,8 @@ public actor TrashManager {
                     try fileManager.moveItem(at: url, to: targetURL)
                     trashedURLs.append(targetURL)
                 } catch {
+                    lastError = error
+                    lastFailedURL = url
                     failedURLs.append(url)
                 }
             }
@@ -81,7 +223,11 @@ public actor TrashManager {
                 throw TrashError.trashOperationFailed("Item does not exist")
             }
             if trashedURLs.isEmpty, !failedURLs.isEmpty {
-                throw TrashError.trashOperationFailed("Failed to move \(failedURLs.count) item(s) to Trash")
+                if failedURLs.count == 1, let lastError, let lastFailedURL {
+                    throw TrashError.classify(lastError, url: lastFailedURL)
+                }
+                let detail = lastError.map { ": \($0.localizedDescription)" } ?? ""
+                throw TrashError.trashOperationFailed("Failed to move \(failedURLs.count) item(s) to Trash\(detail)")
             }
             return trashedURLs
         }
@@ -111,6 +257,8 @@ public actor TrashManager {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
+                lastError = error
+                lastFailedURL = url
                 Logger.trash.debug("FileManager.trashItem failed for '\(url.path, privacy: .public)': \(error.localizedDescription, privacy: .public)")
             }
 
@@ -120,7 +268,11 @@ public actor TrashManager {
         }
 
         if trashedURLs.isEmpty, !failedURLs.isEmpty {
-            throw TrashError.trashOperationFailed("Failed to move \(failedURLs.count) item(s) to Trash")
+            if failedURLs.count == 1, let lastError, let lastFailedURL {
+                throw TrashError.classify(lastError, url: lastFailedURL)
+            }
+            let detail = lastError.map { ": \($0.localizedDescription)" } ?? ""
+            throw TrashError.trashOperationFailed("Failed to move \(failedURLs.count) item(s) to Trash\(detail)")
         }
         if trashedURLs.isEmpty, !missingURLs.isEmpty {
             throw TrashError.trashOperationFailed("Item does not exist")

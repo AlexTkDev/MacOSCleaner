@@ -1199,6 +1199,7 @@
 "scan_updated_just_now" = "przed chwilą";
 "cleanup_restart_recommended_title" = "Zalecane ponowne uruchomienie";
 "cleanup_restart_recommended_body" = "Usługi systemowe macOS mogą utrzymywać w pamięci odwołania do usuniętych pamięci podręcznych. Ponowne uruchomienie zwalnia bloki APFS i odświeża indeksy.";
+"cleanup_star_hint_body" = "Jeśli MacOS Cleaner się przydał, gwiazdka na GitHubie pomaga innym go znaleźć.";
 "uninstaller_restart_recommended_title" = "Zalecane ponowne uruchomienie";
 "uninstaller_restart_recommended_body" = "Usunięto komponenty systemowe (demony, rozszerzenia lub wtyczki). Uruchom ponownie Maca, aby całkowicie usunąć je z pamięci.";
 "restart_mac_button" = "Uruchom ponownie Maca…";
@@ -1235,3 +1236,13 @@
 "settings_scan_perf_limit_disk" = "Szybkość skanowania zależy od dysku i systemu plików, więc na bazowych Macach Apple Silicon oraz Intel tryb Power przyspiesza skan nieznacznie, a wyraźnie zwiększa obciążenie.";
 "settings_scan_perf_limit_fda" = "Bez pełnego dostępu do dysku chronione lokalizacje nie mogą być skanowane w żadnym trybie.";
 "settings_scan_perf_limit_next_scan" = "Zmiana trybu podczas aktywnego skanowania zadziała od następnego skanowania.";
+
+/* Disk Analyzer Deletion Feedback (3.2.0) */
+"disk_analyzer_deleted_to_trash" = "Przeniesiono „%1$@” do Kosza (%2$@)";
+"disk_analyzer_deleted_permanently" = "Trwale usunięto „%1$@” (%2$@)";
+"disk_analyzer_delete_failed" = "Nie udało się usunąć „%1$@”: %2$@";
+"disk_analyzer_error_app_running" = "Aplikacja jest obecnie uruchomiona. Zamknij ją i spróbuj ponownie.";
+"disk_analyzer_error_dmg_mounted" = "Obraz dysku jest obecnie zamontowany. Wysuń go w Finderze i spróbuj ponownie.";
+"disk_analyzer_error_in_use" = "Plik jest obecnie używany przez macOS lub inny proces.";
+"disk_analyzer_error_protected_path" = "Chronione przez reguły bezpieczeństwa (%@).";
+"disk_analyzer_error_permission_denied" = "Niewystarczające uprawnienia do modyfikacji tego elementu.";

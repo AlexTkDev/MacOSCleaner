@@ -97,4 +97,69 @@ public struct DiskItem: Identifiable, Hashable, Sendable {
         traverse(self)
         return results.sorted { $0.size > $1.size }
     }
+
+    private static func isStrictAncestor(_ ancestorPath: String, of targetPath: String) -> Bool {
+        if ancestorPath == "/" {
+            return targetPath.hasPrefix("/") && targetPath != "/"
+        }
+        return targetPath.hasPrefix(ancestorPath + "/")
+    }
+
+    /// Recursively removes a descendant node matching `targetURL`, updating size and file count on each ancestor.
+    public mutating func removeDescendant(at targetURL: URL) -> (removedSize: Int64, removedFiles: Int)? {
+        let targetPath = targetURL.standardizedFileURL.path
+        return removeDescendant(atPath: targetPath)
+    }
+
+    private mutating func removeDescendant(atPath targetPath: String) -> (removedSize: Int64, removedFiles: Int)? {
+        guard children != nil else { return nil }
+
+        if let directIndex = children?.firstIndex(where: { $0.url.standardizedFileURL.path == targetPath }),
+           let removed = children?.remove(at: directIndex) {
+            let removedSize = removed.size
+            let removedFiles = removed.isDirectory ? removed.fileCount : 1
+            size = max(0, size - removedSize)
+            fileCount = max(0, fileCount - removedFiles)
+            return (removedSize, removedFiles)
+        }
+
+        guard let childIndex = children?.firstIndex(where: {
+            $0.isDirectory && !$0.isPackage && Self.isStrictAncestor($0.url.standardizedFileURL.path, of: targetPath)
+        }) else {
+            return nil
+        }
+
+        guard let result = children?[childIndex].removeDescendant(atPath: targetPath) else {
+            return nil
+        }
+
+        size = max(0, size - result.removedSize)
+        fileCount = max(0, fileCount - result.removedFiles)
+        children?.sort { $0.size > $1.size }
+        return result
+    }
+
+    /// Finds the node matching `targetURL` anywhere in this subtree.
+    public func findItem(at targetURL: URL) -> DiskItem? {
+        let targetPath = targetURL.standardizedFileURL.path
+        return findItem(atPath: targetPath)
+    }
+
+    private func findItem(atPath targetPath: String) -> DiskItem? {
+        if url.standardizedFileURL.path == targetPath {
+            return self
+        }
+        guard isDirectory && !isPackage, let children else {
+            return nil
+        }
+        if let direct = children.first(where: { $0.url.standardizedFileURL.path == targetPath }) {
+            return direct
+        }
+        if let ancestor = children.first(where: {
+            $0.isDirectory && !$0.isPackage && Self.isStrictAncestor($0.url.standardizedFileURL.path, of: targetPath)
+        }) {
+            return ancestor.findItem(atPath: targetPath)
+        }
+        return nil
+    }
 }

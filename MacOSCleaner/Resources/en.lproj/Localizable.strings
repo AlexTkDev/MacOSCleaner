@@ -1199,6 +1199,7 @@
 "scan_updated_just_now" = "just now";
 "cleanup_restart_recommended_title" = "Restart Recommended";
 "cleanup_restart_recommended_body" = "macOS background daemons may hold open handles to deleted caches in memory. Restarting frees remaining APFS blocks and refreshes system indexes.";
+"cleanup_star_hint_body" = "If MacOS Cleaner was useful, a star on GitHub helps other people find it.";
 "uninstaller_restart_recommended_title" = "Restart Recommended";
 "uninstaller_restart_recommended_body" = "System components (daemons, extensions, or plug-ins) were removed. Restart your Mac to unload them completely from memory.";
 "restart_mac_button" = "Restart Mac…";
@@ -1235,3 +1236,13 @@
 "settings_scan_perf_limit_disk" = "Scanning speed is limited by disk and filesystem I/O, so on base Apple Silicon or Intel Macs Power usually speeds up scans slightly while noticeably increasing load.";
 "settings_scan_perf_limit_fda" = "Without Full Disk Access, protected locations cannot be scanned in any mode.";
 "settings_scan_perf_limit_next_scan" = "Changing the mode during an active scan takes effect on the next scan.";
+
+/* Disk Analyzer Deletion Feedback (3.2.0) */
+"disk_analyzer_deleted_to_trash" = "Moved \"%1$@\" to Trash (%2$@)";
+"disk_analyzer_deleted_permanently" = "Permanently deleted \"%1$@\" (%2$@)";
+"disk_analyzer_delete_failed" = "Could not delete \"%1$@\": %2$@";
+"disk_analyzer_error_app_running" = "Application is currently running. Quit it and try again.";
+"disk_analyzer_error_dmg_mounted" = "Disk image is currently mounted. Eject it in Finder and try again.";
+"disk_analyzer_error_in_use" = "File is currently in use by macOS or another process.";
+"disk_analyzer_error_protected_path" = "Protected by safety rules (%@).";
+"disk_analyzer_error_permission_denied" = "Insufficient permissions to modify this item.";

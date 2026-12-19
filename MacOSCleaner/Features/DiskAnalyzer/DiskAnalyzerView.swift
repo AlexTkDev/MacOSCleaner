@@ -25,6 +25,12 @@ public struct DiskAnalyzerView: View {
                 .padding(.vertical, 8)
             }
 
+            if let feedback = viewModel.deletionFeedback {
+                Divider()
+                deletionFeedbackBanner(feedback)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
             Divider()
 
             VStack(spacing: 12) {
@@ -44,6 +50,7 @@ public struct DiskAnalyzerView: View {
             }
             .padding(16)
         }
+        .animation(.easeInOut(duration: 0.2), value: viewModel.deletionFeedback?.id)
         .quickLookPreview($viewModel.quickLookURL)
         .onAppear {
             if settings.enableAI {
@@ -110,6 +117,32 @@ public struct DiskAnalyzerView: View {
         }
     }
     
+    private func deletionFeedbackBanner(_ feedback: DiskDeletionFeedback) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: feedback.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(feedback.isError ? .red : .green)
+            Text(feedback.localizedMessage)
+                .font(.caption)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button {
+                viewModel.dismissDeletionFeedback()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("close".localized)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background((feedback.isError ? Color.red : Color.green).opacity(0.09))
+    }
+
     private var categoryFilterView: some View {
         GlassPillPicker(
             items: FileCategory.allCases,

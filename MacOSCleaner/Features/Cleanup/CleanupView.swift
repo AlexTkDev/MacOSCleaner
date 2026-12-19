@@ -5,6 +5,7 @@ public struct CleanupView: View {
     let viewModel: CleanupViewModel
     let scanLimited: Bool
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.colorScheme) private var colorScheme
     @State private var showLogs = false
     @State private var showCopiedHint = false
     @State private var scrollTaskBox = ScrollTaskBox()
@@ -544,6 +545,10 @@ public struct CleanupView: View {
                     restartRecommendationCard
                 }
 
+                if viewModel.showStarHint {
+                    starHintCard
+                }
+
                 HStack(spacing: 12) {
                     Button("dashboard_view_all_history".localized) {
                         openWindow(id: "cleanup-history")
@@ -565,6 +570,67 @@ public struct CleanupView: View {
             .padding(.horizontal, 24)
         }
         .transition(.opacity.combined(with: .scale(scale: 0.95)))
+        .onAppear { viewModel.presentStarHintIfFirstCleanup() }
+        .onChange(of: viewModel.state) { _, newState in
+            if newState != .completed {
+                viewModel.dismissStarHint()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var starHintCard: some View {
+        let accentColor: Color = colorScheme == .dark ? .yellow : .orange
+
+        HStack(alignment: .center, spacing: 14) {
+            Image(systemName: "star.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(accentColor)
+                .frame(width: 28, height: 28)
+
+            Text("cleanup_star_hint_body".localized)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 8)
+
+            Button {
+                if let url = URL(string: "https://github.com/AlexTkDev/MacOSCleaner") {
+                    NSWorkspace.shared.open(url)
+                }
+                viewModel.dismissStarHint()
+            } label: {
+                Text("about_star_github".localized)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .rowButtonStyle(tint: accentColor)
+
+            Button {
+                viewModel.dismissStarHint()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("close".localized)
+            .help("close".localized)
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(accentColor.opacity(0.06))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(accentColor.opacity(0.18), lineWidth: 1)
+        )
     }
 
     @ViewBuilder

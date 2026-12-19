@@ -1163,6 +1163,7 @@
 "scan_updated_just_now" = "gerade eben";
 "cleanup_restart_recommended_title" = "Neustart empfohlen";
 "cleanup_restart_recommended_body" = "macOS-Hintergrunddienste halten möglicherweise noch offene Verweise auf gelöschte Caches. Ein Neustart gibt APFS-Blöcke frei und aktualisiert Systemindizes.";
+"cleanup_star_hint_body" = "Wenn MacOS Cleaner dir geholfen hat, hilft ein Stern auf GitHub anderen, die App zu finden.";
 "uninstaller_restart_recommended_title" = "Neustart empfohlen";
 "uninstaller_restart_recommended_body" = "Systemkomponenten (Daemons, Erweiterungen oder Plug-ins) wurden entfernt. Starten Sie Ihren Mac neu, um sie vollständig aus dem Speicher zu entladen.";
 "restart_mac_button" = "Mac neu starten…";
@@ -1199,3 +1200,13 @@
 "settings_scan_perf_limit_disk" = "Die Scan-Geschwindigkeit wird durch SSD und Dateisystem begrenzt. Auf Basis-Apple-Silicon- oder Intel-Macs beschleunigt Power den Scan meist kaum, erhöht aber die Last deutlich.";
 "settings_scan_perf_limit_fda" = "Ohne Festplattenvollzugriff können geschützte Bereiche in keinem Modus gescannt werden.";
 "settings_scan_perf_limit_next_scan" = "Ein Moduswechsel während eines laufenden Scans gilt ab dem nächsten Scan.";
+
+/* Disk Analyzer Deletion Feedback (3.2.0) */
+"disk_analyzer_deleted_to_trash" = "„%1$@“ in den Papierkorb bewegt (%2$@)";
+"disk_analyzer_deleted_permanently" = "„%1$@“ dauerhaft gelöscht (%2$@)";
+"disk_analyzer_delete_failed" = "„%1$@“ konnte nicht gelöscht werden: %2$@";
+"disk_analyzer_error_app_running" = "Die App läuft gerade. Beende sie und versuche es erneut.";
+"disk_analyzer_error_dmg_mounted" = "Das Disk-Image ist derzeit aktiviert. Wirf es im Finder aus und versuche es erneut.";
+"disk_analyzer_error_in_use" = "Die Datei wird derzeit von macOS oder einem anderen Prozess verwendet.";
+"disk_analyzer_error_protected_path" = "Durch Sicherheitsregeln geschützt (%@).";
+"disk_analyzer_error_permission_denied" = "Unzureichende Berechtigungen zum Ändern dieses Objekts.";

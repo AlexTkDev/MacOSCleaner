@@ -180,6 +180,7 @@ public final class AppSettings {
         static let scanResourceMode = "settings_scanResourceMode"
         static let scanResourceModeAutoAssigned = "settings_scanResourceModeAutoAssigned"
         static let hasShownResourceModeBanner = "settings_hasShownResourceModeBanner"
+        static let hasShownStarHint = "starHintShown"
         static let enableAI = "settings_enableAI"
         static let enableSiri = "settings_enableSiri"
         static let enableShortcutsAndAutomator = "settings_enableShortcutsAndAutomator"
@@ -344,6 +345,10 @@ public final class AppSettings {
         didSet { defaults.set(hasShownResourceModeBanner, forKey: Keys.hasShownResourceModeBanner) }
     }
 
+    public var hasShownStarHint: Bool {
+        didSet { defaults.set(hasShownStarHint, forKey: Keys.hasShownStarHint) }
+    }
+
     /// Manual mode selection from Settings: clears the auto-assigned flag and suppresses the one-time banner.
     public func selectScanResourceMode(_ mode: ScanResourceMode) {
         scanResourceMode = mode
@@ -427,6 +432,7 @@ public final class AppSettings {
             defaults.set(true, forKey: Keys.scanResourceModeAutoAssigned)
         }
         self.hasShownResourceModeBanner = defaults.bool(forKey: Keys.hasShownResourceModeBanner)
+        self.hasShownStarHint = defaults.bool(forKey: Keys.hasShownStarHint)
         policyCenter?.setConfiguredMode(resolvedResourceMode)
 
         self.bypassTrashOnUninstall = defaults.bool(forKey: Keys.bypassTrashOnUninstall)
@@ -484,6 +490,7 @@ public final class AppSettings {
             Keys.processRefreshInterval, Keys.processSortOption, Keys.uninstallerScanMode,
             Keys.projectArtifactsOlderThanDays,
             Keys.scanResourceMode, Keys.scanResourceModeAutoAssigned, Keys.hasShownResourceModeBanner,
+            Keys.hasShownStarHint,
             Keys.enableAI, Keys.enableSiri, Keys.enableShortcutsAndAutomator,
             Keys.enableDeveloperCachesCommand, Keys.enableStorageStatusCommand,
             Keys.enableCleanCategoryCommand, Keys.enableScheduledCleanupCommand,
@@ -506,6 +513,7 @@ public final class AppSettings {
         scanResourceMode = recommended
         scanResourceModeAutoAssigned = true
         hasShownResourceModeBanner = false
+        hasShownStarHint = false
         bypassTrashOnUninstall = false
         showRelatedFiles = true
         removeFromDockOnUninstall = true

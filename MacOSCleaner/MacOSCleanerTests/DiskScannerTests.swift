@@ -211,4 +211,222 @@ final class DiskScannerTests: XCTestCase {
         XCTAssertEqual(nonZeroArchives.count, 1)
         XCTAssertEqual(totalArchiveSize, nonZeroArchives[0].size)
     }
+
+    // MARK: - Tree Removal & Deletion Feedback (3.2.0)
+
+    private func makeIsolatedTrashContext() throws -> (
+        context: FileSystemContext,
+        scanRoot: URL,
+        trashDir: URL,
+        safety: SafetyManager
+    ) {
+        let context = try FileSystemContext.isolatedTestRoot()
+        let trashDir = context.homeDirectory.appendingPathComponent(".Trash", isDirectory: true)
+        let scanRoot = context.homeDirectory.appendingPathComponent("Downloads", isDirectory: true)
+        try FileManager.default.createDirectory(at: trashDir, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: scanRoot, withIntermediateDirectories: true)
+        let safety = SafetyManager(homeDirectory: context.homePath, fileSystemContext: context)
+        return (context, scanRoot, trashDir, safety)
+    }
+
+    @MainActor
+    private func waitForScanCompletion(_ viewModel: DiskAnalyzerViewModel) async throws {
+        var attempts = 0
+        while viewModel.isScanning && attempts < 50 {
+            try await Task.sleep(nanoseconds: 50_000_000)
+            attempts += 1
+        }
+        XCTAssertFalse(viewModel.isScanning)
+    }
+
+    @MainActor
+    func testRemoveNestedArchiveAndAppUpdatesFilteredListAndTreeTotals() async throws {
+        let isolated = try makeIsolatedTrashContext()
+        defer {
+            if let root = isolated.context.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+
+        let nestedDir = isolated.scanRoot.appendingPathComponent("sub/deep", isDirectory: true)
+        try FileManager.default.createDirectory(at: nestedDir, withIntermediateDirectories: true)
+
+        let archiveURL = nestedDir.appendingPathComponent("bundle.zip")
+        try Data(repeating: 0x11, count: 16_384).write(to: archiveURL)
+
+        let appMacOS = nestedDir.appendingPathComponent("Tool.app/Contents/MacOS", isDirectory: true)
+        try FileManager.default.createDirectory(at: appMacOS, withIntermediateDirectories: true)
+        try Data(repeating: 0x22, count: 24_576).write(to: appMacOS.appendingPathComponent("Tool"))
+        let appURL = nestedDir.appendingPathComponent("Tool.app", isDirectory: true)
+
+        let keepFile = nestedDir.appendingPathComponent("notes.txt")
+        try Data(repeating: 0x33, count: 4_096).write(to: keepFile)
+
+        let trashManager = TrashManager(
+            safetyManager: isolated.safety,
+            trashDirectoryURL: isolated.trashDir,
+            runningApplicationURLs: { [] },
+            mountedDiskImagePaths: { [] }
+        )
+        let viewModel = DiskAnalyzerViewModel(
+            trashManager: trashManager,
+            feedbackAutoDismissDuration: .seconds(60)
+        )
+        viewModel.startScan(for: isolated.scanRoot)
+        try await waitForScanCompletion(viewModel)
+
+        let initialRoot = try XCTUnwrap(viewModel.rootItem)
+        let initialSub = try XCTUnwrap(initialRoot.findItem(at: isolated.scanRoot.appendingPathComponent("sub")))
+        let initialDeep = try XCTUnwrap(initialRoot.findItem(at: nestedDir))
+
+        // Delete nested archive while .archives filter is active
+        viewModel.selectedCategory = .archives
+        let archiveItem = try XCTUnwrap(viewModel.displayedItems.first { $0.url.standardizedFileURL.path == archiveURL.standardizedFileURL.path })
+        viewModel.selectedItem = archiveItem
+        viewModel.quickLookURL = archiveItem.url
+
+        await viewModel.removeItem(archiveItem, bypassTrash: false)
+
+        XCTAssertTrue(viewModel.displayedItems.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: archiveURL.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: isolated.trashDir.appendingPathComponent("bundle.zip").path))
+        XCTAssertNil(viewModel.selectedItem)
+        XCTAssertNil(viewModel.quickLookURL)
+        XCTAssertEqual(viewModel.deletionFeedback?.fileName, "bundle.zip")
+        XCTAssertEqual(viewModel.deletionFeedback?.kind, .deletedToTrash(archiveItem.size))
+
+        let afterArchiveRoot = try XCTUnwrap(viewModel.rootItem)
+        XCTAssertEqual(afterArchiveRoot.size, initialRoot.size - archiveItem.size)
+        XCTAssertEqual(afterArchiveRoot.fileCount, initialRoot.fileCount - 1)
+        XCTAssertEqual(afterArchiveRoot.findItem(at: isolated.scanRoot.appendingPathComponent("sub"))?.size, initialSub.size - archiveItem.size)
+        XCTAssertEqual(afterArchiveRoot.findItem(at: nestedDir)?.fileCount, initialDeep.fileCount - 1)
+        XCTAssertEqual(viewModel.pathTrail.first?.size, afterArchiveRoot.size)
+
+        // Delete nested .app permanently while .apps filter is active
+        viewModel.selectedCategory = .apps
+        let appItem = try XCTUnwrap(viewModel.displayedItems.first { $0.url.standardizedFileURL.path == appURL.standardizedFileURL.path })
+        await viewModel.removeItem(appItem, bypassTrash: true)
+
+        XCTAssertTrue(viewModel.displayedItems.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: appURL.path))
+        XCTAssertEqual(viewModel.deletionFeedback?.fileName, "Tool.app")
+        XCTAssertEqual(viewModel.deletionFeedback?.kind, .deletedPermanently(appItem.size))
+
+        let finalRoot = try XCTUnwrap(viewModel.rootItem)
+        XCTAssertEqual(finalRoot.size, initialRoot.size - archiveItem.size - appItem.size)
+        XCTAssertEqual(finalRoot.fileCount, initialRoot.fileCount - 1 - appItem.fileCount)
+        XCTAssertEqual(finalRoot.findItem(at: nestedDir)?.fileCount, 1)
+    }
+
+    @MainActor
+    func testRemoveCurrentlyOpenSubfolderNavigatesPathTrailUp() async throws {
+        let isolated = try makeIsolatedTrashContext()
+        defer {
+            if let root = isolated.context.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+
+        let subDir = isolated.scanRoot.appendingPathComponent("OldFolder", isDirectory: true)
+        try FileManager.default.createDirectory(at: subDir, withIntermediateDirectories: true)
+        try Data(repeating: 0x44, count: 4_096).write(to: subDir.appendingPathComponent("a.bin"))
+
+        let trashManager = TrashManager(
+            safetyManager: isolated.safety,
+            trashDirectoryURL: isolated.trashDir,
+            runningApplicationURLs: { [] },
+            mountedDiskImagePaths: { [] }
+        )
+        let viewModel = DiskAnalyzerViewModel(
+            trashManager: trashManager,
+            feedbackAutoDismissDuration: .seconds(60)
+        )
+        viewModel.startScan(for: isolated.scanRoot)
+        try await waitForScanCompletion(viewModel)
+
+        let folderItem = try XCTUnwrap(viewModel.displayedItems.first { $0.name == "OldFolder" })
+        viewModel.drillDown(into: folderItem)
+        XCTAssertEqual(viewModel.pathTrail.count, 2)
+
+        await viewModel.removeItem(folderItem, bypassTrash: false)
+
+        XCTAssertEqual(viewModel.pathTrail.count, 1)
+        XCTAssertEqual(viewModel.currentItem?.url.standardizedFileURL.path, isolated.scanRoot.standardizedFileURL.path)
+        XCTAssertTrue(viewModel.displayedItems.isEmpty)
+        XCTAssertEqual(viewModel.rootItem?.fileCount, 0)
+        XCTAssertEqual(viewModel.rootItem?.size, 0)
+    }
+
+    @MainActor
+    func testRemoveItemReportsProtectedRunningAndMountedFailures() async throws {
+        let isolated = try makeIsolatedTrashContext()
+        defer {
+            if let root = isolated.context.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+
+        let appURL = isolated.scanRoot.appendingPathComponent("Running.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: appURL, withIntermediateDirectories: true)
+        let dmgURL = isolated.scanRoot.appendingPathComponent("Mounted.dmg")
+        try Data(repeating: 0x55, count: 1_024).write(to: dmgURL)
+
+        let trashManager = TrashManager(
+            safetyManager: isolated.safety,
+            trashDirectoryURL: isolated.trashDir,
+            runningApplicationURLs: { [appURL] },
+            mountedDiskImagePaths: { [dmgURL.standardizedFileURL.path] }
+        )
+        let viewModel = DiskAnalyzerViewModel(trashManager: trashManager)
+
+        // Protected path
+        let protectedItem = DiskItem(
+            url: URL(fileURLWithPath: "/Applications/Protected.app"),
+            name: "Protected.app",
+            isDirectory: true,
+            isPackage: true,
+            size: 100,
+            fileCount: 1,
+            fileType: .apps
+        )
+        await viewModel.removeItem(protectedItem)
+        if case .failed(.protectedPath) = viewModel.deletionFeedback?.kind {
+            // Expected
+        } else {
+            XCTFail("Expected .failed(.protectedPath), got \(String(describing: viewModel.deletionFeedback))")
+        }
+
+        // Running app
+        let runningItem = DiskItem(
+            url: appURL,
+            name: "Running.app",
+            isDirectory: true,
+            isPackage: true,
+            size: 100,
+            fileCount: 1,
+            fileType: .apps
+        )
+        await viewModel.removeItem(runningItem)
+        XCTAssertEqual(viewModel.deletionFeedback?.kind, .failed(.applicationRunning))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: appURL.path))
+
+        // Mounted DMG
+        let mountedItem = DiskItem(
+            url: dmgURL,
+            name: "Mounted.dmg",
+            isDirectory: false,
+            size: 1_024,
+            fileCount: 1,
+            fileType: .apps
+        )
+        await viewModel.removeItem(mountedItem)
+        XCTAssertEqual(viewModel.deletionFeedback?.kind, .failed(.diskImageMounted))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dmgURL.path))
+
+        // Busy & permission errors via failureReason
+        let busyError = NSError(domain: NSPOSIXErrorDomain, code: Int(EBUSY))
+        let permError = NSError(domain: NSPOSIXErrorDomain, code: Int(EACCES))
+        XCTAssertEqual(DiskAnalyzerViewModel.failureReason(for: busyError, url: dmgURL), .itemInUse)
+        XCTAssertEqual(DiskAnalyzerViewModel.failureReason(for: permError, url: dmgURL), .permissionDenied)
+    }
 }

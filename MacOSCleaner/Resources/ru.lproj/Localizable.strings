@@ -1198,6 +1198,7 @@
 "scan_updated_just_now" = "только что";
 "cleanup_restart_recommended_title" = "Рекомендуется перезагрузка";
 "cleanup_restart_recommended_body" = "Системные службы macOS могут удерживать удалённые кэши в памяти. Перезагрузка полностью освободит блоки APFS и обновит индексы.";
+"cleanup_star_hint_body" = "Если MacOS Cleaner пригодился, звезда на GitHub поможет другим людям его найти.";
 "uninstaller_restart_recommended_title" = "Рекомендуется перезагрузка";
 "uninstaller_restart_recommended_body" = "Удалены системные компоненты (демоны, расширения или плагины). Перезагрузите Mac для их полной выгрузки из памяти.";
 "restart_mac_button" = "Перезагрузить Mac…";
@@ -1234,3 +1235,13 @@
 "settings_scan_perf_limit_disk" = "Скорость сканирования упирается в диск и файловую систему, поэтому на базовых Apple Silicon и Intel режим Power ускоряет скан слабо, а нагрузку повышает заметно.";
 "settings_scan_perf_limit_fda" = "Без Full Disk Access часть разделов просканировать нельзя ни в одном режиме.";
 "settings_scan_perf_limit_next_scan" = "Смена режима во время скана применится со следующего скана.";
+
+/* Disk Analyzer Deletion Feedback (3.2.0) */
+"disk_analyzer_deleted_to_trash" = "«%1$@» перемещено в Корзину (%2$@)";
+"disk_analyzer_deleted_permanently" = "«%1$@» удалено безвозвратно (%2$@)";
+"disk_analyzer_delete_failed" = "Не удалось удалить «%1$@»: %2$@";
+"disk_analyzer_error_app_running" = "Приложение сейчас запущено. Завершите его и повторите попытку.";
+"disk_analyzer_error_dmg_mounted" = "Образ диска сейчас смонтирован. Извлеките его в Finder и повторите попытку.";
+"disk_analyzer_error_in_use" = "Файл сейчас используется macOS или другим процессом.";
+"disk_analyzer_error_protected_path" = "Путь защищён правилами безопасности (%@).";
+"disk_analyzer_error_permission_denied" = "Недостаточно прав для изменения этого элемента.";
