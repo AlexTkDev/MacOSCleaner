@@ -206,7 +206,6 @@ public enum EmbeddedCleanupPaths {
         CleanupPath(path: "~/Library/Caches/zig", category: .languageCaches),
         CleanupPath(path: "~/Library/Caches/zls", category: .languageCaches),
         // JS / TS / Web
-        CleanupPath(path: "~/.bun/install/cache", category: .languageCaches),
         CleanupPath(path: "~/.bun/tmp", category: .languageCaches),
         CleanupPath(path: "~/.turbo/cache", category: .languageCaches),
         CleanupPath(path: "~/.deno/cache", category: .languageCaches),
@@ -225,10 +224,12 @@ public enum EmbeddedCleanupPaths {
         CleanupPath(path: "~/Library/Caches/ms-playwright", category: .languageCaches),
         CleanupPath(path: "~/.cache/puppeteer", category: .languageCaches),
         // Python
-        CleanupPath(path: "~/Library/Caches/pypoetry", category: .languageCaches),
+        CleanupPath(path: "~/Library/Caches/pypoetry/cache", category: .languageCaches),
+        CleanupPath(path: "~/Library/Caches/pypoetry/artifacts", category: .languageCaches),
         CleanupPath(path: "~/Library/Caches/uv", category: .languageCaches),
         CleanupPath(path: "~/.cache/pip", category: .languageCaches),
-        CleanupPath(path: "~/.cache/pypoetry", category: .languageCaches),
+        CleanupPath(path: "~/.cache/pypoetry/cache", category: .languageCaches),
+        CleanupPath(path: "~/.cache/pypoetry/artifacts", category: .languageCaches),
         CleanupPath(path: "~/.cache/uv", category: .languageCaches),
         CleanupPath(path: "~/.cache/hatch", category: .languageCaches),
         CleanupPath(path: "~/.rye/cache", category: .languageCaches),

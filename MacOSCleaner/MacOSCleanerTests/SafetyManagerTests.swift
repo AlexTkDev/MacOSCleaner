@@ -778,4 +778,33 @@ final class SafetyManagerTests: XCTestCase {
             )
         }
     }
+
+    func testPackageManagersAndDBClientTrapsProtectedDuringCleanup() {
+        let blocked = [
+            "\(home)/Library/Application Support/com.tinyapp.TablePlus/Cache/Favorite/query.sql",
+            "\(home)/Library/Application Support/com.tableplus.TablePlus/Temp/draft.sql",
+            "\(home)/Library/Caches/pypoetry/virtualenvs/myproj-py312",
+            "\(home)/.bun/install/cache/links/pkg",
+            "\(home)/Library/Application Support/Postman/Partitions/default",
+            "\(home)/Library/DBeaverData/workspace6/General/.dbeaver/data-sources.json",
+            "\(home)/Library/Application Support/Epic/EpicGamesLauncher/Data/Manifests/UE5.item",
+            "\(home)/Library/org.swift.swiftpm/security/fingerprints",
+            "\(home)/.local/state/mise/tracked-configs",
+            "\(home)/.android/debug.keystore",
+            "\(home)/.yarnrc.yml",
+            "\(home)/.bunfig.toml",
+            "\(home)/.config/pip/pip.conf",
+            "\(home)/.config/uv/uv.toml",
+            "\(home)/.m2/settings-security.xml",
+            "\(home)/.nuget/NuGet/NuGet.Config",
+            "\(home)/.local/share/unity3d/Unity/Unity_lic.ulf",
+            "\(home)/.cargo/config.toml",
+        ]
+        for path in blocked {
+            XCTAssertThrowsError(
+                try safetyManager.validate(url: URL(fileURLWithPath: path), policy: .cleanup),
+                "cleanup must protect \(path)"
+            )
+        }
+    }
 }

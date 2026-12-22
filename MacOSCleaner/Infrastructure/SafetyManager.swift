@@ -964,14 +964,49 @@ public struct SafetyManager: Sendable {
             "settings.json", "launch.json", "tasks.json",
             "extensions.json", "keybindings.json",
             ".env", "credentials", "credentials.toml",
-            ".npmrc", ".yarnrc", ".pypirc",
-            "gradle.properties", "settings.xml", ".claude.json",
-            "claude_desktop_config.json", "mcp.json", "mcp_config.json",
+            ".npmrc", ".yarnrc", ".yarnrc.yml", ".pypirc", ".bunfig.toml",
+            "gradle.properties", "settings.xml", "settings-security.xml",
+            "pip.conf", "uv.toml", "debug.keystore", "adbkey", "adbkey.pub",
+            "nuget.config", ".netrc", ".condarc", ".mambarc", "com.xk72.charles.config",
+            ".claude.json", "claude_desktop_config.json", "mcp.json", "mcp_config.json",
             "claude.md", "agents.md", "gemini.md", ".cursorrules", ".windsurfrules",
             "opencode.db", "id_ed25519",
             ".aider.conf.yml", ".aider.model.settings.yml", ".aider.model.metadata.json", ".aider.chat.history.md",
         ]
         if protectedConfigFiles.contains(fileName) || fileName.hasPrefix(".env.") {
+            return path
+        }
+
+        // Critical DB/API/proxy, game engine, and package manager traps that must never be auto-cleaned.
+        let protectedToolRoots = [
+            "/application support/com.tinyapp.tableplus/",
+            "/application support/com.tableplus.tableplus/",
+            "/pypoetry/virtualenvs/",
+            "/.bun/install/cache/links/",
+            "/application support/postman/indexeddb/",
+            "/application support/postman/local storage/",
+            "/application support/postman/storage/",
+            "/application support/postman/partitions/",
+            "/application support/beekeeper-studio/",
+            "/application support/mongodb compass/connections/",
+            "/application support/com.proxyman.nsproxy/",
+            "/application support/epic/epicgameslauncher/data/manifests/",
+            "/library/org.swift.swiftpm/configuration/",
+            "/library/org.swift.swiftpm/security/",
+            "/.config/mise/",
+            "/.local/state/mise/",
+            "/.local/share/mise/installs/",
+            "/.local/share/mise/shims/",
+        ]
+        if protectedToolRoots.contains(where: { lowerPath.contains($0) })
+            || lowerPath.hasSuffix("/pypoetry/virtualenvs")
+            || lowerPath.hasSuffix("/.bun/install/cache/links")
+            || lowerPath.hasSuffix("/library/application support/go/env")
+            || (lowerPath.contains("/library/dbeaverdata/workspace6/") && !fileName.hasSuffix(".log"))
+            || (lowerPath.contains("/application support/insomnia/") && fileName.hasSuffix(".db"))
+            || (lowerPath.contains("unity") && fileName.hasSuffix(".ulf"))
+            || (lowerPath.contains("/pypoetry/") && fileName == "auth.toml")
+            || (lowerPath.contains("/.cargo/") && fileName == "config.toml") {
             return path
         }
 

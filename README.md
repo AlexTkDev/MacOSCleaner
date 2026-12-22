@@ -109,7 +109,7 @@
 ## ✨ Features
 
 ### 🧹 Smart Cleanup
-- Scans **41 cleanup categories** across system caches, user logs, browser caches, **309** applications, and **114** developer toolchains (Xcode, Docker, `uv`, `mise`, Rust, Go `modcache`, Python, Node, CocoaPods).
+- Scans **41 cleanup categories** across system caches, user logs, browser caches, **311** applications, and **117** developer toolchains (Xcode, Docker, `uv`, `mise`, Rust, Go `modcache`, Python, Node, CocoaPods).
 - Detects old project build folders (checked by project markers), forgotten installers (`.dmg`, `.pkg`, `.iso`, `.zip` inspected without mounting), local AI models (Ollama, Hugging Face, LM Studio, MLX, Whisper), Claude Code and WhisperKit caches, and safe Time Machine snapshot thinning (`thinlocalsnapshots`).
 - Browser cleanup targets exact cache templates per bundle ID — profiles and extensions stay untouched. Review-only items are unchecked by default.
 - Scan performance in Settings → Cleanup is **Economy** (utility priority) or **Power** (performance cores, high priority), applied app-wide across all scan sections. First launch selects the mode from hardware (≤ 4 P-cores or ≤ 8 GB RAM defaults to Economy; higher-core Apple Silicon defaults to Power), and Power steps down to Economy in Low Power Mode or under thermal pressure. Both modes scan the same categories; timed-out categories and directory sizing retry once at `2×` timeout (with `Size unknown` fallback instead of silent drops).
@@ -117,7 +117,7 @@
 
 ### 🗑️ App Uninstaller & Leftovers
 - Finds apps in `/Applications`, `~/Applications`, and writable `/Volumes/.../Applications` (including symlinked `.app` targets), even when Spotlight indexing is off.
-- Runs a fast indexed deep scan across **30** evidence signals and **2,575** known remnant paths using bounded concurrency and low memory.
+- Runs a fast indexed deep scan across **30** evidence signals and **2,640** known remnant paths using bounded concurrency and low memory.
 - Uses a 3-stage removal pipeline (soft quit → `launchd` bootout → Trash) with automatic Dock cleanup, inline TCC chips, Intel-only badges, and word-boundary matching to avoid false positives.
 - Standalone Leftovers scanner supports admin escalation, groups `LaunchAgents`/`LaunchDaemons` under `Launch Agents`, preserves versioned plist names (such as `python3.8.plist`), and checks active Homebrew (`homebrew.mxcl.*`, `homebrew.cask.*`), MacPorts, and Nix services so CLI tools are not flagged.
 - Shows a restart banner when removing system daemons, `.kext`/`.systemextension` bundles, privileged helpers, or hardware plug-ins.
