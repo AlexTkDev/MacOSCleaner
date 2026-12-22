@@ -138,7 +138,7 @@
 "about_website" = "웹사이트";
 "about_star_github" = "GitHub에서 별표 주기 ⭐";
 "settings_about_star_github" = "GitHub에서 별표 주기 ⭐";
-"about_copyright" = "© 2026 AlexTkDev. All rights reserved.";
+"about_copyright" = "© 2027 AlexTkDev. All rights reserved.";
 "about_orcid" = "ORCID 0009-0002-8907-5406";
 
 /* Dashboard View */
@@ -1156,6 +1156,17 @@
 "privacy_net_ats_exceptions" = "ATS 예외 도메인: %@";
 "privacy_net_url_schemes" = "URL 스킴: %@";
 "privacy_net_helpers" = "내장 헬퍼: %@";
+"privacy_net_state_closed" = "닫힘";
+"privacy_net_state_listen" = "수신 대기";
+"privacy_net_state_syn_sent" = "SYN 전송됨";
+"privacy_net_state_syn_rcvd" = "SYN 수신됨";
+"privacy_net_state_established" = "연결됨";
+"privacy_net_state_close_wait" = "종료 대기";
+"privacy_net_state_fin_wait_1" = "FIN 대기 1";
+"privacy_net_state_closing" = "종료 중";
+"privacy_net_state_last_ack" = "마지막 ACK";
+"privacy_net_state_fin_wait_2" = "FIN 대기 2";
+"privacy_net_state_time_wait" = "시간 대기";
 "privacy_ext_source_store" = "스토어";
 "privacy_ext_source_sideload" = "사이드로드";
 "privacy_ext_source_system" = "시스템";
@@ -1432,20 +1443,20 @@
 "uninstaller_clean_selected" = "선택 항목 정리";
 
 /* AI & MCP process diagnostics */
-"settings_ai_idle_title" = "Idle AI Agent Threshold";
-"settings_ai_idle_sub" = "Flag interactive CLI AI agents as idle when their terminal has no input for this duration";
-"settings_ai_idle_hours" = "%d hr";
-"settings_ai_idle_never" = "Never";
-"processes_ai_orphans_pill_format" = "AI & MCP Orphans (%d · %@)";
-"processes_ai_back_to_all" = "All Processes";
-"processes_ai_clean_orphans_format" = "Clean Orphans (%d)";
-"processes_ai_graceful_quit" = "Graceful Quit";
-"processes_ai_badge_orphaned_mcp" = "Orphaned MCP";
-"processes_ai_badge_orphaned_worker" = "Orphaned Worker";
-"processes_ai_badge_idle_agent" = "Idle Agent";
-"processes_ai_badge_active" = "Active";
-"processes_ai_children_format" = "Child processes (%d)";
-"processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+"settings_ai_idle_title" = "AI 에이전트 유휴 기준";
+"settings_ai_idle_sub" = "대화형 CLI AI 에이전트의 터미널에 이 시간 동안 입력이 없으면 유휴로 표시합니다";
+"settings_ai_idle_hours" = "%d시간";
+"settings_ai_idle_never" = "안 함";
+"processes_ai_orphans_pill_format" = "AI 및 MCP 고아 프로세스 (%d · %@)";
+"processes_ai_back_to_all" = "모든 프로세스";
+"processes_ai_clean_orphans_format" = "고아 프로세스 정리 (%d)";
+"processes_ai_graceful_quit" = "정상 종료";
+"processes_ai_badge_orphaned_mcp" = "고아 MCP";
+"processes_ai_badge_orphaned_worker" = "고아 워커";
+"processes_ai_badge_idle_agent" = "유휴 에이전트";
+"processes_ai_badge_active" = "활성";
+"processes_ai_children_format" = "자식 프로세스 (%d)";
+"processes_ai_reclaimed_format" = "AI/MCP 프로세스 %d개 종료 · %@ 회수";
 
 /* Data safety */
 "leftover_review_license" = "라이선스가 포함되어 있을 수 있음";

@@ -138,7 +138,7 @@
 "about_website" = "الموقع";
 "about_star_github" = "أضف نجمة على GitHub ⭐";
 "settings_about_star_github" = "أضف نجمة على GitHub ⭐";
-"about_copyright" = "© 2026 AlexTkDev. جميع الحقوق محفوظة.";
+"about_copyright" = "© 2027 AlexTkDev. جميع الحقوق محفوظة.";
 "about_orcid" = "ORCID 0009-0002-8907-5406";
 
 /* Dashboard View */
@@ -152,7 +152,7 @@
 "dashboard_memory" = "الذاكرة";
 "dashboard_disk_usage" = "استخدام القرص";
 "dashboard_used" = "مستخدَم";
-"dashboard_free" = "متاح";
+"dashboard_free" = "فارغ";
 "dashboard_total" = "الإجمالي";
 "dashboard_statistics" = "إحصاءات";
 "dashboard_total_freed" = "إجمالي المساحة المحررة";
@@ -325,7 +325,7 @@
 "cleanup_base_section_title" = "التنظيف الأساسي · افتراضي";
 "cleanup_base_system_cache" = "ذاكرة النظام المؤقتة";
 "cleanup_base_app_logs" = "سجلات التطبيقات";
-"cleanup_base_browser_cache" = "ذاكرة المتصفح المؤقتة";
+"cleanup_base_browser_cache" = "ذاكرة المتصفح";
 "cleanup_base_trash" = "سلة المهملات";
 "cleanup_badge_password" = "كلمة السر";
 "cleanup_additional_options" = "خيارات إضافية";
@@ -653,7 +653,7 @@
 "uninstaller.evidence_category.metadata" = "بيانات الملف الوصفية";
 "uninstaller.evidence_category.content" = "تحليل المحتوى";
 "uninstaller.evidence_category.graph" = "انتشار المخطط";
-"uninstaller.evidence_category.launch_services" = "Launch Services";
+"uninstaller.evidence_category.launch_services" = "خدمات التشغيل";
 
 /* Evidence Descriptions */
 "uninstaller.evidence.bundleIDExact.title" = "معرّف الحزمة مطابق";
@@ -714,7 +714,7 @@
 "uninstaller.evidence.flutterBuild.description" = "مخرج بناء Flutter.";
 "uninstaller.evidence.parentDirectory.title" = "المجلد الأصل";
 "uninstaller.evidence.parentDirectory.description" = "تم العثور عليه في مجلد مرتبط بالتطبيق.";
-"uninstaller.evidence.launchServicesRegistered.title" = "Launch Services";
+"uninstaller.evidence.launchServicesRegistered.title" = "خدمات التشغيل";
 "uninstaller.evidence.launchServicesRegistered.description" = "مسجّل في قاعدة بيانات Launch Services.";
 
 /* Permissions - Missing Access Descriptions */
@@ -1059,7 +1059,7 @@
 "startup_badge_invalid_sig" = "توقيع غير صالح";
 "startup_badge_adhoc" = "توقيع محلي";
 "startup_badge_apple" = "Apple";
-"startup_badge_notarized" = "Notarized";
+"startup_badge_notarized" = "موثّق";
 "startup_badge_missing_binary" = "الملف غير موجود";
 "startup_badge_tmp_location" = "يعمل من /tmp";
 "startup_badge_hidden_location" = "مجلد مخفي";
@@ -1156,6 +1156,17 @@
 "privacy_net_ats_exceptions" = "استثناءات ATS: %@";
 "privacy_net_url_schemes" = "مخططات URL: %@";
 "privacy_net_helpers" = "المساعدات المضمنة: %@";
+"privacy_net_state_closed" = "مغلق";
+"privacy_net_state_listen" = "يستمع";
+"privacy_net_state_syn_sent" = "تم إرسال SYN";
+"privacy_net_state_syn_rcvd" = "تم استلام SYN";
+"privacy_net_state_established" = "متصل";
+"privacy_net_state_close_wait" = "انتظار الإغلاق";
+"privacy_net_state_fin_wait_1" = "انتظار FIN 1";
+"privacy_net_state_closing" = "جارٍ الإغلاق";
+"privacy_net_state_last_ack" = "آخر ACK";
+"privacy_net_state_fin_wait_2" = "انتظار FIN 2";
+"privacy_net_state_time_wait" = "انتظار المهلة";
 "privacy_ext_source_store" = "المتجر";
 "privacy_ext_source_sideload" = "تثبيت خارجي";
 "privacy_ext_source_system" = "النظام";
@@ -1226,8 +1237,8 @@
 
 /* Scan Resource Performance & Economy Banner (3.1.0) */
 "cleanup_size_unknown" = "الحجم غير معروف";
-"scan_resource_mode.economy" = "Economy";
-"scan_resource_mode.power" = "Power";
+"scan_resource_mode.economy" = "اقتصادي";
+"scan_resource_mode.power" = "أداء";
 "scan_resource_mode.economy.desc" = "يعمل بأولوية معالج معتدلة ليبقى النظام والتطبيقات الأخرى سريعة الاستجابة. النتائج وجودة التنظيف متطابقتان.";
 "scan_resource_mode.power.desc" = "يستخدم جميع أنوية الأداء بأولوية عالية. أسرع على أجهزة Apple Silicon متعددة الأنوية مع SSD سريع. يتحول تلقائيًا إلى Economy في نمط الطاقة المنخفضة أو عند ارتفاع الحرارة.";
 "resource_mode_banner_message" = "تم تفعيل وضع الفحص Economy ‏(%1$@، أنوية الأداء: %2$d). يجري الفحص بحمل منخفض على المعالج للحفاظ على سلاسة النظام. النتائج مطابقة تمامًا. للتغيير: الإعدادات ← التنظيف ← أداء الفحص. ينطبق على جميع الأقسام.";
@@ -1299,8 +1310,8 @@
 "disk_analyzer_inaccessible_folders" = "مجلدات تم تخطيها بسبب الأذونات";
 "disk_analyzer_inaccessible_count" = "تم تخطي %lld مجلد بدون إذن";
 "disk_analyzer_hidden_space" = "مساحة غير مفحوصة: %@";
-"duplicate_badge_clone" = "APFS Clone";
-"duplicate_badge_hardlink" = "Hardlink";
+"duplicate_badge_clone" = "نسخة APFS";
+"duplicate_badge_hardlink" = "رابط صلب";
 "duplicate_clone_help" = "هذا الملف يشارك كتل APFS مع نسخة أخرى. حذف نسخة واحدة يحرر البايتات الفريدة فقط حتى تُحذف كل النسخ.";
 "duplicate_hardlink_help" = "هذا المسار اسم آخر لنفس inode. حذف رابط واحد يحرر 0 بايت حتى تُحذف كل الروابط.";
 "dashboard_purgeable" = "قابل للإزالة";
@@ -1432,20 +1443,20 @@
 "uninstaller_clean_selected" = "تنظيف المحدد";
 
 /* AI & MCP process diagnostics */
-"settings_ai_idle_title" = "Idle AI Agent Threshold";
-"settings_ai_idle_sub" = "Flag interactive CLI AI agents as idle when their terminal has no input for this duration";
-"settings_ai_idle_hours" = "%d hr";
-"settings_ai_idle_never" = "Never";
-"processes_ai_orphans_pill_format" = "AI & MCP Orphans (%d · %@)";
-"processes_ai_back_to_all" = "All Processes";
-"processes_ai_clean_orphans_format" = "Clean Orphans (%d)";
-"processes_ai_graceful_quit" = "Graceful Quit";
-"processes_ai_badge_orphaned_mcp" = "Orphaned MCP";
-"processes_ai_badge_orphaned_worker" = "Orphaned Worker";
-"processes_ai_badge_idle_agent" = "Idle Agent";
-"processes_ai_badge_active" = "Active";
-"processes_ai_children_format" = "Child processes (%d)";
-"processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+"settings_ai_idle_title" = "حد خمول وكيل الذكاء الاصطناعي";
+"settings_ai_idle_sub" = "اعتبار وكلاء الذكاء الاصطناعي التفاعليين في الطرفية خاملين إذا لم يكن هناك إدخال خلال هذه المدة";
+"settings_ai_idle_hours" = "%d س";
+"settings_ai_idle_never" = "أبدًا";
+"processes_ai_orphans_pill_format" = "عمليات AI وMCP اليتيمة (%d · %@)";
+"processes_ai_back_to_all" = "كل العمليات";
+"processes_ai_clean_orphans_format" = "تنظيف اليتيمة (%d)";
+"processes_ai_graceful_quit" = "إنهاء لطيف";
+"processes_ai_badge_orphaned_mcp" = "MCP يتيم";
+"processes_ai_badge_orphaned_worker" = "عامل يتيم";
+"processes_ai_badge_idle_agent" = "وكيل خامل";
+"processes_ai_badge_active" = "نشط";
+"processes_ai_children_format" = "العمليات الفرعية (%d)";
+"processes_ai_reclaimed_format" = "أُنهيت %d من عمليات AI/MCP · استُعيد %@";
 
 /* Data safety */
 "leftover_review_license" = "قد يحتوي على ترخيص";

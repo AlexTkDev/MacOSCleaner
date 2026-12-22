@@ -253,7 +253,7 @@ public struct CleanupView: View {
                                         .foregroundStyle(.secondary)
                                         .frame(width: 20)
 
-                                    Text(item.label)
+                                    Text(item.displayLabel)
                                         .font(.subheadline)
                                         .lineLimit(1)
                                         .truncationMode(.middle)
@@ -294,7 +294,7 @@ public struct CleanupView: View {
                                             .padding(.top, 2)
 
                                         VStack(alignment: .leading, spacing: 2) {
-                                            Text(item.label)
+                                            Text(item.displayLabel)
                                                 .font(.subheadline)
                                             Text(item.reason)
                                                 .font(.caption)
@@ -596,7 +596,7 @@ public struct CleanupView: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
-                        Text(category.label)
+                        Text(category.displayLabel)
                             .font(.system(.subheadline, weight: .semibold))
                             .foregroundColor(.primary)
                         if isDevCategory(category.category) {
@@ -670,7 +670,7 @@ public struct CleanupView: View {
         switch risk {
         case .safe: return .green
         case .rebuildable: return .blue
-        case .userData: return .orange
+        case .userData: return .red
         case .protected: return .secondary
         }
     }
@@ -869,6 +869,7 @@ struct CleanupFileRow: View {
     @State private var verdict: AIExplanationResult.Verdict? = nil
     @State private var isGenerating = false
     @State private var errorMessage: String? = nil
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -890,11 +891,12 @@ struct CleanupFileRow: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.path ?? item.label)
+                    Text(item.path ?? item.displayLabel)
                         .font(.system(.caption, design: .monospaced))
-                        .foregroundColor(.primary)
+                        .foregroundColor(item.risk == .userData ? .red : .primary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .environment(\.layoutDirection, item.path == nil ? layoutDirection : .leftToRight)
 
                     if let date = item.modificationDate {
                         Text(date.formatted(.dateTime.day().month().year().locale(LanguageManager.shared.currentLocale)))

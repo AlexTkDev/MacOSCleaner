@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 public extension String {
     var localized: String {
@@ -32,10 +33,11 @@ enum LocalizedPlural {
 public extension ByteCountFormatter {
     static func localizedString(fromByteCount count: Int64, countStyle: ByteCountFormatter.CountStyle) -> String {
         if abs(count) < 1000 {
-            let isRussian = LanguageManager.shared.currentLocale.language.languageCode?.identifier == "ru" ||
-                            LanguageManager.shared.currentLocale.language.languageCode?.identifier == "uk"
-            let unit = isRussian ? "Б" : "B"
-            return "\(count) \(unit)"
+            return String(
+                format: "format_bytes_b".localized,
+                locale: LanguageManager.shared.currentLocale,
+                count
+            )
         }
         let style: ByteCountFormatStyle.Style = (countStyle == .memory) ? .memory : .file
         return count.formatted(.byteCount(style: style).locale(LanguageManager.shared.currentLocale))
@@ -55,10 +57,7 @@ public extension Int64 {
             return self.formatted(.byteCount(style: style, allowedUnits: [.gb]).locale(locale))
         }
         if abs(self) < 1000 {
-            let isRussian = locale.language.languageCode?.identifier == "ru" ||
-                            locale.language.languageCode?.identifier == "uk"
-            let unit = isRussian ? "Б" : "B"
-            return "\(self) \(unit)"
+            return String(format: "format_bytes_b".localized, locale: locale, self)
         }
         return self.formatted(.byteCount(style: style).locale(locale))
     }
@@ -71,5 +70,27 @@ public extension DateFormatter {
         f.timeStyle = timeStyle
         f.locale = LanguageManager.shared.currentLocale
         return f
+    }
+}
+
+public extension Date {
+    func formattedLocalized(
+        date: Date.FormatStyle.DateStyle,
+        time: Date.FormatStyle.TimeStyle
+    ) -> String {
+        formatted(
+            Date.FormatStyle(
+                date: date,
+                time: time,
+                locale: LanguageManager.shared.currentLocale
+            )
+        )
+    }
+}
+
+public extension View {
+    /// Keep IPs, bundle IDs, and paths in LTR even when the app language is Arabic.
+    func latinTechnicalText() -> some View {
+        environment(\.layoutDirection, .leftToRight)
     }
 }

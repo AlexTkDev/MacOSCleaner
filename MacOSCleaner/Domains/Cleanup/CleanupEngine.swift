@@ -2431,7 +2431,7 @@ extension CleanupEngine {
             "Library", ".Trash", ".gradle", ".pub-cache", ".cargo", ".rustup", ".npm", ".cache",
         ]
         let skipAnyLevel: Set<String> = [".git", "node_modules", ".build", "DerivedData"]
-        let skipExtensions: Set<String> = ["dmg", "pkg", "iso", "ipsw"]
+        let skipExtensions: Set<String> = ["dmg", "pkg", "iso", "ipsw", "vmdk", "vhd", "vhdx"]
         let skipPackages: Set<String> = [
             "app", "photoslibrary", "fcpbundle", "logicx", "imovielibrary",
             "musiclibrary", "vmwarevm", "utm", "pvm", "sparsebundle", "xcarchive", "band"
@@ -2487,7 +2487,22 @@ extension CleanupEngine {
                 continue
             }
 
-            guard !isDir else { continue }
+            // A VM disk holds every container, volume and guest file; losing it is unrecoverable.
+            if lastName.lowercased().hasSuffix(".img.raw")
+                || VirtualizationAppProfile.all.contains(where: {
+                    $0.matchesUserDataEntry(name: lastName, isDirectoryOrPackage: isDir)
+                }) {
+                if isDir { enumerator.skipDescendants() }
+                continue
+            }
+
+            if isDir {
+                // Regenerable build output would bury the files that actually need a review.
+                if ProjectArtifactRules.isArtifact(at: stdURL, home: homeURL.path, fileManager: localFM) {
+                    enumerator.skipDescendants()
+                }
+                continue
+            }
 
             if let values, FileManager.isNotDownloadedUbiquitous(values) {
                 continue

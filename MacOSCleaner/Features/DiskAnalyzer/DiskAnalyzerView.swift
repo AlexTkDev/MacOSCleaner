@@ -113,7 +113,7 @@ public struct DiskAnalyzerView: View {
                 Button {
                     viewModel.resetToIdle()
                 } label: {
-                    Image(systemName: "chevron.left")
+                    Image(systemName: "chevron.backward")
                 }
                 .secondaryGlassButtonStyle()
                 .help("disk_analyzer_new_analysis".localized)
@@ -278,7 +278,7 @@ public struct DiskAnalyzerView: View {
                     viewModel.navigateUp()
                 }
             }) {
-                Image(systemName: "chevron.left")
+                Image(systemName: "chevron.backward")
                     .font(.body.weight(.semibold))
             }
             .buttonStyle(.plain)
@@ -315,7 +315,7 @@ public struct DiskAnalyzerView: View {
                         .buttonStyle(.plain)
                         
                         if !isLast {
-                            Image(systemName: "chevron.right")
+                            Image(systemName: "chevron.forward")
                                 .font(.caption2)
                                 .foregroundColor(.secondary.opacity(0.6))
                         }
@@ -494,7 +494,7 @@ struct DiskItemRow: View {
                             .truncationMode(.middle)
                         
                         if item.isDirectory && !item.isPackage {
-                            Image(systemName: "chevron.right")
+                            Image(systemName: "chevron.forward")
                                 .font(.caption2)
                                 .foregroundColor(.secondary.opacity(0.7))
                         }

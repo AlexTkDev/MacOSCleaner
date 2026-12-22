@@ -454,6 +454,32 @@ public struct NetworkSocketItem: Identifiable, Sendable, Hashable {
         self.remote = remote
         self.state = state
     }
+
+    public var localizedState: String? {
+        guard let state else { return nil }
+        return NetworkTCPState.localizedName(for: state)
+    }
+}
+
+enum NetworkTCPState {
+    static func localizedName(for raw: String) -> String {
+        let key: String
+        switch raw {
+        case "CLOSED": key = "privacy_net_state_closed"
+        case "LISTEN": key = "privacy_net_state_listen"
+        case "SYN_SENT": key = "privacy_net_state_syn_sent"
+        case "SYN_RCVD": key = "privacy_net_state_syn_rcvd"
+        case "ESTABLISHED": key = "privacy_net_state_established"
+        case "CLOSE_WAIT": key = "privacy_net_state_close_wait"
+        case "FIN_WAIT_1": key = "privacy_net_state_fin_wait_1"
+        case "CLOSING": key = "privacy_net_state_closing"
+        case "LAST_ACK": key = "privacy_net_state_last_ack"
+        case "FIN_WAIT_2": key = "privacy_net_state_fin_wait_2"
+        case "TIME_WAIT": key = "privacy_net_state_time_wait"
+        default: return raw
+        }
+        return key.localized
+    }
 }
 
 public struct StaticNetworkProfile: Sendable, Hashable {

@@ -384,7 +384,7 @@ public struct OrphanedResidualsView: View {
                         viewModel.expandedOrphanGroupIDs.insert(group.id)
                     }
                 } label: {
-                    Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                    Image(systemName: isExpanded ? "chevron.down" : "chevron.forward")
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)

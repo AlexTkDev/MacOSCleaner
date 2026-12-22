@@ -147,6 +147,36 @@ final class LanguageManagerTests: XCTestCase {
         LanguageManager.shared.setLanguage(.french)
         XCTAssertTrue(gigabytes.formattedByteCount().contains("Go"))
 
+        LanguageManager.shared.setLanguage(.arabic)
+        XCTAssertTrue(Int64(0).formattedByteCount().contains("بايت"))
+        XCTAssertEqual("dashboard_free".localized, "فارغ")
+        XCTAssertEqual("dashboard_available".localized, "المتاح")
+        XCTAssertEqual("processes_ai_back_to_all".localized, "كل العمليات")
+        XCTAssertEqual(NetworkTCPState.localizedName(for: "ESTABLISHED"), "متصل")
+
         LanguageManager.shared.setLanguage(.english)
+        XCTAssertEqual(NetworkTCPState.localizedName(for: "ESTABLISHED"), "Established")
+    }
+
+    func testDiskCategoryLabelFollowsLanguageWithoutRescan() {
+        LanguageManager.shared.setLanguage(.english)
+        let item = DiskCategoryItem(
+            id: "other",
+            labelKey: "dashboard_radar_other",
+            bytes: 1,
+            color: .gray
+        )
+        XCTAssertEqual(item.label, "Other")
+
+        LanguageManager.shared.setLanguage(.arabic)
+        XCTAssertEqual(item.label, "أخرى")
+    }
+
+    func testCleanupGroupTitleRemapsAfterLanguageSwitch() {
+        LanguageManager.shared.setLanguage(.english)
+        let englishTitle = CleanupCategory.appCaches.localizedTitle
+        LanguageManager.shared.setLanguage(.arabic)
+        XCTAssertEqual(CleanupCategory.localizedGroupTitle(for: englishTitle), CleanupCategory.appCaches.localizedTitle)
+        XCTAssertNotEqual(CleanupCategory.appCaches.localizedTitle, englishTitle)
     }
 }

@@ -137,7 +137,7 @@
 "about_website" = "ウェブサイト";
 "about_star_github" = "GitHub でスターを付ける ⭐";
 "settings_about_star_github" = "GitHub でスターを付ける ⭐";
-"about_copyright" = "© 2026 AlexTkDev. All rights reserved.";
+"about_copyright" = "© 2027 AlexTkDev. All rights reserved.";
 "about_orcid" = "ORCID 0009-0002-8907-5406";
 
 /* Dashboard View */
@@ -1119,6 +1119,17 @@
 "privacy_net_ats_exceptions" = "ATS例外ドメイン: %@";
 "privacy_net_url_schemes" = "URLスキーム: %@";
 "privacy_net_helpers" = "埋め込みヘルパー: %@";
+"privacy_net_state_closed" = "クローズ";
+"privacy_net_state_listen" = "待受";
+"privacy_net_state_syn_sent" = "SYN送信";
+"privacy_net_state_syn_rcvd" = "SYN受信";
+"privacy_net_state_established" = "確立";
+"privacy_net_state_close_wait" = "クローズ待ち";
+"privacy_net_state_fin_wait_1" = "FIN待ち1";
+"privacy_net_state_closing" = "クローズ中";
+"privacy_net_state_last_ack" = "最終ACK";
+"privacy_net_state_fin_wait_2" = "FIN待ち2";
+"privacy_net_state_time_wait" = "タイムウェイト";
 "privacy_ext_source_store" = "ストア";
 "privacy_ext_source_sideload" = "サイドロード";
 "privacy_ext_source_system" = "システム";
@@ -1395,20 +1406,20 @@
 "uninstaller_clean_selected" = "選択項目を削除";
 
 /* AI & MCP process diagnostics */
-"settings_ai_idle_title" = "Idle AI Agent Threshold";
-"settings_ai_idle_sub" = "Flag interactive CLI AI agents as idle when their terminal has no input for this duration";
-"settings_ai_idle_hours" = "%d hr";
-"settings_ai_idle_never" = "Never";
-"processes_ai_orphans_pill_format" = "AI & MCP Orphans (%d · %@)";
-"processes_ai_back_to_all" = "All Processes";
-"processes_ai_clean_orphans_format" = "Clean Orphans (%d)";
-"processes_ai_graceful_quit" = "Graceful Quit";
-"processes_ai_badge_orphaned_mcp" = "Orphaned MCP";
-"processes_ai_badge_orphaned_worker" = "Orphaned Worker";
-"processes_ai_badge_idle_agent" = "Idle Agent";
-"processes_ai_badge_active" = "Active";
-"processes_ai_children_format" = "Child processes (%d)";
-"processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+"settings_ai_idle_title" = "AIエージェントのアイドル判定";
+"settings_ai_idle_sub" = "この時間ターミナル入力がない対話型CLI AIエージェントをアイドルとして扱います";
+"settings_ai_idle_hours" = "%d時間";
+"settings_ai_idle_never" = "しない";
+"processes_ai_orphans_pill_format" = "AIとMCPの孤立プロセス (%d · %@)";
+"processes_ai_back_to_all" = "すべてのプロセス";
+"processes_ai_clean_orphans_format" = "孤立プロセスを整理 (%d)";
+"processes_ai_graceful_quit" = "通常終了";
+"processes_ai_badge_orphaned_mcp" = "孤立MCP";
+"processes_ai_badge_orphaned_worker" = "孤立ワーカー";
+"processes_ai_badge_idle_agent" = "アイドル";
+"processes_ai_badge_active" = "実行中";
+"processes_ai_children_format" = "子プロセス (%d)";
+"processes_ai_reclaimed_format" = "AI/MCPプロセスを%d件終了 · %@を解放";
 
 /* Data safety */
 "leftover_review_license" = "ライセンスを含む可能性があります";

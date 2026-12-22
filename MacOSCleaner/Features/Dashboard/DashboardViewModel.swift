@@ -187,7 +187,7 @@ class DashboardViewModel: ObservableObject {
                     : 0
                 return DiskCategoryItem(
                     id: spec.id,
-                    label: spec.labelKey.localized,
+                    labelKey: spec.labelKey,
                     bytes: isScanning ? 0 : otherBytes,
                     color: spec.color,
                     gradientColors: spec.gradientColors,
@@ -201,7 +201,7 @@ class DashboardViewModel: ObservableObject {
             let itemScanning = isScanning && !completedKeys.contains(spec.id)
             return DiskCategoryItem(
                 id: spec.id,
-                label: spec.labelKey.localized,
+                labelKey: spec.labelKey,
                 bytes: bytes,
                 color: spec.color,
                 gradientColors: spec.gradientColors,

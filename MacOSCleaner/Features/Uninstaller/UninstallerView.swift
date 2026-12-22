@@ -1005,7 +1005,7 @@ struct UninstallerView: View {
                         viewModel.expandedConfidenceTiers.insert(tier)
                     }
                 } label: {
-                    Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                    Image(systemName: expanded ? "chevron.down" : "chevron.forward")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
                         .frame(width: 14)
@@ -1309,6 +1309,7 @@ struct RelatedFileRow: View {
                         .foregroundColor(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .latinTechnicalText()
                 }
 
                 Spacer()
@@ -1711,7 +1712,7 @@ struct AppDetailHeaderView<BadgeContent: View>: View {
         let helpParts: [String] = [
             "\(entry.service.localizedTitle): \(entry.authStatus.localizedTitle)",
             entry.scope.localizedTitle,
-            entry.lastModified.map { String(format: "privacy_tcc_last_modified".localized, $0.formatted(date: .abbreviated, time: .shortened)) }
+            entry.lastModified.map { String(format: "privacy_tcc_last_modified".localized, $0.formattedLocalized(date: .abbreviated, time: .shortened)) }
         ].compactMap { $0 }
 
         return HStack(spacing: 5) {

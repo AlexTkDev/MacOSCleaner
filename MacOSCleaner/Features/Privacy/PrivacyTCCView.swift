@@ -249,7 +249,7 @@ struct PrivacyTCCView: View {
                 }
 
                 if let date = entry.lastModified {
-                    Text(String(format: "privacy_tcc_last_modified".localized, date.formatted(date: .abbreviated, time: .shortened)))
+                    Text(String(format: "privacy_tcc_last_modified".localized, date.formattedLocalized(date: .abbreviated, time: .shortened)))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -293,7 +293,7 @@ struct PrivacyTCCView: View {
                             Image(systemName: log.succeeded ? "checkmark.circle.fill" : "xmark.circle.fill")
                                 .foregroundStyle(log.succeeded ? .green : .red)
                                 .font(.caption)
-                            Text(log.timestamp.formatted(date: .omitted, time: .standard))
+                            Text(log.timestamp.formattedLocalized(date: .omitted, time: .standard))
                                 .font(.system(.caption2, design: .monospaced))
                                 .foregroundStyle(.secondary)
                             Text(log.displayMessage)

@@ -221,5 +221,11 @@ struct CleanupItemManagerTests {
         let parent = manager.items.first { $0.label == iosTitle }!
         manager.toggleSelection(for: parent.id)
         #expect(!manager.allSelectedPaths().contains("/tmp/Backup/device-ru-1"))
+
+        let largeParent = manager.items.first { $0.label == largeTitle }!
+        manager.toggleSelection(for: largeParent.id)
+        #expect(!manager.allSelectedPaths().contains("/Users/alex/Movies/clip.mp4"))
+        manager.toggleSelection(for: largeParent.children[0].id)
+        #expect(manager.allSelectedPaths().contains("/Users/alex/Movies/clip.mp4"))
     }
 }

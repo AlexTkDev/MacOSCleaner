@@ -145,7 +145,7 @@ public struct DiskRingsChartView: View {
                 HStack(spacing: 4) {
                     Text("dashboard_manage_storage".localized)
                         .lineLimit(1)
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.caption.weight(.semibold))
                 }
             }

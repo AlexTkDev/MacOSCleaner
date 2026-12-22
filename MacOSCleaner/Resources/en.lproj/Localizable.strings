@@ -138,7 +138,7 @@
 "about_website" = "Website";
 "about_star_github" = "Star on GitHub ⭐";
 "settings_about_star_github" = "Star on GitHub ⭐";
-"about_copyright" = "© 2026 AlexTkDev. All rights reserved.";
+"about_copyright" = "© 2027 AlexTkDev. All rights reserved.";
 "about_orcid" = "ORCID 0009-0002-8907-5406";
 
 /* Dashboard View */
@@ -1156,6 +1156,17 @@
 "privacy_net_ats_exceptions" = "ATS exception domains: %@";
 "privacy_net_url_schemes" = "URL schemes: %@";
 "privacy_net_helpers" = "Embedded helpers: %@";
+"privacy_net_state_closed" = "Closed";
+"privacy_net_state_listen" = "Listening";
+"privacy_net_state_syn_sent" = "SYN sent";
+"privacy_net_state_syn_rcvd" = "SYN received";
+"privacy_net_state_established" = "Established";
+"privacy_net_state_close_wait" = "Close wait";
+"privacy_net_state_fin_wait_1" = "FIN wait 1";
+"privacy_net_state_closing" = "Closing";
+"privacy_net_state_last_ack" = "Last ACK";
+"privacy_net_state_fin_wait_2" = "FIN wait 2";
+"privacy_net_state_time_wait" = "Time wait";
 "privacy_ext_source_store" = "Store";
 "privacy_ext_source_sideload" = "Sideloaded";
 "privacy_ext_source_system" = "System";

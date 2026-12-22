@@ -137,7 +137,7 @@
 "about_website" = "Sito web";
 "about_star_github" = "Valuta su GitHub ⭐";
 "settings_about_star_github" = "Valuta su GitHub ⭐";
-"about_copyright" = "© 2026 AlexTkDev. Tutti i diritti riservati.";
+"about_copyright" = "© 2027 AlexTkDev. Tutti i diritti riservati.";
 "about_orcid" = "ORCID 0009-0002-8907-5406";
 
 /* Dashboard View */
@@ -1119,6 +1119,17 @@
 "privacy_net_ats_exceptions" = "Eccezioni ATS: %@";
 "privacy_net_url_schemes" = "Schemi URL: %@";
 "privacy_net_helpers" = "Helper integrati: %@";
+"privacy_net_state_closed" = "Chiuso";
+"privacy_net_state_listen" = "In ascolto";
+"privacy_net_state_syn_sent" = "SYN inviato";
+"privacy_net_state_syn_rcvd" = "SYN ricevuto";
+"privacy_net_state_established" = "Stabilito";
+"privacy_net_state_close_wait" = "Attesa chiusura";
+"privacy_net_state_fin_wait_1" = "Attesa FIN 1";
+"privacy_net_state_closing" = "Chiusura";
+"privacy_net_state_last_ack" = "Ultimo ACK";
+"privacy_net_state_fin_wait_2" = "Attesa FIN 2";
+"privacy_net_state_time_wait" = "Attesa tempo";
 "privacy_ext_source_store" = "Store";
 "privacy_ext_source_sideload" = "Esterna";
 "privacy_ext_source_system" = "Sistema";
@@ -1395,20 +1406,20 @@
 "uninstaller_clean_selected" = "Pulisci selezione";
 
 /* AI & MCP process diagnostics */
-"settings_ai_idle_title" = "Idle AI Agent Threshold";
-"settings_ai_idle_sub" = "Flag interactive CLI AI agents as idle when their terminal has no input for this duration";
-"settings_ai_idle_hours" = "%d hr";
-"settings_ai_idle_never" = "Never";
-"processes_ai_orphans_pill_format" = "AI & MCP Orphans (%d · %@)";
-"processes_ai_back_to_all" = "All Processes";
-"processes_ai_clean_orphans_format" = "Clean Orphans (%d)";
-"processes_ai_graceful_quit" = "Graceful Quit";
-"processes_ai_badge_orphaned_mcp" = "Orphaned MCP";
-"processes_ai_badge_orphaned_worker" = "Orphaned Worker";
-"processes_ai_badge_idle_agent" = "Idle Agent";
-"processes_ai_badge_active" = "Active";
-"processes_ai_children_format" = "Child processes (%d)";
-"processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+"settings_ai_idle_title" = "Soglia di inattività agenti IA";
+"settings_ai_idle_sub" = "Segnala gli agenti IA CLI interattivi come inattivi se il terminale non riceve input per questo intervallo";
+"settings_ai_idle_hours" = "%d h";
+"settings_ai_idle_never" = "Mai";
+"processes_ai_orphans_pill_format" = "Orfani IA e MCP (%d · %@)";
+"processes_ai_back_to_all" = "Tutti i processi";
+"processes_ai_clean_orphans_format" = "Pulisci orfani (%d)";
+"processes_ai_graceful_quit" = "Esci in modo graduale";
+"processes_ai_badge_orphaned_mcp" = "MCP orfano";
+"processes_ai_badge_orphaned_worker" = "Worker orfano";
+"processes_ai_badge_idle_agent" = "Agente inattivo";
+"processes_ai_badge_active" = "Attivo";
+"processes_ai_children_format" = "Processi figli (%d)";
+"processes_ai_reclaimed_format" = "Terminati %d processi IA/MCP · recuperati %@";
 
 /* Data safety */
 "leftover_review_license" = "Può contenere una licenza";

@@ -531,7 +531,7 @@ public struct ProcessesView: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Button(action: { viewModel.showAIOrphansOnly = false }) {
-                    Label("processes_ai_back_to_all".localized, systemImage: "chevron.left")
+                    Label("processes_ai_back_to_all".localized, systemImage: "chevron.backward")
                 }
                 .glassButtonStyle()
 
@@ -604,7 +604,7 @@ private struct AIProcessNodeCard: View {
                             .background(Capsule().fill(badgeColor.opacity(0.14)))
                     }
                     HStack(spacing: 8) {
-                        Text("PID \(node.pid)")
+                        Text(String(format: "process_pid_format".localized, Int64(node.pid)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         if let cwd = node.projectWorkingDir, !cwd.isEmpty {
@@ -645,7 +645,7 @@ private struct AIProcessNodeCard: View {
                     VStack(alignment: .leading, spacing: 4) {
                         ForEach(node.children) { child in
                             HStack {
-                                Text("↳ \(child.displayName) (PID \(child.pid))")
+                                Text("↳ \(child.displayName) (\(String(format: "process_pid_format".localized, Int64(child.pid))))")
                                     .font(.system(.caption, design: .monospaced))
                                     .foregroundStyle(.secondary)
                                 Spacer()

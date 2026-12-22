@@ -199,11 +199,11 @@ public final class CleanupItemManager {
 
     public func toggleSelection(for itemId: UUID) {
         if let idx = items.firstIndex(where: { $0.id == itemId }) {
-            if Self.isIOSBackupsGroup(items[idx]) {
+            if Self.requiresIndividualSelection(items[idx]) {
                 let anySelected = items[idx].isSelected || items[idx].children.contains(where: \.isSelected)
                 updateItemSelection(&items[idx], isSelected: false)
                 if !anySelected {
-                    // Parent click must not mass-select every device backup.
+                    // Parent click must not mass-select irreplaceable user data.
                     items[idx].isSelected = false
                 }
                 return
@@ -245,8 +245,9 @@ public final class CleanupItemManager {
         item.isSelected = item.children.contains(where: \.isSelected)
     }
 
-    private static func isIOSBackupsGroup(_ item: CleanupPreviewItem) -> Bool {
-        if CleanupCategory.from(previewLabel: item.label) == .iosBackups {
+    private static func requiresIndividualSelection(_ item: CleanupPreviewItem) -> Bool {
+        let category = CleanupCategory.from(previewLabel: item.label)
+        if category == .iosBackups || category == .largeFiles {
             return true
         }
         let label = item.label.lowercased()

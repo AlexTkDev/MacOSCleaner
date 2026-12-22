@@ -74,6 +74,9 @@ extension CleanupCategory {
 
     /// Maps scanner/engine group labels to the localized category title used in the preview UI.
     public static func localizedGroupTitle(for scannerLabel: String) -> String {
+        if LanguageManager.allTranslations(of: "trash_user_label").contains(scannerLabel) {
+            return "trash_user_label".localized
+        }
         for category in CleanupCategory.allCases where category.previewLabels.contains(scannerLabel) {
             return category.localizedTitle
         }

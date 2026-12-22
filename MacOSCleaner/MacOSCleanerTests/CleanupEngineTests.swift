@@ -1287,6 +1287,26 @@ extension CleanupEngineTests {
         let dmg = downloads.appendingPathComponent("Installer.dmg")
         try Self.writeAllocatedFile(at: dmg, size: 51 * 1024 * 1024)
 
+        let vmDirectory = ctx.homeDirectory.appendingPathComponent("Documents/Orbstack_files", isDirectory: true)
+        try fm.createDirectory(at: vmDirectory, withIntermediateDirectories: true)
+        let vmDisks = [
+            vmDirectory.appendingPathComponent("disk.bin"),
+            downloads.appendingPathComponent("data.img.raw"),
+        ]
+        for disk in vmDisks {
+            try Self.writeAllocatedFile(at: disk, size: 51 * 1024 * 1024)
+        }
+
+        let project = ctx.homeDirectory.appendingPathComponent("Documents/work/app", isDirectory: true)
+        let buildOutput = project.appendingPathComponent("build/app.apk")
+        let dartOutput = project.appendingPathComponent(".dart_tool/app.dill")
+        let unmarkedBuildFile = ctx.homeDirectory.appendingPathComponent("Documents/work/house/build/video.bin")
+        for file in [buildOutput, dartOutput, unmarkedBuildFile] {
+            try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Self.writeAllocatedFile(at: file, size: 51 * 1024 * 1024)
+        }
+        try Data().write(to: project.appendingPathComponent("pubspec.yaml"))
+
         let engine = CleanupEngine(fileSystemContext: ctx)
         final class PathBox: @unchecked Sendable {
             private let lock = NSLock()
@@ -1314,6 +1334,10 @@ extension CleanupEngineTests {
         #expect(!at50.paths.contains { $0.contains("Archive.sparsebundle") })
         #expect(!at50.paths.contains(symlink.path))
         #expect(!at50.paths.contains(dmg.path))
+        #expect(vmDisks.allSatisfy { !at50.paths.contains($0.path) })
+        #expect(!at50.paths.contains(buildOutput.path))
+        #expect(!at50.paths.contains(dartOutput.path))
+        #expect(at50.paths.contains(unmarkedBuildFile.path))
         #expect(at50.selected.allSatisfy { $0 == false })
         #expect(CleanupEngine.largeFileUsageDescription(lastUsed: Date()) == nil)
 

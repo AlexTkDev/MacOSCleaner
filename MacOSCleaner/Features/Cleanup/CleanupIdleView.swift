@@ -253,7 +253,8 @@ private struct BaseCleanupCategoryCard: View {
                 Text(category.titleKey.localized)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(isActive ? .primary : .secondary)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -341,7 +342,8 @@ private struct CleanupOptionToggleCard: View {
                 HStack(spacing: 6) {
                     Text(title)
                         .font(.body.weight(.semibold))
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.85)
                     if requiresPassword {
                         passwordBadge
                             .layoutPriority(1)

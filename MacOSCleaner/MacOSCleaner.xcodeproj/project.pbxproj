@@ -1695,7 +1695,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "MacOSCleaner needs to send Apple Events to close applications before cleaning their caches, open specific extension pages in your browser, and request a standard macOS restart when you choose to restart.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 AlexTkDev (ORCID 0009-0002-8907-5406). All rights reserved.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2027 AlexTkDev (ORCID 0009-0002-8907-5406). All rights reserved.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -1797,7 +1797,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_NSAppleEventsUsageDescription = "MacOSCleaner needs to send Apple Events to close applications before cleaning their caches, open specific extension pages in your browser, and request a standard macOS restart when you choose to restart.";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 AlexTkDev (ORCID 0009-0002-8907-5406). All rights reserved.";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2027 AlexTkDev (ORCID 0009-0002-8907-5406). All rights reserved.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

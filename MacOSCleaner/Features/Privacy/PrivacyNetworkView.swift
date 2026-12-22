@@ -75,7 +75,7 @@ struct PrivacyNetworkView: View {
                     )
                 }
                 Spacer()
-                Text(snapshot.capturedAt.formatted(date: .omitted, time: .standard))
+                Text(snapshot.capturedAt.formattedLocalized(date: .omitted, time: .standard))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -117,9 +117,10 @@ struct PrivacyNetworkView: View {
                         Text(item.name)
                             .font(.subheadline.weight(.semibold))
                         if let pid = item.pid {
-                            Text("PID \(pid)")
+                            Text(String(format: "process_pid_format".localized, Int64(pid)))
                                 .font(.system(.caption2, design: .monospaced))
                                 .foregroundStyle(.secondary)
+                                .latinTechnicalText()
                         }
                         if !item.isRunning {
                             StatusPill("privacy_net_not_running".localized, style: .neutral, size: .small)
@@ -129,6 +130,7 @@ struct PrivacyNetworkView: View {
                         Text(bundleID)
                             .font(.system(.caption2, design: .monospaced))
                             .foregroundStyle(.secondary)
+                            .latinTechnicalText()
                     }
                 }
 
@@ -146,13 +148,19 @@ struct PrivacyNetworkView: View {
                         StatusPill(socket.proto.rawValue, style: socket.proto == .tcp ? .info : .neutral, size: .small)
                         Text(socket.local.displayString)
                             .font(.system(.caption, design: .monospaced))
+                            .latinTechnicalText()
                         if let remote = socket.remote {
-                            Text("→ \(remote.displayString)")
-                                .font(.system(.caption, design: .monospaced))
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 4) {
+                                Image(systemName: "arrow.forward")
+                                    .font(.caption2)
+                                Text(remote.displayString)
+                                    .latinTechnicalText()
+                            }
+                            .font(.system(.caption, design: .monospaced))
+                            .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        if let state = socket.state {
+                        if let state = socket.localizedState {
                             Text(state)
                                 .font(.system(.caption2, design: .monospaced))
                                 .foregroundStyle(.secondary)

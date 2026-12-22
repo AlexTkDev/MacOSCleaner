@@ -58,7 +58,7 @@ struct FullDiskAccessBanner: View {
             Button(action: onOpenSettings) {
                 HStack(spacing: 4) {
                     Text("disk_analyzer_open_settings".localized)
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.caption.weight(.semibold))
                 }
                 .padding(.horizontal, 10)
@@ -220,7 +220,7 @@ struct QuickLocationCard: View {
 
                 Spacer(minLength: 8)
 
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.tertiary)
             }

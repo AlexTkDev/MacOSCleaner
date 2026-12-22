@@ -138,7 +138,7 @@
 "about_website" = "Веб-сайт";
 "about_star_github" = "Поставить ⭐️ проекту на GitHub";
 "settings_about_star_github" = "Поставить ⭐️ проекту на GitHub";
-"about_copyright" = "© 2026 AlexTkDev. Все права защищены.";
+"about_copyright" = "© 2027 AlexTkDev. Все права защищены.";
 "about_orcid" = "ORCID 0009-0002-8907-5406";
 
 /* Dashboard View */
@@ -1155,6 +1155,17 @@
 "privacy_net_ats_exceptions" = "Исключения ATS: %@";
 "privacy_net_url_schemes" = "URL-схемы: %@";
 "privacy_net_helpers" = "Встроенные хелперы: %@";
+"privacy_net_state_closed" = "Закрыто";
+"privacy_net_state_listen" = "Прослушивание";
+"privacy_net_state_syn_sent" = "SYN отправлен";
+"privacy_net_state_syn_rcvd" = "SYN получен";
+"privacy_net_state_established" = "Установлено";
+"privacy_net_state_close_wait" = "Ожидание закрытия";
+"privacy_net_state_fin_wait_1" = "Ожидание FIN 1";
+"privacy_net_state_closing" = "Закрывается";
+"privacy_net_state_last_ack" = "Последний ACK";
+"privacy_net_state_fin_wait_2" = "Ожидание FIN 2";
+"privacy_net_state_time_wait" = "Ожидание времени";
 "privacy_ext_source_store" = "Магазин";
 "privacy_ext_source_sideload" = "Стороннее";
 "privacy_ext_source_system" = "Системное";

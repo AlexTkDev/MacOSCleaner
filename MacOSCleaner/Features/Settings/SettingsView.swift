@@ -182,7 +182,7 @@ struct SettingsView: View {
                                 Spacer()
 
                                 StatusPill(item.category.displayName, iconName: item.category.iconName, style: .neutral, size: .small)
-                                Image(systemName: "chevron.right")
+                                Image(systemName: "chevron.forward")
                                     .font(.caption)
                                     .foregroundStyle(.tertiary)
                             }
