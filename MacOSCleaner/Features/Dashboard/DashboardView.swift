@@ -43,16 +43,17 @@ struct DashboardView: View {
             }
 
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    HStack(spacing: 20) {
+                VStack(alignment: .leading, spacing: 14) {
+                    HStack(alignment: .top, spacing: 20) {
                         diskUsageCard
                         rightColumn
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     
                     recentOperationsSection
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 24)
+                .padding(.bottom, 16)
                 .padding(.top, 8)
             }
         }
@@ -68,6 +69,7 @@ struct DashboardView: View {
             systemInfoCard
         }
         .frame(width: 260)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
     
     private var systemInfoCard: some View {
@@ -83,7 +85,7 @@ struct DashboardView: View {
             }
         }
         .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .glassCard()
     }
     
@@ -134,7 +136,7 @@ struct DashboardView: View {
     }
     
     private var recentOperationsSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Label("dashboard_recent_operations".localized, systemImage: "clock")
                     .font(.headline)
@@ -178,7 +180,7 @@ struct DashboardView: View {
                 .padding(.vertical, 24)
             } else {
                 let maxFreed = viewModel.recentRecords.map(\.freedBytes).max() ?? 0
-                HStack(alignment: .top, spacing: 12) {
+                HStack(alignment: .top, spacing: 10) {
                     ForEach(viewModel.recentRecords) { record in
                         CleanupCardView(
                             record: record,
@@ -191,7 +193,7 @@ struct DashboardView: View {
                 }
             }
         }
-        .padding(16)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard()
     }

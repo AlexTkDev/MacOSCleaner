@@ -593,3 +593,17 @@ public struct BrowserExtensionItem: Identifiable, Sendable, Hashable {
     public let bundleOrManifestURL: URL?
     public let parentAppURL: URL?
 }
+
+public struct BrowserExtensionScanResult: Sendable, Equatable {
+    public let items: [BrowserExtensionItem]
+    public let deniedBrowsers: [ExtensionBrowser]
+
+    public init(items: [BrowserExtensionItem], deniedBrowsers: [ExtensionBrowser] = []) {
+        self.items = items
+        self.deniedBrowsers = deniedBrowsers
+    }
+
+    public var hasPermissionDenied: Bool {
+        !deniedBrowsers.isEmpty
+    }
+}

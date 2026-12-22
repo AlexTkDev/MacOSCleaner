@@ -40,6 +40,7 @@ struct UninstallerView: View {
     @State private var isTargeted = false
     @State private var showingConfirmation = false
     @State private var showingResetConfirmation = false
+    @State private var showingResetDataInfo = false
     @State private var versionToUninstall: UninstallerService.AppInfo?
     @State private var showingVersionConfirmation = false
 
@@ -818,21 +819,46 @@ struct UninstallerView: View {
                     .monospacedDigit()
             }
         } trailing: {
-            HStack(spacing: 10) {
-                Button("uninstaller_reset_data".localized) {
-                    showingResetConfirmation = true
-                }
-                .rowButtonStyle(prominent: false, tint: .orange)
-                .disabled(viewModel.isUninstalling || app.relatedFiles.filter(\.isSelected).isEmpty)
-                .help(resetDataHelp)
+            VStack(alignment: .trailing, spacing: 5) {
+                HStack(spacing: 8) {
+                    Button {
+                        showingResetDataInfo.toggle()
+                    } label: {
+                        Image(systemName: "info.circle")
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("uninstaller_reset_data".localized)
+                    .popover(isPresented: $showingResetDataInfo, arrowEdge: .top) {
+                        Text(resetDataHelp)
+                            .font(.callout)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(width: 280, alignment: .leading)
+                            .padding(12)
+                    }
 
-                Button {
-                    showingConfirmation = true
-                } label: {
-                    Label("uninstaller_button_uninstall_short".localized, systemImage: "trash")
+                    Button("uninstaller_reset_data".localized) {
+                        showingResetConfirmation = true
+                    }
+                    .rowButtonStyle(prominent: false, tint: .orange)
+                    .disabled(viewModel.isUninstalling || app.relatedFiles.filter(\.isSelected).isEmpty)
+
+                    Button {
+                        showingConfirmation = true
+                    } label: {
+                        Label("uninstaller_button_uninstall_short".localized, systemImage: "trash")
+                    }
+                    .rowButtonStyle(prominent: true, tint: .red)
+                    .disabled(viewModel.isUninstalling)
                 }
-                .rowButtonStyle(prominent: true, tint: .red)
-                .disabled(viewModel.isUninstalling)
+
+                Text("uninstaller_reset_data_caption".localized)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: 420, alignment: .trailing)
             }
         }
     }
@@ -1317,7 +1343,7 @@ struct RelatedFileRow: View {
                     .foregroundColor(.secondary)
             }
             
-            if isExpanded {
+            if isExpanded && settings.enableAI && AIExplanationService.shared.availabilityState(for: settings.language.locale).isAvailable {
                 VStack(alignment: .leading, spacing: 4) {
                     Divider().padding(.vertical, 4)
                     HStack(alignment: .top, spacing: 6) {
@@ -1511,7 +1537,7 @@ struct AppDetailHeaderView<BadgeContent: View>: View {
                                 .background(Capsule().fill(Color.orange.opacity(0.15)))
                         }
                         
-                        if settings.enableAI {
+                        if settings.enableAI && AIExplanationService.shared.availabilityState(for: settings.language.locale).isAvailable {
                             Button {
                                 withAnimation(.spring()) {
                                     isExpanded.toggle()
@@ -1522,6 +1548,8 @@ struct AppDetailHeaderView<BadgeContent: View>: View {
                             } label: {
                                 Label("uninstaller_explain".localized, systemImage: "sparkles")
                                     .font(.caption)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
                                     .foregroundStyle(isExplainHovered ? Color.accentColor : Color.secondary)
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 3)
@@ -1558,7 +1586,7 @@ struct AppDetailHeaderView<BadgeContent: View>: View {
                 tccPermissionSection(bundleID: bundleID, summary: tccSummary, onOpenPrivacy: onOpenPrivacy)
             }
             
-            if isExpanded {
+            if isExpanded && settings.enableAI && AIExplanationService.shared.availabilityState(for: settings.language.locale).isAvailable {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .top, spacing: 6) {
                         Image(systemName: "sparkles")

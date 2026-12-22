@@ -1131,6 +1131,8 @@
 "privacy_ext_browser_not_found" = "%@ est introuvable.";
 "privacy_ext_scanning" = "Analyse des extensions…";
 "privacy_ext_empty" = "Aucune extension trouvée";
+"privacy_ext_fda_banner_sub" = "Accès refusé aux dossiers d’extensions de navigateur (%@).";
+"privacy_ext_empty_no_fda_sub" = "Accordez l’Accès complet au disque dans Réglages Système pour lire les extensions Chrome, Edge, Brave, Arc et Firefox.";
 "privacy_ext_readonly_note" = "Lecture seule. Cliquez sur une extension pour l'ouvrir dans le navigateur et la gérer.";
 "privacy_ext_enabled" = "Activée";
 "privacy_ext_disabled" = "Désactivée";

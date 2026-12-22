@@ -1132,6 +1132,8 @@
 "privacy_ext_browser_not_found" = "找不到 %@。";
 "privacy_ext_scanning" = "正在掃描瀏覽器擴充功能…";
 "privacy_ext_empty" = "找不到瀏覽器擴充功能";
+"privacy_ext_fda_banner_sub" = "無法存取瀏覽器擴充功能資料夾（%@）。";
+"privacy_ext_empty_no_fda_sub" = "請在系統設定中授予完整磁碟取用權限，以讀取 Chrome、Edge、Brave、Arc 和 Firefox 擴充功能。";
 "privacy_ext_readonly_note" = "僅唯讀檢視。點擊擴充功能可在瀏覽器中開啟管理頁面以原生方式移除。";
 "privacy_ext_enabled" = "已啟用";
 "privacy_ext_disabled" = "已停用";

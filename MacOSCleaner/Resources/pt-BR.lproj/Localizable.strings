@@ -1132,6 +1132,8 @@
 "privacy_ext_browser_not_found" = "%@ não encontrado.";
 "privacy_ext_scanning" = "Escaneando extensões…";
 "privacy_ext_empty" = "Nenhuma extensão encontrada";
+"privacy_ext_fda_banner_sub" = "Acesso negado às pastas de extensões do navegador (%@).";
+"privacy_ext_empty_no_fda_sub" = "Conceda Acesso Total ao Disco nos Ajustes do Sistema para ler extensões do Chrome, Edge, Brave, Arc e Firefox.";
 "privacy_ext_readonly_note" = "Somente leitura. Clique em uma extensão para abri-la no navegador e removê-la.";
 "privacy_ext_enabled" = "Ativada";
 "privacy_ext_disabled" = "Desativada";

@@ -95,8 +95,9 @@ struct CleanupIdleView: View {
                         viewModel.startScan()
                     } label: {
                         Label("cleanup_start_scan".localized, systemImage: "sparkles")
+                            .heroActionButtonLabel()
                     }
-                    .prominentGlassButtonStyle(tint: .accentColor)
+                    .heroProminentButtonStyle(tint: .accentColor)
                     Spacer()
                 }
                 .padding(.top, 4)

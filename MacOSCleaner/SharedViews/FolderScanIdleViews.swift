@@ -125,8 +125,9 @@ struct FolderDropZoneCard: View {
             HStack(spacing: 12) {
                 Button(action: onChooseFolder) {
                     Label(chooseTitle, systemImage: "folder")
+                        .heroActionButtonLabel()
                 }
-                .prominentGlassButtonStyle(tint: .accentColor)
+                .heroProminentButtonStyle(tint: .accentColor)
             }
             .padding(.top, 4)
         }

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct PrivacyExtensionsView: View {
     @Bindable var viewModel: PrivacyViewModel
+    let permissionsManager: PermissionsManager
 
     var body: some View {
         Group {
@@ -17,15 +18,17 @@ struct PrivacyExtensionsView: View {
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
+                        if shouldShowFDABanner {
+                            FullDiskAccessBanner(subtitle: fdaBannerSubtitle) {
+                                permissionsManager.openFullDiskAccessSettings()
+                            }
+                        }
+
                         headerInfo
                         browserFilterBar
 
                         if viewModel.filteredExtensions.isEmpty {
-                            ContentUnavailableView(
-                                "privacy_ext_empty".localized,
-                                systemImage: "puzzlepiece.extension"
-                            )
-                            .padding(.vertical, 40)
+                            emptyState
                         } else {
                             ForEach(viewModel.filteredExtensions) { ext in
                                 extensionCard(ext)
@@ -35,6 +38,47 @@ struct PrivacyExtensionsView: View {
                     .padding(16)
                 }
             }
+        }
+    }
+
+    private var hasPermissionDenied: Bool {
+        !viewModel.extensionDeniedBrowsers.isEmpty
+    }
+
+    private var shouldShowFDABanner: Bool {
+        hasPermissionDenied || !permissionsManager.hasFullDiskAccess
+    }
+
+    private var fdaBannerSubtitle: String {
+        if hasPermissionDenied {
+            let names = viewModel.extensionDeniedBrowsers.map(\.displayName).joined(separator: ", ")
+            return String(format: "privacy_ext_fda_banner_sub".localized, names)
+        }
+        return "duplicate_fda_skipped_results".localized
+    }
+
+    @ViewBuilder
+    private var emptyState: some View {
+        if hasPermissionDenied || !permissionsManager.hasFullDiskAccess {
+            ContentUnavailableView {
+                Label("privacy_tcc_empty_no_fda".localized, systemImage: "lock.shield")
+            } description: {
+                Text("privacy_ext_empty_no_fda_sub".localized)
+            } actions: {
+                Button("fda_banner_open".localized) {
+                    permissionsManager.openFullDiskAccessSettings()
+                }
+                .rowButtonStyle()
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 40)
+        } else {
+            ContentUnavailableView(
+                "privacy_ext_empty".localized,
+                systemImage: "puzzlepiece.extension"
+            )
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 40)
         }
     }
 

@@ -499,7 +499,7 @@ public final class AppSettings {
             self.aiProcessIdleThreshold = .hours4
         }
         self.uninstallerScanMode = ScanMode(rawValue: defaults.string(forKey: Keys.uninstallerScanMode) ?? "") ?? .balanced
-        self.enableAI = defaults.object(forKey: Keys.enableAI) as? Bool ?? true
+        self.enableAI = defaults.object(forKey: Keys.enableAI) as? Bool ?? false
         self.enableSiri = defaults.object(forKey: Keys.enableSiri) as? Bool ?? true
         self.enableShortcutsAndAutomator = defaults.object(forKey: Keys.enableShortcutsAndAutomator) as? Bool ?? true
         self.enableDeveloperCachesCommand = defaults.object(forKey: Keys.enableDeveloperCachesCommand) as? Bool ?? true
@@ -590,7 +590,7 @@ public final class AppSettings {
         processSortOption = .cpu
         aiProcessIdleThreshold = .hours4
         uninstallerScanMode = .balanced
-        enableAI = true
+        enableAI = false
         enableSiri = true
         enableShortcutsAndAutomator = true
         enableDeveloperCachesCommand = true

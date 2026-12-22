@@ -498,7 +498,7 @@
 "permissions_step4" = "Поверніться до MacOSCleaner і натисніть «Перевірити статус», якщо вікно не перезапустилося само.";
 "permissions_drag_hint" = "Перетягніть значок прямо до списку «Повний доступ до диска»";
 "permissions_update_tip" = "Програма вже увімкнена в списку після оновлення? Виділіть MacOSCleaner, видаліть її кнопкою «−» і додайте знову.";
-"permissions_open_settings" = "Відкрити System Settings";
+"permissions_open_settings" = "Відкрити Системні параметри";
 "permissions_check_status" = "Перевірити статус";
 "permissions_dismiss_temp" = "Пропустити поки";
 "permissions_dismiss_permanent" = "Більше не показувати";
@@ -1165,6 +1165,8 @@
 "privacy_ext_browser_not_found" = "Браузер %@ не знайдено.";
 "privacy_ext_scanning" = "Сканування розширень браузерів…";
 "privacy_ext_empty" = "Розширення браузерів не знайдено";
+"privacy_ext_fda_banner_sub" = "Немає доступу до папок розширень браузерів (%@).";
+"privacy_ext_empty_no_fda_sub" = "Надайте Повний доступ до диска в Системних параметрах, щоб прочитати розширення Chrome, Edge, Brave, Arc і Firefox.";
 "privacy_ext_readonly_note" = "Лише перегляд. Натисніть на розширення, щоб відкрити його в браузері та видалити штатно.";
 "privacy_ext_enabled" = "Увімкнено";
 "privacy_ext_disabled" = "Вимкнено";

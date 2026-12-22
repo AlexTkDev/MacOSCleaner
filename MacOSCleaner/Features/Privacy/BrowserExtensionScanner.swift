@@ -33,12 +33,21 @@ public actor BrowserExtensionScanner {
     }
 
     public func scanAll() async -> [BrowserExtensionItem] {
-        async let safari = scanSafari()
-        let chromium = scanAllChromium()
-        let firefox = scanFirefox()
-        let combined = await safari + chromium + firefox
+        await scanAllWithStatus().items
+    }
 
-        return combined.sorted { lhs, rhs in
+    public func scanAllWithStatus() async -> BrowserExtensionScanResult {
+        async let safari = scanSafari()
+        let chromium = scanAllChromiumWithStatus()
+        let firefox = scanFirefoxWithStatus()
+        let combined = await safari + chromium.items + firefox.items
+
+        var denied: [ExtensionBrowser] = []
+        for browser in chromium.deniedBrowsers + firefox.deniedBrowsers where !denied.contains(browser) {
+            denied.append(browser)
+        }
+
+        let sorted = combined.sorted { lhs, rhs in
             if lhs.risk != rhs.risk {
                 return lhs.risk > rhs.risk
             }
@@ -47,6 +56,21 @@ public actor BrowserExtensionScanner {
             }
             return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
         }
+        return BrowserExtensionScanResult(items: sorted, deniedBrowsers: denied)
+    }
+
+    static func isPermissionDeniedError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoPermissionError {
+            return true
+        }
+        if nsError.domain == NSPOSIXErrorDomain && (nsError.code == EPERM || nsError.code == EACCES) {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+            return isPermissionDeniedError(underlying)
+        }
+        return false
     }
 
     // MARK: - Safari (pluginkit + .appex fallback)
@@ -56,15 +80,22 @@ public actor BrowserExtensionScanner {
 
         // 1. pluginkit query
         for point in ["com.apple.Safari.web-extension", "com.apple.Safari.extension"] {
-            if let result = try? await commandRunner.run(
-                command: "/usr/bin/pluginkit",
-                arguments: ["-m", "-v", "-A", "-D", "-p", point],
-                timeout: .seconds(5)
-            ), result.exitCode == 0 {
-                let parsed = Self.parsePluginkitOutput(result.stdout, fileManager: fileManager)
-                for item in parsed {
-                    found[item.extensionID] = item
+            do {
+                let result = try await commandRunner.run(
+                    command: "/usr/bin/pluginkit",
+                    arguments: ["-m", "-v", "-A", "-D", "-p", point],
+                    timeout: .seconds(5)
+                )
+                if result.exitCode == 0 {
+                    let parsed = Self.parsePluginkitOutput(result.stdout, fileManager: fileManager)
+                    for item in parsed {
+                        found[item.extensionID] = item
+                    }
+                } else {
+                    Logger.extensions.warning("pluginkit failed for \(point, privacy: .public): exit=\(result.exitCode) stderr=\(result.stderr, privacy: .public)")
                 }
+            } catch {
+                Logger.extensions.warning("pluginkit threw for \(point, privacy: .public): \(error.localizedDescription, privacy: .public)")
             }
         }
 
@@ -191,6 +222,10 @@ public actor BrowserExtensionScanner {
     // MARK: - Chromium (Chrome, Edge, Brave, Arc)
 
     func scanAllChromium() -> [BrowserExtensionItem] {
+        scanAllChromiumWithStatus().items
+    }
+
+    func scanAllChromiumWithStatus() -> BrowserExtensionScanResult {
         let roots: [(browser: ExtensionBrowser, path: String)] = [
             (.chrome, homeDirectory + "/Library/Application Support/Google/Chrome"),
             (.edge, homeDirectory + "/Library/Application Support/Microsoft Edge"),
@@ -199,14 +234,19 @@ public actor BrowserExtensionScanner {
         ]
 
         var items: [BrowserExtensionItem] = []
+        var denied: [ExtensionBrowser] = []
         for entry in roots {
-            items.append(contentsOf: Self.scanChromiumDirectory(
+            let result = Self.scanChromiumDirectoryWithStatus(
                 userDataDir: URL(fileURLWithPath: entry.path, isDirectory: true),
                 browser: entry.browser,
                 fileManager: fileManager
-            ))
+            )
+            items.append(contentsOf: result.items)
+            for b in result.deniedBrowsers where !denied.contains(b) {
+                denied.append(b)
+            }
         }
-        return items
+        return BrowserExtensionScanResult(items: items, deniedBrowsers: denied)
     }
 
     static func scanChromiumDirectory(
@@ -214,13 +254,31 @@ public actor BrowserExtensionScanner {
         browser: ExtensionBrowser,
         fileManager: FileManager = .default
     ) -> [BrowserExtensionItem] {
-        guard fileManager.fileExists(atPath: userDataDir.path),
-              let subdirs = try? fileManager.contentsOfDirectory(
-                  at: userDataDir,
-                  includingPropertiesForKeys: [.isDirectoryKey],
-                  options: [.skipsHiddenFiles]
-              ) else {
-            return []
+        scanChromiumDirectoryWithStatus(
+            userDataDir: userDataDir,
+            browser: browser,
+            fileManager: fileManager
+        ).items
+    }
+
+    static func scanChromiumDirectoryWithStatus(
+        userDataDir: URL,
+        browser: ExtensionBrowser,
+        fileManager: FileManager = .default
+    ) -> BrowserExtensionScanResult {
+        let subdirs: [URL]
+        do {
+            subdirs = try fileManager.contentsOfDirectory(
+                at: userDataDir,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            )
+        } catch {
+            if isPermissionDeniedError(error) {
+                Logger.extensions.warning("Permission denied reading \(browser.displayName, privacy: .public) dir: \(error.localizedDescription, privacy: .public)")
+                return BrowserExtensionScanResult(items: [], deniedBrowsers: [browser])
+            }
+            return BrowserExtensionScanResult(items: [])
         }
 
         let profileDirs = subdirs.filter { dir in
@@ -229,15 +287,25 @@ public actor BrowserExtensionScanner {
         }
 
         var items: [BrowserExtensionItem] = []
+        var permissionDenied = false
         for profileDir in profileDirs {
             let profileName = profileDir.lastPathComponent
             let disabledIDs = readDisabledChromiumExtensionIDs(in: profileDir)
             let extensionsDir = profileDir.appendingPathComponent("Extensions", isDirectory: true)
-            guard let extDirs = try? fileManager.contentsOfDirectory(
-                at: extensionsDir,
-                includingPropertiesForKeys: [.isDirectoryKey],
-                options: [.skipsHiddenFiles]
-            ) else { continue }
+            let extDirs: [URL]
+            do {
+                extDirs = try fileManager.contentsOfDirectory(
+                    at: extensionsDir,
+                    includingPropertiesForKeys: [.isDirectoryKey],
+                    options: [.skipsHiddenFiles]
+                )
+            } catch {
+                if isPermissionDeniedError(error) {
+                    Logger.extensions.warning("Permission denied reading \(browser.displayName, privacy: .public) extensions (\(profileName, privacy: .public)): \(error.localizedDescription, privacy: .public)")
+                    permissionDenied = true
+                }
+                continue
+            }
 
             for extDir in extDirs {
                 let extID = extDir.lastPathComponent
@@ -264,7 +332,10 @@ public actor BrowserExtensionScanner {
                 }
             }
         }
-        return items
+        return BrowserExtensionScanResult(
+            items: items,
+            deniedBrowsers: permissionDenied ? [browser] : []
+        )
     }
 
     static func parseChromiumManifest(
@@ -383,31 +454,63 @@ public actor BrowserExtensionScanner {
     // MARK: - Firefox
 
     func scanFirefox() -> [BrowserExtensionItem] {
+        scanFirefoxWithStatus().items
+    }
+
+    func scanFirefoxWithStatus() -> BrowserExtensionScanResult {
         let profilesRoot = URL(fileURLWithPath: homeDirectory + "/Library/Application Support/Firefox/Profiles", isDirectory: true)
-        return Self.scanFirefoxProfiles(at: profilesRoot, fileManager: fileManager)
+        return Self.scanFirefoxProfilesWithStatus(at: profilesRoot, fileManager: fileManager)
     }
 
     static func scanFirefoxProfiles(at profilesRoot: URL, fileManager: FileManager = .default) -> [BrowserExtensionItem] {
-        guard fileManager.fileExists(atPath: profilesRoot.path),
-              let profiles = try? fileManager.contentsOfDirectory(
-                  at: profilesRoot,
-                  includingPropertiesForKeys: [.isDirectoryKey],
-                  options: [.skipsHiddenFiles]
-              ) else {
-            return []
+        scanFirefoxProfilesWithStatus(at: profilesRoot, fileManager: fileManager).items
+    }
+
+    static func scanFirefoxProfilesWithStatus(at profilesRoot: URL, fileManager: FileManager = .default) -> BrowserExtensionScanResult {
+        let profiles: [URL]
+        do {
+            profiles = try fileManager.contentsOfDirectory(
+                at: profilesRoot,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            )
+        } catch {
+            if isPermissionDeniedError(error) {
+                Logger.extensions.warning("Permission denied reading Firefox profiles: \(error.localizedDescription, privacy: .public)")
+                return BrowserExtensionScanResult(items: [], deniedBrowsers: [.firefox])
+            }
+            return BrowserExtensionScanResult(items: [])
         }
 
         var items: [BrowserExtensionItem] = []
+        var permissionDenied = false
         for profileDir in profiles {
             let extJSON = profileDir.appendingPathComponent("extensions.json")
-            items.append(contentsOf: parseFirefoxExtensionsJSON(at: extJSON, profileName: profileDir.lastPathComponent))
+            do {
+                let data = try Data(contentsOf: extJSON)
+                items.append(contentsOf: parseFirefoxExtensionsJSON(data: data, url: extJSON, profileName: profileDir.lastPathComponent))
+            } catch {
+                if isPermissionDeniedError(error) {
+                    Logger.extensions.warning("Permission denied reading Firefox extensions.json: \(error.localizedDescription, privacy: .public)")
+                    permissionDenied = true
+                }
+            }
         }
-        return items
+        return BrowserExtensionScanResult(
+            items: items,
+            deniedBrowsers: permissionDenied ? [.firefox] : []
+        )
     }
 
     static func parseFirefoxExtensionsJSON(at url: URL, profileName: String) -> [BrowserExtensionItem] {
-        guard let data = try? Data(contentsOf: url),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+        guard let data = try? Data(contentsOf: url) else {
+            return []
+        }
+        return parseFirefoxExtensionsJSON(data: data, url: url, profileName: profileName)
+    }
+
+    private static func parseFirefoxExtensionsJSON(data: Data, url: URL, profileName: String) -> [BrowserExtensionItem] {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let addons = json["addons"] as? [[String: Any]] else {
             return []
         }

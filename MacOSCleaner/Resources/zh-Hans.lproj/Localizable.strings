@@ -1132,6 +1132,8 @@
 "privacy_ext_browser_not_found" = "未找到 %@。";
 "privacy_ext_scanning" = "正在扫描浏览器扩展…";
 "privacy_ext_empty" = "未找到浏览器扩展";
+"privacy_ext_fda_banner_sub" = "无法访问浏览器扩展文件夹（%@）。";
+"privacy_ext_empty_no_fda_sub" = "请在系统设置中授予完全磁盘访问权限，以读取 Chrome、Edge、Brave、Arc 和 Firefox 扩展。";
 "privacy_ext_readonly_note" = "仅只读查看。点击扩展可在浏览器中打开管理页以按原生方式移除。";
 "privacy_ext_enabled" = "已启用";
 "privacy_ext_disabled" = "已停用";

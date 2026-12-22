@@ -94,23 +94,18 @@ public struct DiskRingsChartView: View {
             Divider()
                 .opacity(0.35)
 
-            GeometryReader { geo in
-                let legendWidth: CGFloat = 250
-                let spacing: CGFloat = 20
-                let ringSize = min(270, geo.size.height, max(160, geo.size.width - legendWidth - spacing))
+            HStack(alignment: .center, spacing: 20) {
+                legendGrid
+                    .frame(width: 250)
 
-                HStack(alignment: .center, spacing: spacing) {
-                    legendGrid
-                        .frame(width: legendWidth)
+                Spacer(minLength: 8)
 
-                    Spacer(minLength: 8)
-
-                    ringsChart
-                        .frame(width: ringSize, height: ringSize)
-                        .clipped()
-                }
-                .frame(width: geo.size.width, height: geo.size.height)
+                ringsChart
+                    .frame(minWidth: 180, maxWidth: 270, minHeight: 180, maxHeight: 270)
+                    .aspectRatio(1, contentMode: .fit)
+                    .clipped()
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(.bottom, 4)
         .frame(maxHeight: .infinity)
@@ -309,8 +304,8 @@ public struct DiskRingsChartView: View {
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.secondary.opacity(0.9))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .frame(maxWidth: centerHoleRadius * 1.6)
+                        .minimumScaleFactor(0.5)
+                        .frame(maxWidth: centerHoleRadius * 1.75)
                         .transition(.opacity)
                 }
             }
@@ -555,72 +550,54 @@ private struct DiskMetricsRow: View {
     @State private var isCleanHovered = false
 
     var body: some View {
-        // Ideal width of the 4-across row is the content width; fall back to 2×2 when it does not fit.
-        ViewThatFits(in: .horizontal) {
-            DiskMetricsWideLayout(spacing: 8) {
-                usedCard(expands: true)
-                freeCard(expands: true)
-                purgeableCard(expands: true)
-                availableCard(expands: true)
-            }
-
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible(), spacing: 8),
-                    GridItem(.flexible(), spacing: 8),
-                ],
-                spacing: 8
-            ) {
-                usedCard(expands: true)
-                freeCard(expands: true)
-                purgeableCard(expands: true)
-                availableCard(expands: true)
-            }
+        // Keep a single 4×1 row with proportional widths so no card starves sibling labels.
+        DiskMetricsFourAcrossLayout(spacing: 6) {
+            usedCard
+            freeCard
+            purgeableCard
+            availableCard
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func usedCard(expands: Bool) -> some View {
+    private var usedCard: some View {
         DiskMetricCard(
             color: .accentColor,
             title: "dashboard_used".localized,
             value: usedValue,
-            subtitle: usedPercent,
-            expands: expands
+            subtitle: usedPercent
         )
     }
 
-    private func freeCard(expands: Bool) -> some View {
+    private var freeCard: some View {
         DiskMetricCard(
             color: .green,
             title: "dashboard_free".localized,
             value: freeValue,
             subtitle: freePercent,
-            helpText: "dashboard_free_help".localized,
-            expands: expands
+            helpText: "dashboard_free_help".localized
         )
     }
 
-    private func purgeableCard(expands: Bool) -> some View {
+    private var purgeableCard: some View {
         DiskMetricCard(
             color: .orange,
             title: "dashboard_purgeable".localized,
             value: purgeableValue,
             subtitle: purgeableSubtitle,
-            helpText: "dashboard_purgeable_help".localized,
-            expands: expands
+            helpText: "dashboard_purgeable_help".localized
         ) {
             cleanControl
         }
     }
 
-    private func availableCard(expands: Bool) -> some View {
+    private var availableCard: some View {
         DiskMetricCard(
             color: .teal,
             title: "dashboard_available".localized,
             value: availableValue,
             subtitle: availableSubtitle,
-            helpText: "dashboard_available_help".localized,
-            expands: expands
+            helpText: "dashboard_available_help".localized
         )
     }
 
@@ -633,15 +610,15 @@ private struct DiskMetricsRow: View {
         if isCleanupRunning {
             ProgressView()
                 .controlSize(.small)
-                .frame(width: 44, height: 22)
+                .frame(width: 40, height: 20)
         } else {
             Button(action: onCleanPurgeable) {
                 Text("dashboard_clean".localized)
-                    .font(.caption.weight(.semibold))
+                    .font(.caption2.weight(.semibold))
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 3)
                     .background(
                         RoundedRectangle(cornerRadius: 6, style: .continuous)
                             .fill(Color.primary.opacity(isCleanHovered && canCleanPurgeable ? 0.12 : 0.06))
@@ -669,7 +646,6 @@ private struct DiskMetricCard<Trailing: View>: View {
     let subtitle: String
     var helpText: String? = nil
     var hasTrailing: Bool = true
-    var expands: Bool = true
     @ViewBuilder var trailing: () -> Trailing
 
     init(
@@ -679,7 +655,6 @@ private struct DiskMetricCard<Trailing: View>: View {
         subtitle: String,
         helpText: String? = nil,
         hasTrailing: Bool = true,
-        expands: Bool = true,
         @ViewBuilder trailing: @escaping () -> Trailing
     ) {
         self.color = color
@@ -688,30 +663,29 @@ private struct DiskMetricCard<Trailing: View>: View {
         self.subtitle = subtitle
         self.helpText = helpText
         self.hasTrailing = hasTrailing
-        self.expands = expands
         self.trailing = trailing
     }
 
     var body: some View {
-        HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 5) {
+        HStack(alignment: .center, spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
                     Circle()
                         .fill(color)
-                        .frame(width: 7, height: 7)
+                        .frame(width: 6, height: 6)
 
                     Text("\(title):")
-                        .font(.caption)
+                        .font(.caption2)
                         .foregroundColor(.secondary)
                         .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                        .minimumScaleFactor(0.72)
 
                     Text(value)
-                        .font(.caption.weight(.semibold))
+                        .font(.caption2.weight(.semibold))
                         .monospacedDigit()
                         .foregroundColor(.primary)
                         .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                        .minimumScaleFactor(0.72)
                 }
 
                 Text(subtitle)
@@ -719,18 +693,18 @@ private struct DiskMetricCard<Trailing: View>: View {
                     .foregroundColor(.secondary)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .padding(.leading, 12)
+                    .minimumScaleFactor(0.7)
+                    .padding(.leading, 10)
             }
 
             if hasTrailing {
-                Spacer(minLength: 8)
+                Spacer(minLength: 4)
                 trailing()
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: expands ? .infinity : nil, alignment: .leading)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 7)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .fill(Color.primary.opacity(0.06))
@@ -763,8 +737,7 @@ private extension DiskMetricCard where Trailing == EmptyView {
         title: String,
         value: String,
         subtitle: String,
-        helpText: String? = nil,
-        expands: Bool = true
+        helpText: String? = nil
     ) {
         self.init(
             color: color,
@@ -773,34 +746,34 @@ private extension DiskMetricCard where Trailing == EmptyView {
             subtitle: subtitle,
             helpText: helpText,
             hasTrailing: false,
-            expands: expands,
             trailing: { EmptyView() }
         )
     }
 }
 
-/// Reports content width as the ideal size so `ViewThatFits` can reject a clipped 4-across row.
-private struct DiskMetricsWideLayout: Layout {
-    var spacing: CGFloat = 8
+/// Keeps all 4 metric cards in one row while distributing surplus or deficit proportionally.
+private struct DiskMetricsFourAcrossLayout: Layout {
+    var spacing: CGFloat = 6
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
-        let contentWidth = ideal.map(\.width).reduce(0, +) + spacing * CGFloat(max(subviews.count - 1, 0))
-        let height = ideal.map(\.height).max() ?? 0
-        guard let proposed = proposal.width else {
-            return CGSize(width: contentWidth, height: height)
-        }
-        return CGSize(width: max(proposed, contentWidth), height: height)
+        let totalSpacing = spacing * CGFloat(max(subviews.count - 1, 0))
+        let ideals = subviews.map { $0.sizeThatFits(.unspecified) }
+        let idealWidth = ideals.map(\.width).reduce(0, +) + totalSpacing
+        let targetWidth = proposal.width ?? idealWidth
+        let widths = resolvedWidths(for: targetWidth, ideals: ideals.map(\.width), totalSpacing: totalSpacing)
+        let height = zip(subviews, widths).map { subview, width in
+            subview.sizeThatFits(ProposedViewSize(width: width, height: nil)).height
+        }.max() ?? 0
+        return CGSize(width: targetWidth, height: height)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
-        let contentWidth = ideal.map(\.width).reduce(0, +) + spacing * CGFloat(max(subviews.count - 1, 0))
-        let extra = max(0, bounds.width - contentWidth)
-        let extraEach = subviews.isEmpty ? 0 : extra / CGFloat(subviews.count)
+        let totalSpacing = spacing * CGFloat(max(subviews.count - 1, 0))
+        let idealWidths = subviews.map { $0.sizeThatFits(.unspecified).width }
+        let widths = resolvedWidths(for: bounds.width, ideals: idealWidths, totalSpacing: totalSpacing)
         var x = bounds.minX
         for (index, subview) in subviews.enumerated() {
-            let width = ideal[index].width + extraEach
+            let width = widths[index]
             subview.place(
                 at: CGPoint(x: x, y: bounds.minY),
                 anchor: .topLeading,
@@ -808,5 +781,21 @@ private struct DiskMetricsWideLayout: Layout {
             )
             x += width + spacing
         }
+    }
+
+    private func resolvedWidths(for targetWidth: CGFloat, ideals: [CGFloat], totalSpacing: CGFloat) -> [CGFloat] {
+        guard !ideals.isEmpty else { return [] }
+        let available = max(0, targetWidth - totalSpacing)
+        let sum = ideals.reduce(0, +)
+        guard sum > 0 else {
+            let equal = available / CGFloat(ideals.count)
+            return Array(repeating: equal, count: ideals.count)
+        }
+        if available >= sum {
+            let extraEach = (available - sum) / CGFloat(ideals.count)
+            return ideals.map { $0 + extraEach }
+        }
+        let scale = available / sum
+        return ideals.map { $0 * scale }
     }
 }

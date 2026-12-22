@@ -77,7 +77,7 @@ struct PrivacyView: View {
                 CompactSearchField(
                     placeholder: "privacy_search_placeholder".localized,
                     text: $viewModel.searchText,
-                    width: 210
+                    width: 250
                 )
                 .focused($isSearchFocused)
 
@@ -100,7 +100,7 @@ struct PrivacyView: View {
         case .network:
             PrivacyNetworkView(viewModel: viewModel)
         case .extensions:
-            PrivacyExtensionsView(viewModel: viewModel)
+            PrivacyExtensionsView(viewModel: viewModel, permissionsManager: permissionsManager)
         }
     }
 

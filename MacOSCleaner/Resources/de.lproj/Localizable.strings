@@ -1133,6 +1133,8 @@
 "privacy_ext_browser_not_found" = "%@ wurde nicht gefunden.";
 "privacy_ext_scanning" = "Browser-Erweiterungen werden gescannt…";
 "privacy_ext_empty" = "Keine Browser-Erweiterungen gefunden";
+"privacy_ext_fda_banner_sub" = "Zugriff auf Browser-Erweiterungsordner verweigert (%@).";
+"privacy_ext_empty_no_fda_sub" = "Erteilen Sie in den Systemeinstellungen Festplattenvollzugriff, um Chrome-, Edge-, Brave-, Arc- und Firefox-Erweiterungen zu lesen.";
 "privacy_ext_readonly_note" = "Schreibgeschützt. Klicken Sie auf eine Erweiterung, um sie im Browser zu verwalten oder zu entfernen.";
 "privacy_ext_enabled" = "Aktiviert";
 "privacy_ext_disabled" = "Deaktiviert";

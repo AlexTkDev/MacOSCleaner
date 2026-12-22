@@ -1132,6 +1132,8 @@
 "privacy_ext_browser_not_found" = "%@ が見つかりませんでした。";
 "privacy_ext_scanning" = "ブラウザ拡張機能をスキャン中…";
 "privacy_ext_empty" = "拡張機能が見つかりません";
+"privacy_ext_fda_banner_sub" = "ブラウザ拡張機能フォルダへのアクセスが拒否されました（%@）。";
+"privacy_ext_empty_no_fda_sub" = "Chrome、Edge、Brave、Arc、Firefox の拡張機能を読み取るには、システム設定でフルディスクアクセスを許可してください。";
 "privacy_ext_readonly_note" = "読み取り専用です。拡張機能をクリックするとブラウザで管理画面を開きます。";
 "privacy_ext_enabled" = "有効";
 "privacy_ext_disabled" = "無効";

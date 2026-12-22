@@ -1169,6 +1169,8 @@
 "privacy_ext_browser_not_found" = "Nie znaleziono przeglądarki %@.";
 "privacy_ext_scanning" = "Skanowanie rozszerzeń…";
 "privacy_ext_empty" = "Nie znaleziono rozszerzeń";
+"privacy_ext_fda_banner_sub" = "Odmowa dostępu do folderów rozszerzeń przeglądarki (%@).";
+"privacy_ext_empty_no_fda_sub" = "Przyznaj Pełny dostęp do dysku w Ustawieniach systemowych, aby odczytać rozszerzenia Chrome, Edge, Brave, Arc i Firefox.";
 "privacy_ext_readonly_note" = "Tylko odczyt. Kliknij rozszerzenie, aby otworzyć je w przeglądarce i usunąć.";
 "privacy_ext_enabled" = "Włączone";
 "privacy_ext_disabled" = "Wyłączone";

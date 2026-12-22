@@ -36,6 +36,7 @@ struct PrivacyNetworkView: View {
                                     "privacy_net_empty".localized,
                                     systemImage: "network.slash"
                                 )
+                                .frame(maxWidth: .infinity)
                                 .padding(.vertical, 40)
                             } else {
                                 ForEach(viewModel.filteredNetworkItems) { item in

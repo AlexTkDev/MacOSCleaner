@@ -158,8 +158,9 @@ public struct OrphanedResidualsView: View {
                         viewModel.startOrphanScan()
                     } label: {
                         Label("uninstaller_start_leftover_scan".localized, systemImage: "magnifyingglass")
+                            .heroActionButtonLabel()
                     }
-                    .prominentGlassButtonStyle(tint: .accentColor)
+                    .heroProminentButtonStyle(tint: .accentColor)
                     Spacer()
                 }
                 .padding(.top, 4)
@@ -229,35 +230,53 @@ public struct OrphanedResidualsView: View {
     }
 
     private var resultsToolbar: some View {
-        HStack(spacing: 10) {
-            CompactSearchField(
-                placeholder: "uninstaller_leftovers_search".localized,
-                text: $viewModel.orphanSearchText,
-                width: 280
-            )
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                CompactSearchField(
+                    placeholder: "uninstaller_leftovers_search".localized,
+                    text: $viewModel.orphanSearchText,
+                    width: nil
+                )
+                .frame(minWidth: 220, maxWidth: 460)
 
-            leftoverFilterChip(title: "\("uninstaller_filter_all".localized) (\(viewModel.orphanItems.count))", tier: nil, count: viewModel.orphanItems.count)
-            leftoverFilterChip(title: "\(ConfidenceTier.guaranteed.displayKey.localized) (\(tierCount(.guaranteed)))", tier: .guaranteed, count: tierCount(.guaranteed))
-            leftoverFilterChip(title: "\(ConfidenceTier.veryLikely.displayKey.localized) (\(tierCount(.veryLikely)))", tier: .veryLikely, count: tierCount(.veryLikely))
-            leftoverFilterChip(title: "\(ConfidenceTier.possible.displayKey.localized) (\(tierCount(.possible)))", tier: .possible, count: tierCount(.possible))
+                Spacer(minLength: 8)
 
-            Spacer()
+                GlassEffectContainer(spacing: 8) {
+                    HStack(spacing: 8) {
+                        Menu {
+                            ForEach(LeftoverSortMode.allCases) { mode in
+                                Button(mode.localizedTitle) { sortMode = mode }
+                            }
+                        } label: {
+                            Label(sortMode.localizedTitle, systemImage: "arrow.up.arrow.down")
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                        .secondaryGlassButtonStyle()
+                        .fixedSize(horizontal: true, vertical: false)
 
-            Menu {
-                ForEach(LeftoverSortMode.allCases) { mode in
-                    Button(mode.localizedTitle) { sortMode = mode }
+                        Button {
+                            viewModel.startOrphanScan()
+                        } label: {
+                            Label("uninstaller_rescan".localized, systemImage: "arrow.clockwise")
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                        .secondaryGlassButtonStyle()
+                        .fixedSize(horizontal: true, vertical: false)
+                    }
                 }
-            } label: {
-                Label(sortMode.localizedTitle, systemImage: "arrow.up.arrow.down")
             }
-            .secondaryGlassButtonStyle()
 
-            Button {
-                viewModel.startOrphanScan()
-            } label: {
-                Label("uninstaller_rescan".localized, systemImage: "arrow.clockwise")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    leftoverFilterChip(title: "\("uninstaller_filter_all".localized) (\(viewModel.orphanItems.count))", tier: nil, count: viewModel.orphanItems.count)
+                    leftoverFilterChip(title: "\(ConfidenceTier.guaranteed.displayKey.localized) (\(tierCount(.guaranteed)))", tier: .guaranteed, count: tierCount(.guaranteed))
+                    leftoverFilterChip(title: "\(ConfidenceTier.veryLikely.displayKey.localized) (\(tierCount(.veryLikely)))", tier: .veryLikely, count: tierCount(.veryLikely))
+                    leftoverFilterChip(title: "\(ConfidenceTier.possible.displayKey.localized) (\(tierCount(.possible)))", tier: .possible, count: tierCount(.possible))
+                }
+                .padding(.vertical, 1)
             }
-            .secondaryGlassButtonStyle()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -478,6 +497,7 @@ public struct OrphanedResidualsView: View {
                     viewModel.startOrphanScan()
                 } label: {
                     Label(buttonTitle, systemImage: buttonIcon)
+                        .heroActionButtonLabel()
                 }
                 .modifier(LeftoverHeroButtonStyle(prominent: prominent))
             }
@@ -524,11 +544,14 @@ public struct OrphanedResidualsView: View {
             viewModel.orphanFilterTier = tier
         } label: {
             Text(title)
-                .font(.caption.weight(selected ? .semibold : .regular))
+                .font(.caption.weight(selected ? .semibold : .medium))
                 .monospacedDigit()
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Capsule().fill(selected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.06)))
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(selected ? Color.accentColor : Color.secondary.opacity(0.12)))
+                .foregroundStyle(selected ? Color.white : Color.primary)
                 .opacity(count == 0 && tier != nil ? 0.45 : 1)
         }
         .buttonStyle(.plain)
@@ -608,9 +631,9 @@ private struct LeftoverHeroButtonStyle: ViewModifier {
 
     func body(content: Content) -> some View {
         if prominent {
-            content.prominentGlassButtonStyle(tint: .accentColor)
+            content.heroProminentButtonStyle(tint: .accentColor)
         } else {
-            content.secondaryGlassButtonStyle()
+            content.heroSecondaryButtonStyle()
         }
     }
 }

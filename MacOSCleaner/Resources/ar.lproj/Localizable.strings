@@ -1169,6 +1169,8 @@
 "privacy_ext_browser_not_found" = "لم يتم العثور على %@.";
 "privacy_ext_scanning" = "جارٍ فحص إضافات المتصفح…";
 "privacy_ext_empty" = "لم يتم العثور على إضافات";
+"privacy_ext_fda_banner_sub" = "تم رفض الوصول إلى مجلدات إضافات المتصفح (%@).";
+"privacy_ext_empty_no_fda_sub" = "امنح الوصول الكامل إلى القرص في إعدادات النظام لقراءة إضافات Chrome وEdge وBrave وArc وFirefox.";
 "privacy_ext_readonly_note" = "للقراءة فقط. انقر على الإضافة لفتحها في المتصفح وإزالتها.";
 "privacy_ext_enabled" = "مفعّل";
 "privacy_ext_disabled" = "معطّل";

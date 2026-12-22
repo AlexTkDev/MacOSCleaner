@@ -1168,6 +1168,8 @@
 "privacy_ext_browser_not_found" = "No se encontró %@.";
 "privacy_ext_scanning" = "Escaneando extensiones…";
 "privacy_ext_empty" = "No se encontraron extensiones";
+"privacy_ext_fda_banner_sub" = "Acceso denegado a las carpetas de extensiones del navegador (%@).";
+"privacy_ext_empty_no_fda_sub" = "Concede Acceso total al disco en Ajustes del Sistema para leer las extensiones de Chrome, Edge, Brave, Arc y Firefox.";
 "privacy_ext_readonly_note" = "Solo lectura. Haz clic en una extensión para abrirla en el navegador y gestionarla.";
 "privacy_ext_enabled" = "Activada";
 "privacy_ext_disabled" = "Desactivada";

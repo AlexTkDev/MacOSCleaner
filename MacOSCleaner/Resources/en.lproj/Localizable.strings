@@ -1169,6 +1169,8 @@
 "privacy_ext_browser_not_found" = "%@ is not installed or could not be located.";
 "privacy_ext_scanning" = "Scanning browser extensions…";
 "privacy_ext_empty" = "No browser extensions found";
+"privacy_ext_fda_banner_sub" = "Access denied to browser extension folders (%@).";
+"privacy_ext_empty_no_fda_sub" = "Grant Full Disk Access in System Settings to read Chrome, Edge, Brave, Arc, and Firefox extensions.";
 "privacy_ext_readonly_note" = "Read-only inspection. Click an extension to open it in the browser and manage or remove it natively.";
 "privacy_ext_enabled" = "Enabled";
 "privacy_ext_disabled" = "Disabled";

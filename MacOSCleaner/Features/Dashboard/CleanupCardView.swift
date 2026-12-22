@@ -91,18 +91,18 @@ public struct CleanupCardView: View {
         let baseOpacity = colorScheme == .dark ? 0.04 : 0.03
         let hoverOpacity = colorScheme == .dark ? 0.07 : 0.055
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 8) {
                 Image(systemName: record.category.iconName)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(categoryColor)
-                    .frame(width: 32, height: 32)
+                    .frame(width: 28, height: 28)
                     .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
                             .fill(categoryColor.opacity(0.14))
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        RoundedRectangle(cornerRadius: 7, style: .continuous)
                             .strokeBorder(categoryColor.opacity(0.24), lineWidth: 1)
                     )
 
@@ -154,7 +154,7 @@ public struct CleanupCardView: View {
                 }
             }
         }
-        .padding(14)
+        .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(shape.fill(Color.primary.opacity(isHovering ? hoverOpacity : baseOpacity)))
         .overlay(
@@ -192,7 +192,7 @@ public struct CleanupCardView: View {
     }
 
     private func statusColumn(fixedWidth: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(record.deletedStatusText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -224,7 +224,7 @@ public struct CleanupCardView: View {
                     .frame(width: max(record.freedBytes > 0 ? 6 : 0, proxy.size.width * barProgress))
             }
         }
-        .frame(height: 7)
+        .frame(height: 5)
     }
 
     private var breakdownColumn: some View {
@@ -247,7 +247,7 @@ public struct CleanupCardView: View {
             .foregroundStyle(.secondary)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 7)
+            .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(Capsule().fill(Color.primary.opacity(0.06)))
     }
