@@ -108,9 +108,9 @@ final class ProcessSafetyPolicyTests: XCTestCase {
         }
     }
 
-    func testUserBlacklistBlocks() {
+    func testUserWhitelistProtects() {
         var policy = ProcessSafetyPolicy()
-        policy.addToBlacklist("MyCustomApp")
+        policy.addToWhitelist("MyCustomApp")
 
         let proc = RunningProcess(
             pid: 5678,
@@ -131,12 +131,12 @@ final class ProcessSafetyPolicyTests: XCTestCase {
         }
     }
 
-    func testUserWhitelistAllows() {
+    func testUserBlacklistAllows() {
         var policy = ProcessSafetyPolicy()
-        policy.addToWhitelist("Dock") // Override default protection or add allowed app
+        policy.addToBlacklist("Dock") // Override default protection or add allowed app
 
         // Normal app in whitelist
-        policy.addToWhitelist("UnknownTool")
+        policy.addToBlacklist("UnknownTool")
         let proc = RunningProcess(
             pid: 4321,
             name: "UnknownTool",

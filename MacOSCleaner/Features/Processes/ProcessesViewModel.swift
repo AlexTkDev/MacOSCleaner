@@ -186,7 +186,7 @@ public final class ProcessesViewModel {
     }
 
     public init(
-        processManager: ProcessManager = ProcessManager(),
+        processManager: ProcessManager = ProcessManager(safetyPolicy: .stored(), persistsLists: true),
         aiProcessScanner: AIProcessScanner = AIProcessScanner(),
         aiProcessTerminator: AIProcessTerminator = AIProcessTerminator()
     ) {

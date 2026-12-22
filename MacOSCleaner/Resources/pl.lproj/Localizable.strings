@@ -971,7 +971,7 @@
 "settings_privacy_item_7_title" = "Trwałe usuwanie tylko po zgodzie";
 "settings_privacy_item_7_desc" = "Trwałe usuwanie i automatyczne opróżnianie Kosza są opcjonalne i wyraźnie oznaczone w interfejsie.";
 "settings_privacy_item_8_title" = "Łagodne zamykanie aplikacji";
-"settings_privacy_item_8_desc" = "Aplikacje są zamykane przed czyszczeniem (łagodne zakończenie, a po 3 s wymuszenie).";
+"settings_privacy_item_8_desc" = "Przed czyszczeniem aplikacje otrzymują prośbę o zamknięcie. Nigdy nie są zamykane siłowo, więc niezapisana praca nie przepada.";
 "settings_privacy_item_9_title" = "Pełny dostęp do dysku";
 "settings_privacy_item_9_desc" = "Pełny dostęp do dysku jest proszony przy starcie, aby umożliwić pełne skanowanie.";
 "settings_about_privacy_policy_sub" = "100% lokalnie, zero telemetrii";
@@ -1443,3 +1443,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "Może zawierać licencję";
+"leftover_review_saves" = "Może zawierać zapisy gier";
+"leftover_review_credentials" = "Może zawierać klucze lub hasła";
+"leftover_review_virtualMachine" = "Zawiera maszynę wirtualną";
+"leftover_review_documents" = "Może zawierać Twoje dokumenty";
+"leftover_review_database" = "Może zawierać dane aplikacji";
+"leftover_review_vendorStillInstalled" = "Zainstalowana jest inna aplikacja tego dewelopera";
+"leftover_review_unverified" = "Nie udało się w pełni sprawdzić zawartości";
+"leftover_review_help" = "Nie zaznaczono automatycznie. Sprawdź zawartość przed usunięciem.";
+"uninstaller_version_bundle_only_trash" = "Do Kosza trafi tylko wersja %@ aplikacji %@ (%@). Ustawienia i dane wspólne z innymi zainstalowanymi wersjami zostaną.";
+"uninstaller_version_bundle_only_perm" = "Trwale usunięta zostanie tylko wersja %@ aplikacji %@ (%@). Ustawienia i dane wspólne z innymi zainstalowanymi wersjami zostaną.";
+"duplicate_trash_kept" = "Zachowano: %ld (zmienione, chronione lub ostatnia kopia).";
+"safety_error_invalid_path" = "Nie udało się sprawdzić tej ścieżki, więc nic nie usunięto.";
+"safety_error_symlink_escape" = "To łącze prowadzi poza dozwolone miejsce, więc nic nie usunięto.";

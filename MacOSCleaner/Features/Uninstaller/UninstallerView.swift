@@ -206,18 +206,11 @@ struct UninstallerView: View {
             Button("cancel".localized, role: .cancel) { }
         } message: {
             if let versionApp = versionToUninstall, let parentApp = viewModel.selectedApp {
-                let count = versionApp.relatedFiles.filter(\.isSelected).count + versionApp.developerComponents.filter(\.isSelected).count
-                let sizeToReclaim = settings.showRelatedFiles ? versionApp.totalSize : versionApp.size
-                let formattedSize = ByteCountFormatter.localizedString(fromByteCount: sizeToReclaim, countStyle: .file)
-                let baseWarning = settings.bypassTrashOnUninstall
-                    ? String(format: "uninstaller_uninstall_version_warning_perm".localized, versionApp.version, parentApp.name, Int64(count)) + " (\(formattedSize))"
-                    : String(format: "uninstaller_uninstall_version_warning_trash".localized, versionApp.version, parentApp.name, Int64(count))
-                let hasSelectedBrowserData = versionApp.relatedFiles.contains { $0.isSelected && $0.isBrowserData }
-                if hasSelectedBrowserData {
-                    Text(baseWarning + "\n\n" + "uninstaller_browser_data_confirm_warning".localized)
-                } else {
-                    Text(baseWarning)
-                }
+                let formattedSize = ByteCountFormatter.localizedString(fromByteCount: versionApp.size, countStyle: .file)
+                let key = settings.bypassTrashOnUninstall
+                    ? "uninstaller_version_bundle_only_perm"
+                    : "uninstaller_version_bundle_only_trash"
+                Text(String(format: key.localized, versionApp.version, parentApp.name, formattedSize))
             }
         }
         .alert("error".localized, isPresented: $viewModel.showingUninstallErrorAlert) {
@@ -1093,7 +1086,7 @@ struct UninstallerView: View {
                         Toggle("", isOn: Binding(
                             get: { component.isSelected },
                             set: { newValue in
-                                viewModel.toggleDeveloperComponent(in: app, at: index, value: newValue)
+                                viewModel.toggleDeveloperComponent(in: app, componentID: component.id, value: newValue)
                             }
                         ))
                         .toggleStyle(.checkbox)

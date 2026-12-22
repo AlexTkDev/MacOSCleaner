@@ -134,7 +134,7 @@ public struct PostUninstallLeftoversSheet: View {
 
             UninstallerStickyBar {
                 Button(action: toggleSelectAll) {
-                    Text(items.allSatisfy(\.isSelected) ? "deselect_all".localized : "select_all".localized)
+                    Text(bulkSelectionIsComplete ? "deselect_all".localized : "select_all".localized)
                         .font(.caption)
                 }
                 .buttonStyle(.plain)
@@ -164,17 +164,25 @@ public struct PostUninstallLeftoversSheet: View {
             }
         }
         .frame(minWidth: 540, maxWidth: 640)
-        .onAppear {
-            if let rep = report {
-                self.items = rep.items
-            }
-        }
+        .onAppear { reloadItems() }
+        .onChange(of: report?.items) { _, _ in reloadItems() }
+    }
+
+    private func reloadItems() {
+        guard let report else { return }
+        items = report.items
+    }
+
+    /// Bulk selection never includes items that need an explicit decision.
+    private var bulkSelectionIsComplete: Bool {
+        let bulk = items.filter { $0.reviewReason == nil }
+        return bulk.isEmpty ? selectedCount > 0 : bulk.allSatisfy(\.isSelected)
     }
 
     private func toggleSelectAll() {
-        let allSelected = items.allSatisfy(\.isSelected)
+        let select = !bulkSelectionIsComplete
         for i in items.indices {
-            items[i].isSelected = !allSelected
+            items[i].isSelected = select && items[i].reviewReason == nil
         }
     }
 
@@ -200,6 +208,9 @@ public struct PostUninstallLeftoversSheet: View {
                             .lineLimit(1)
 
                         ConfidenceBadgeView(tier: item.confidence)
+                        if let reason = item.reviewReason {
+                            LeftoverReviewBadge(reason: reason)
+                        }
                     }
 
                     Text(NormalizedPath.displayString(item.url))
@@ -271,6 +282,18 @@ public struct PostUninstallLeftoversSheet: View {
         if path.contains("/LaunchAgents/") || path.contains("/LaunchDaemons/") { return "bolt.horizontal.fill" }
         if path.contains("/Logs/") { return "doc.text.fill" }
         return "doc.fill"
+    }
+}
+
+struct LeftoverReviewBadge: View {
+    let reason: LeftoverReviewReason
+
+    var body: some View {
+        Label(reason.localizedTitle, systemImage: "hand.raised.fill")
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(.orange)
+            .lineLimit(1)
+            .help("leftover_review_help".localized)
     }
 }
 

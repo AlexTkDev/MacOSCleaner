@@ -971,7 +971,7 @@
 "settings_privacy_item_7_title" = "الحذف النهائي بالاشتراك";
 "settings_privacy_item_7_desc" = "الحذف النهائي والإفراغ التلقائي لسلة المهملات اختياريان ومعلَّمان بوضوح في الواجهة.";
 "settings_privacy_item_8_title" = "إغلاق لطيف للتطبيقات";
-"settings_privacy_item_8_desc" = "تُغلق التطبيقات قبل التنظيف (إنهاء لطيف ثم إنهاء قسري بعد 3 ثوانٍ).";
+"settings_privacy_item_8_desc" = "يُطلب من التطبيقات الإغلاق قبل التنظيف، ولا تُغلق قسريًا أبدًا، لذلك لا يضيع العمل غير المحفوظ.";
 "settings_privacy_item_9_title" = "الوصول الكامل إلى القرص";
 "settings_privacy_item_9_desc" = "يُطلب الوصول الكامل إلى القرص عند البدء لإتاحة الفحص الكامل.";
 "settings_about_privacy_policy_sub" = "محلي 100%، بلا قياس عن بُعد";
@@ -1443,3 +1443,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "قد يحتوي على ترخيص";
+"leftover_review_saves" = "قد يحتوي على ألعاب محفوظة";
+"leftover_review_credentials" = "قد يحتوي على مفاتيح أو كلمات سر";
+"leftover_review_virtualMachine" = "يحتوي على جهاز افتراضي";
+"leftover_review_documents" = "قد يحتوي على مستنداتك";
+"leftover_review_database" = "قد يحتوي على بيانات التطبيق";
+"leftover_review_vendorStillInstalled" = "تطبيق آخر من هذا المطوّر مثبّت";
+"leftover_review_unverified" = "تعذّر فحص المحتويات بالكامل";
+"leftover_review_help" = "لم يُحدَّد تلقائيًا. افحص المحتويات قبل الحذف.";
+"uninstaller_version_bundle_only_trash" = "سيُنقل الإصدار %@ فقط من %@ (%@) إلى سلة المهملات. ستبقى الإعدادات والبيانات المشتركة مع الإصدارات الأخرى المثبّتة.";
+"uninstaller_version_bundle_only_perm" = "سيُحذف الإصدار %@ فقط من %@ (%@) نهائيًا. ستبقى الإعدادات والبيانات المشتركة مع الإصدارات الأخرى المثبّتة.";
+"duplicate_trash_kept" = "أُبقي على: %ld (تغيّرت أو محمية أو آخر نسخة).";
+"safety_error_invalid_path" = "تعذّر فحص هذا المسار، لذلك لم يُحذف شيء.";
+"safety_error_symlink_escape" = "يشير هذا الرابط إلى خارج الموقع المسموح به، لذلك لم يُحذف شيء.";

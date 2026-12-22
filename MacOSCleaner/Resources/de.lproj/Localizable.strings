@@ -872,7 +872,7 @@
 "settings_privacy_item_7_title" = "Optionale dauerhafte Löschung";
 "settings_privacy_item_7_desc" = "Dauerhaftes Löschen ist optional und deutlich gekennzeichnet.";
 "settings_privacy_item_8_title" = "Sicheres Schließen von Apps";
-"settings_privacy_item_8_desc" = "Apps werden vor der Bereinigung geschlossen (geordnet beenden, nach 3 s erzwungen).";
+"settings_privacy_item_8_desc" = "Apps werden vor der Bereinigung zum Beenden aufgefordert. Sie werden nie zwangsweise beendet, nicht gesicherte Arbeit bleibt erhalten.";
 "settings_privacy_item_9_title" = "Vollständiger Festplattenzugriff";
 "settings_privacy_item_9_desc" = "Wird beim Start für vollständiges Scannen angefordert.";
 "settings_about_privacy_policy_sub" = "100% lokal, null Telemetrie-Garantie";
@@ -1407,3 +1407,19 @@
 "processes_ai_badge_active" = "Aktiv";
 "processes_ai_children_format" = "Unterprozesse (%d)";
 "processes_ai_reclaimed_format" = "%d KI/MCP-Prozess(e) beendet · %@ freigegeben";
+
+/* Data safety */
+"leftover_review_license" = "Enthält möglicherweise eine Lizenz";
+"leftover_review_saves" = "Enthält möglicherweise Spielstände";
+"leftover_review_credentials" = "Enthält möglicherweise Schlüssel oder Passwörter";
+"leftover_review_virtualMachine" = "Enthält eine virtuelle Maschine";
+"leftover_review_documents" = "Enthält möglicherweise deine Dokumente";
+"leftover_review_database" = "Enthält möglicherweise App-Daten";
+"leftover_review_vendorStillInstalled" = "Eine andere App dieses Entwicklers ist installiert";
+"leftover_review_unverified" = "Inhalt konnte nicht vollständig geprüft werden";
+"leftover_review_help" = "Nicht automatisch ausgewählt. Prüfe den Inhalt vor dem Löschen.";
+"uninstaller_version_bundle_only_trash" = "Nur Version %@ von %@ (%@) wird in den Papierkorb gelegt. Einstellungen und Daten, die andere installierte Versionen nutzen, bleiben erhalten.";
+"uninstaller_version_bundle_only_perm" = "Nur Version %@ von %@ (%@) wird endgültig gelöscht. Einstellungen und Daten, die andere installierte Versionen nutzen, bleiben erhalten.";
+"duplicate_trash_kept" = "Behalten: %ld (geändert, geschützt oder letzte Kopie).";
+"safety_error_invalid_path" = "Dieser Pfad konnte nicht geprüft werden, daher wurde nichts gelöscht.";
+"safety_error_symlink_escape" = "Dieser Link führt aus dem erlaubten Bereich heraus, daher wurde nichts gelöscht.";

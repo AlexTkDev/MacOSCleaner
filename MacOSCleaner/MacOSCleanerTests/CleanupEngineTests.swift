@@ -38,6 +38,8 @@ struct CleanupEngineTests {
 
     @Test("Timeout error description")
     func timeoutErrorDescription() {
+        LanguageManager.testingLock.lock()
+        defer { LanguageManager.testingLock.unlock() }
         LanguageManager.shared.setLanguage(.english)
         let error = CleanupEngineError.timeout
         #expect(error.errorDescription != nil)
@@ -46,6 +48,8 @@ struct CleanupEngineTests {
 
     @Test("Safety violation error description")
     func safetyViolationErrorDescription() {
+        LanguageManager.testingLock.lock()
+        defer { LanguageManager.testingLock.unlock() }
         LanguageManager.shared.setLanguage(.english)
         let error = CleanupEngineError.safetyViolation("/System")
         #expect(error.errorDescription == "Safety violation: /System")
@@ -53,6 +57,8 @@ struct CleanupEngineTests {
 
     @Test("Command failed error description")
     func commandFailedErrorDescription() {
+        LanguageManager.testingLock.lock()
+        defer { LanguageManager.testingLock.unlock() }
         LanguageManager.shared.setLanguage(.english)
         let error = CleanupEngineError.commandFailed("brew not found")
         #expect(error.errorDescription == "Command failed: brew not found")

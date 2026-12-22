@@ -870,7 +870,7 @@
 "settings_privacy_item_7_title" = "Suppression définitive optionnelle";
 "settings_privacy_item_7_desc" = "La suppression définitive est optionnelle et clairement indiquée.";
 "settings_privacy_item_8_title" = "Fermeture propre des applications";
-"settings_privacy_item_8_desc" = "Les applications sont fermées avant le nettoyage (fermeture normale, puis forcée après 3 s).";
+"settings_privacy_item_8_desc" = "Les applications sont invitées à se fermer avant le nettoyage. Leur fermeture n’est jamais forcée : le travail non enregistré est conservé.";
 "settings_privacy_item_9_title" = "Accès complet au disque";
 "settings_privacy_item_9_desc" = "Demandé au démarrage pour une capacité d'analyse complète.";
 "settings_about_privacy_policy_sub" = "100% local, zéro télémétrie garantie";
@@ -1405,3 +1405,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "Peut contenir une licence";
+"leftover_review_saves" = "Peut contenir des sauvegardes de jeu";
+"leftover_review_credentials" = "Peut contenir des clés ou mots de passe";
+"leftover_review_virtualMachine" = "Contient une machine virtuelle";
+"leftover_review_documents" = "Peut contenir vos documents";
+"leftover_review_database" = "Peut contenir des données d’app";
+"leftover_review_vendorStillInstalled" = "Une autre app de ce développeur est installée";
+"leftover_review_unverified" = "Le contenu n’a pas pu être entièrement vérifié";
+"leftover_review_help" = "Non sélectionné automatiquement. Vérifiez le contenu avant de le supprimer.";
+"uninstaller_version_bundle_only_trash" = "Seule la version %@ de %@ (%@) sera placée dans la corbeille. Les réglages et données partagés avec les autres versions installées sont conservés.";
+"uninstaller_version_bundle_only_perm" = "Seule la version %@ de %@ (%@) sera supprimée définitivement. Les réglages et données partagés avec les autres versions installées sont conservés.";
+"duplicate_trash_kept" = "Conservés : %ld (modifiés, protégés ou dernière copie).";
+"safety_error_invalid_path" = "Ce chemin n’a pas pu être vérifié, rien n’a donc été supprimé.";
+"safety_error_symlink_escape" = "Ce lien pointe hors de l’emplacement autorisé, rien n’a donc été supprimé.";

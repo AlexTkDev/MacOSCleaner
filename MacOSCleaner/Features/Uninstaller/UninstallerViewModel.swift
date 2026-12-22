@@ -471,13 +471,15 @@ public final class UninstallerViewModel {
         let emptyTrash = settings.emptyTrashDuringCleanup
         let removeFromDock = settings.removeFromDockOnUninstall
         let showNotifications = settings.showNotifications
-        let candidateURLs = Self.selectedRemovalURLs(for: versionApp)
+        let otherVersionsRemain = parentApp.versions.contains { !sameAppURL($0.url, versionApp.url) }
+        let target = otherVersionsRemain ? versionApp.bundleOnlyTarget : versionApp
+        let candidateURLs = Self.selectedRemovalURLs(for: target)
 
         Task {
             defer { isUninstalling = false }
             do {
                 let report = try await service.uninstall(
-                    app: versionApp,
+                    app: target,
                     bypassTrash: bypassTrash,
                     emptyTrashImmediately: emptyTrash,
                     removeFromDock: removeFromDock
@@ -531,10 +533,14 @@ public final class UninstallerViewModel {
         let showNotifications = settings.showNotifications
         Task {
             do {
-                let freed = try await service.removeLeftovers(items, bypassTrash: bypassTrash)
-                let removedURLs = items.map(\.url).filter { !FileManager.default.fileExists(atPath: $0.path) }
-                if UninstallerService.requiresRestartForRemovedPaths(removedURLs) {
+                let result = try await service.removeLeftovers(items, bypassTrash: bypassTrash)
+                if UninstallerService.requiresRestartForRemovedPaths(result.removed.map(\.url)) {
                     showingRestartBanner = true
+                }
+                if !result.failed.isEmpty, let report = postUninstallReport {
+                    // Keep the sheet open: what could not be removed must stay visible with its reason.
+                    postUninstallReport = report.removing(result.removed, failed: result.failed)
+                    return
                 }
                 self.showingPostUninstallSheet = false
                 self.postUninstallReport = nil
@@ -542,13 +548,14 @@ public final class UninstallerViewModel {
                     let title = "uninstaller_complete_title".localized
                     let body = String(
                         format: "uninstaller_leftovers_cleaned_notification".localized,
-                        Int64(items.count),
-                        ByteCountFormatter.localizedString(fromByteCount: freed, countStyle: .file)
+                        Int64(result.removed.count),
+                        ByteCountFormatter.localizedString(fromByteCount: result.freedBytes, countStyle: .file)
                     )
                     NotificationManager.shared.sendNotification(title: title, body: body)
                 }
             } catch {
                 Logger.uninstallerVM.error("Failed to clean leftovers: \(error.localizedDescription, privacy: .public)")
+                presentUninstallError(error)
             }
         }
     }
@@ -562,10 +569,8 @@ public final class UninstallerViewModel {
     }
 
     private static func selectedRemovalURLs(for app: UninstallerService.AppInfo) -> [URL] {
-        if !app.versions.isEmpty {
-            return app.versions.flatMap { selectedRemovalURLs(for: $0) }
-        }
-        return [app.url]
+        let bundles = app.versions.isEmpty ? [app.url] : app.versions.map(\.url)
+        return bundles
             + app.relatedFiles.filter(\.isSelected).map(\.url)
             + app.developerComponents.filter(\.isSelected).map(\.url)
     }
@@ -589,9 +594,9 @@ public final class UninstallerViewModel {
         }
     }
 
-    public func toggleDeveloperComponent(in app: UninstallerService.AppInfo, at index: Int, value: Bool) {
+    public func toggleDeveloperComponent(in app: UninstallerService.AppInfo, componentID: UUID, value: Bool) {
         if let appIndex = allApps.firstIndex(where: { $0.id == app.id }),
-           allApps[appIndex].developerComponents.indices.contains(index) {
+           let index = allApps[appIndex].developerComponents.firstIndex(where: { $0.id == componentID }) {
             allApps[appIndex].developerComponents[index].isSelected = value
             let updated = allApps[appIndex]
             deepScanCache[NormalizedPath.key(updated.url)] = updated
@@ -601,7 +606,7 @@ public final class UninstallerViewModel {
             return
         }
         if var current = selectedApp, current.id == app.id,
-           current.developerComponents.indices.contains(index) {
+           let index = current.developerComponents.firstIndex(where: { $0.id == componentID }) {
             current.developerComponents[index].isSelected = value
             deepScanCache[NormalizedPath.key(current.url)] = current
             selectedApp = current

@@ -968,7 +968,7 @@
 "settings_privacy_item_7_title" = "Eliminación permanente opcional";
 "settings_privacy_item_7_desc" = "El vaciado automático de la papelera y el borrado permanente están desactivados por defecto y requieren una activación explícita.";
 "settings_privacy_item_8_title" = "Cierre suave de aplicaciones";
-"settings_privacy_item_8_desc" = "Las aplicaciones se cierran antes de la limpieza (cierre suave → cierre forzado después de 3s).";
+"settings_privacy_item_8_desc" = "Antes de la limpieza se pide a las aplicaciones que se cierren. Nunca se fuerza el cierre, así que no se pierde el trabajo sin guardar.";
 "settings_privacy_item_9_title" = "Acceso total al disco";
 "settings_privacy_item_9_desc" = "Se solicita Acceso total al disco al inicio para tener una capacidad de escaneo completa.";
 "settings_about_privacy_policy_sub" = "100% local, garantía de cero telemetría";
@@ -1442,3 +1442,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "Puede contener una licencia";
+"leftover_review_saves" = "Puede contener partidas guardadas";
+"leftover_review_credentials" = "Puede contener claves o contraseñas";
+"leftover_review_virtualMachine" = "Contiene una máquina virtual";
+"leftover_review_documents" = "Puede contener tus documentos";
+"leftover_review_database" = "Puede contener datos de la app";
+"leftover_review_vendorStillInstalled" = "Hay otra app de este desarrollador instalada";
+"leftover_review_unverified" = "No se pudo revisar todo el contenido";
+"leftover_review_help" = "No se selecciona automáticamente. Revisa el contenido antes de eliminarlo.";
+"uninstaller_version_bundle_only_trash" = "Solo se moverá a la Papelera la versión %@ de %@ (%@). Se conservarán los ajustes y datos compartidos con las demás versiones instaladas.";
+"uninstaller_version_bundle_only_perm" = "Solo se eliminará definitivamente la versión %@ de %@ (%@). Se conservarán los ajustes y datos compartidos con las demás versiones instaladas.";
+"duplicate_trash_kept" = "Conservados: %ld (modificados, protegidos o última copia).";
+"safety_error_invalid_path" = "No se pudo comprobar esta ruta, así que no se eliminó nada.";
+"safety_error_symlink_escape" = "Este enlace apunta fuera de la ubicación permitida, así que no se eliminó nada.";

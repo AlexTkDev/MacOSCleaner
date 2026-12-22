@@ -862,7 +862,7 @@
 "settings_privacy_item_7_title" = "オプトイン永久削除";
 "settings_privacy_item_7_desc" = "永久削除はユーザーが設定した場合のみ実行されます。";
 "settings_privacy_item_8_title" = "安全なアプリ終了";
-"settings_privacy_item_8_desc" = "クリーンアップ前にアプリを終了します（通常終了、3秒後に強制終了）。";
+"settings_privacy_item_8_desc" = "クリーンアップ前にアプリへ終了を要求します。強制終了は行わないため、未保存の作業は失われません。";
 "settings_privacy_item_9_title" = "フルディスクアクセス";
 "settings_privacy_item_9_desc" = "完全なスキャンを実行するためにアクセス権限を要求します。";
 "settings_about_privacy_policy_sub" = "完全ローカル、テレメトリゼロを保証";
@@ -1406,3 +1406,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "ライセンスを含む可能性があります";
+"leftover_review_saves" = "ゲームのセーブデータを含む可能性があります";
+"leftover_review_credentials" = "鍵やパスワードを含む可能性があります";
+"leftover_review_virtualMachine" = "仮想マシンを含みます";
+"leftover_review_documents" = "書類を含む可能性があります";
+"leftover_review_database" = "アプリのデータを含む可能性があります";
+"leftover_review_vendorStillInstalled" = "この開発元の別のアプリがインストールされています";
+"leftover_review_unverified" = "内容を完全には確認できませんでした";
+"leftover_review_help" = "自動では選択されません。削除する前に内容を確認してください。";
+"uninstaller_version_bundle_only_trash" = "バージョン%@の%@（%@）のみをゴミ箱に入れます。インストール済みのほかのバージョンと共有する設定とデータは残ります。";
+"uninstaller_version_bundle_only_perm" = "バージョン%@の%@（%@）のみを完全に削除します。インストール済みのほかのバージョンと共有する設定とデータは残ります。";
+"duplicate_trash_kept" = "残したファイル: %ld（変更済み、保護対象、または最後のコピー）。";
+"safety_error_invalid_path" = "このパスを確認できなかったため、何も削除していません。";
+"safety_error_symlink_escape" = "このリンクは許可された場所の外を指しているため、何も削除していません。";

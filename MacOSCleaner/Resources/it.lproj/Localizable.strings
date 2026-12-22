@@ -862,7 +862,7 @@
 "settings_privacy_item_7_title" = "Eliminazione permanente opzionale";
 "settings_privacy_item_7_desc" = "L'eliminazione permanente è opzionale e chiaramente indicata.";
 "settings_privacy_item_8_title" = "Chiusura regolare delle app";
-"settings_privacy_item_8_desc" = "Le app vengono chiuse prima della pulizia (chiusura normale, poi forzata dopo 3 s).";
+"settings_privacy_item_8_desc" = "Prima della pulizia viene chiesto alle app di chiudersi. La chiusura non è mai forzata, quindi il lavoro non salvato non va perso.";
 "settings_privacy_item_9_title" = "Accesso completo al disco";
 "settings_privacy_item_9_desc" = "Richiesto all'avvio per una scansione completa.";
 "settings_about_privacy_policy_sub" = "100% locale, garanzia zero telemetria";
@@ -1406,3 +1406,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "Può contenere una licenza";
+"leftover_review_saves" = "Può contenere salvataggi di gioco";
+"leftover_review_credentials" = "Può contenere chiavi o password";
+"leftover_review_virtualMachine" = "Contiene una macchina virtuale";
+"leftover_review_documents" = "Può contenere i tuoi documenti";
+"leftover_review_database" = "Può contenere dati dell’app";
+"leftover_review_vendorStillInstalled" = "È installata un’altra app di questo sviluppatore";
+"leftover_review_unverified" = "Impossibile controllare tutto il contenuto";
+"leftover_review_help" = "Non selezionato automaticamente. Controlla il contenuto prima di eliminarlo.";
+"uninstaller_version_bundle_only_trash" = "Solo la versione %@ di %@ (%@) verrà spostata nel Cestino. Le impostazioni e i dati condivisi con le altre versioni installate restano.";
+"uninstaller_version_bundle_only_perm" = "Solo la versione %@ di %@ (%@) verrà eliminata definitivamente. Le impostazioni e i dati condivisi con le altre versioni installate restano.";
+"duplicate_trash_kept" = "Conservati: %ld (modificati, protetti o ultima copia).";
+"safety_error_invalid_path" = "Impossibile controllare questo percorso, quindi non è stato eliminato nulla.";
+"safety_error_symlink_escape" = "Questo link punta fuori dalla posizione consentita, quindi non è stato eliminato nulla.";

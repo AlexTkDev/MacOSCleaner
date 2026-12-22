@@ -964,7 +964,7 @@
 "settings_privacy_item_7_title" = "Безповоротне видалення за вибором";
 "settings_privacy_item_7_desc" = "Безповоротне видалення та автоматичне очищення Кошика вимкнені за замовчуванням і вимагають явного вибору.";
 "settings_privacy_item_8_title" = "М'яке закриття програм";
-"settings_privacy_item_8_desc" = "Програми закриваються перед очищенням (м'яке завершення → примусове завершення через 3 секунди).";
+"settings_privacy_item_8_desc" = "Перед очищенням програмам надсилається запит на закриття. Примусово вони не завершуються, незбережена робота не втрачається.";
 "settings_privacy_item_9_title" = "Повний доступ до диска";
 "settings_privacy_item_9_desc" = "Повний доступ до диска запитується під час запуску для повноцінного сканування файлової системи.";
 "settings_about_privacy_policy_sub" = "100% локально, гарантія відсутності телеметрії";
@@ -1439,3 +1439,19 @@
 "processes_ai_badge_active" = "Активний";
 "processes_ai_children_format" = "Дочірні процеси (%d)";
 "processes_ai_reclaimed_format" = "Завершено процесів AI/MCP: %d · звільнено %@";
+
+/* Data safety */
+"leftover_review_license" = "Можлива ліцензія";
+"leftover_review_saves" = "Можливі збереження ігор";
+"leftover_review_credentials" = "Можливі ключі або паролі";
+"leftover_review_virtualMachine" = "Містить віртуальну машину";
+"leftover_review_documents" = "Можливі ваші документи";
+"leftover_review_database" = "Можливі дані програми";
+"leftover_review_vendorStillInstalled" = "Встановлено іншу програму цього розробника";
+"leftover_review_unverified" = "Вміст перевірено не повністю";
+"leftover_review_help" = "Не вибрано автоматично. Перевірте вміст перед видаленням.";
+"uninstaller_version_bundle_only_trash" = "До Смітника переміститься лише версія %@ програми %@ (%@). Налаштування й дані, спільні з іншими встановленими версіями, залишаться.";
+"uninstaller_version_bundle_only_perm" = "Безповоротно видалиться лише версія %@ програми %@ (%@). Налаштування й дані, спільні з іншими встановленими версіями, залишаться.";
+"duplicate_trash_kept" = "Залишено: %ld (змінені, захищені або остання копія).";
+"safety_error_invalid_path" = "Не вдалося перевірити цей шлях, тому нічого не видалено.";
+"safety_error_symlink_escape" = "Посилання веде за межі дозволеного місця, тому нічого не видалено.";

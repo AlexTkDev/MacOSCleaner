@@ -862,7 +862,7 @@
 "settings_privacy_item_7_title" = "Exclusão Permanente Opcional";
 "settings_privacy_item_7_desc" = "A exclusão permanente é opcional e claramente sinalizada.";
 "settings_privacy_item_8_title" = "Encerramento Seguro de Apps";
-"settings_privacy_item_8_desc" = "Os apps são encerrados antes da limpeza (encerramento normal e, após 3 s, forçado).";
+"settings_privacy_item_8_desc" = "Antes da limpeza, os apps recebem um pedido para encerrar. O encerramento nunca é forçado, então o trabalho não salvo é mantido.";
 "settings_privacy_item_9_title" = "Acesso Total ao Disco";
 "settings_privacy_item_9_desc" = "Solicitado na inicialização para escaneamento completo.";
 "settings_about_privacy_policy_sub" = "100% local, garantia zero telemetria";
@@ -1406,3 +1406,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "Pode conter uma licença";
+"leftover_review_saves" = "Pode conter jogos salvos";
+"leftover_review_credentials" = "Pode conter chaves ou senhas";
+"leftover_review_virtualMachine" = "Contém uma máquina virtual";
+"leftover_review_documents" = "Pode conter seus documentos";
+"leftover_review_database" = "Pode conter dados do app";
+"leftover_review_vendorStillInstalled" = "Outro app deste desenvolvedor está instalado";
+"leftover_review_unverified" = "Não foi possível verificar todo o conteúdo";
+"leftover_review_help" = "Não selecionado automaticamente. Verifique o conteúdo antes de apagar.";
+"uninstaller_version_bundle_only_trash" = "Somente a versão %@ de %@ (%@) será movida para o Lixo. Os ajustes e dados compartilhados com as outras versões instaladas serão mantidos.";
+"uninstaller_version_bundle_only_perm" = "Somente a versão %@ de %@ (%@) será apagada definitivamente. Os ajustes e dados compartilhados com as outras versões instaladas serão mantidos.";
+"duplicate_trash_kept" = "Mantidos: %ld (alterados, protegidos ou última cópia).";
+"safety_error_invalid_path" = "Não foi possível verificar este caminho, então nada foi apagado.";
+"safety_error_symlink_escape" = "Este link aponta para fora do local permitido, então nada foi apagado.";

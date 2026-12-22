@@ -17,6 +17,8 @@ public struct OrphanItem: Identifiable, Sendable, Hashable {
     public let evidence: Set<Evidence>
     public let confidence: ConfidenceTier
     public let score: Int
+    /// Set when the item must never be preselected; the row shows why.
+    public let reviewReason: LeftoverReviewReason?
     public var isSelected: Bool
 
     public init(
@@ -30,6 +32,7 @@ public struct OrphanItem: Identifiable, Sendable, Hashable {
         evidence: Set<Evidence> = [],
         confidence: ConfidenceTier = .possible,
         score: Int = 0,
+        reviewReason: LeftoverReviewReason? = nil,
         isSelected: Bool = true
     ) {
         self.id = id
@@ -37,6 +40,7 @@ public struct OrphanItem: Identifiable, Sendable, Hashable {
         self.name = name
         self.bundleID = bundleID
         self.sizeBytes = sizeBytes
+        self.reviewReason = reviewReason
         self.category = category
         self.modificationDate = modificationDate
         self.evidence = evidence
@@ -132,6 +136,7 @@ public actor OrphanScanner {
     private let homebrewAPIFileURL: URL?
     private let darwinCacheDirectories: [URL]
     private let receiptsDirectory: URL
+    private let isBundleIDInstalled: @Sendable (String) -> Bool
     private let fileManager = FileManager.default
 
     public init(
@@ -146,8 +151,17 @@ public actor OrphanScanner {
         homebrewCaskroomDirectories: [URL] = AppDiscovery.defaultHomebrewCaskroomDirectories,
         homebrewAPIFileURL: URL? = nil,
         darwinCacheDirectories: [URL]? = nil,
-        receiptsDirectory: URL? = nil
+        receiptsDirectory: URL? = nil,
+        isBundleIDInstalled: (@Sendable (String) -> Bool)? = nil
     ) {
+        // Isolated test roots must not depend on what is installed on the machine running the tests.
+        if let isBundleIDInstalled {
+            self.isBundleIDInstalled = isBundleIDInstalled
+        } else if fileSystemContext.enforceAllowedRoots {
+            self.isBundleIDInstalled = { _ in false }
+        } else {
+            self.isBundleIDInstalled = Self.isRegisteredWithLaunchServices
+        }
         self.safetyManager = safetyManager
         self.commandRunner = commandRunner
         self.fileSystemContext = fileSystemContext
@@ -173,6 +187,12 @@ public actor OrphanScanner {
             .resolvingSymlinksInPath()
     }
 
+    static let isRegisteredWithLaunchServices: @Sendable (String) -> Bool = { bundleID in
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return false }
+        // LaunchServices keeps returning apps that already sit in the Trash.
+        return !url.path.contains("/.Trash/") && FileManager.default.fileExists(atPath: url.path)
+    }
+
     public func scanOrphans(progress: (@Sendable (String) -> Void)? = nil) async throws -> [OrphanItem] {
         try Task.checkCancellation()
         progress?("uninstaller.progress.discovering".localized)
@@ -186,7 +206,16 @@ public actor OrphanScanner {
             await AppIdentity.resolve(from: url, commandRunner: runner)
         }) ?? []
         let installedHomebrewFormulae = collectInstalledHomebrewFormulae()
-        let ownership = OwnershipIndex(identities: identities)
+        let nestedIDs = (try? await BoundedConcurrency.map(
+            installedURLs,
+            maxConcurrent: ScanResourcePolicy.current.maxParallelCategories
+        ) { url in
+            NestedBundleIdentifiers.collect(in: url)
+        }) ?? []
+        let ownership = OwnershipIndex(
+            identities: identities,
+            nestedBundleIDs: nestedIDs.reduce(into: Set<String>()) { $0.formUnion($1) }
+        )
 
         try Task.checkCancellation()
         progress?("uninstaller_orphan_scanning_dirs".localized)
@@ -238,6 +267,7 @@ public actor OrphanScanner {
             if isOwned { continue }
 
             let extracted = Self.extractBundleIDAndName(from: file)
+            if let bundleID = extracted.bundleID, isBundleIDInstalled(bundleID) { continue }
             if extracted.bundleID == nil {
                 if Self.isLaunchdPlist(file) {
                     if let launchdOrphan = await evaluateLaunchdOrphan(file: file, extracted: extracted, probe: probe) {
@@ -390,7 +420,7 @@ public actor OrphanScanner {
         var seen = Set<String>()
         pending = pending.filter { seen.insert(NormalizedPath.key($0.url)).inserted }
 
-        let sized = try await measurePending(pending)
+        let sized = try await measurePending(pending, ownership: ownership)
         return sized.sorted { $0.sizeBytes > $1.sizeBytes }
     }
 
@@ -927,7 +957,10 @@ public actor OrphanScanner {
                 let probeEvidence = await probe.probe(url: folder, identity: identity)
                 evidence.formUnion(probeEvidence)
                 let assessment = ConfidenceEngine.assess(evidence, ruleScore: ruleScore, identity: identity)
-                let tier = max(assessment.tier, .veryLikely)
+                // Shared CLI config folders match by name only; that is not proof of ownership.
+                let tier: ConfidenceTier = UninstallerService.isCLIConfigPath(folder)
+                    ? .possible
+                    : max(assessment.tier, .veryLikely)
                 linked.append(PendingOrphan(
                     url: folder,
                     name: cluster.name,
@@ -1038,7 +1071,7 @@ public actor OrphanScanner {
         return linked
     }
 
-    private func measurePending(_ pending: [PendingOrphan]) async throws -> [OrphanItem] {
+    private func measurePending(_ pending: [PendingOrphan], ownership: OwnershipIndex) async throws -> [OrphanItem] {
         let measured = try await BoundedConcurrency.map(
             pending,
             maxConcurrent: ScanResourcePolicy.current.maxParallelCategories
@@ -1051,6 +1084,9 @@ public actor OrphanScanner {
                 return nil
             }
             let modDate = (try? FileManager.default.attributesOfItem(atPath: item.url.path)[.modificationDate] as? Date)
+            let reviewReason: LeftoverReviewReason? = ownership.hasInstalledVendorSibling(of: item.bundleID)
+                ? .vendorStillInstalled
+                : LeftoverReviewClassifier.reason(for: item.url)
             return OrphanItem(
                 url: item.url,
                 name: item.name,
@@ -1061,7 +1097,8 @@ public actor OrphanScanner {
                 evidence: item.evidence,
                 confidence: item.confidence,
                 score: item.score,
-                isSelected: item.confidence >= .veryLikely
+                reviewReason: reviewReason,
+                isSelected: item.confidence >= .veryLikely && reviewReason == nil
             )
         }
         return measured.compactMap { $0 }
@@ -1134,8 +1171,7 @@ public actor OrphanScanner {
         if let bundleID, ownership.ownsBundleID(bundleID) {
             return false
         }
-        if let bundleID,
-           NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) != nil {
+        if let bundleID, isBundleIDInstalled(bundleID) {
             return false
         }
         if file.pathExtension.lowercased() == "plist",
@@ -1143,7 +1179,7 @@ public actor OrphanScanner {
            let dict = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] {
             if let packageID = dict["PackageIdentifier"] as? String ?? dict["CFBundleIdentifier"] as? String {
                 if ownership.ownsBundleID(packageID) { return false }
-                if NSWorkspace.shared.urlForApplication(withBundleIdentifier: packageID) != nil {
+                if isBundleIDInstalled(packageID) {
                     return false
                 }
                 effectiveBundleID = packageID
@@ -1320,10 +1356,12 @@ private struct OwnershipIndex: Sendable {
     let helperLikeNames: Set<String>
     let distinctiveTokens: Set<String>
     let vendorHubs: Set<String>
+    let vendorPrefixes: Set<String>
 
-    init(identities: [AppIdentity]) {
+    init(identities: [AppIdentity], nestedBundleIDs: Set<String> = []) {
         self.identities = identities
-        var bundleIDs = Set<String>()
+        var bundleIDs = nestedBundleIDs
+        var vendorPrefixes = Set<String>()
         var appGroups = Set<String>()
         var exactNames = Set<String>()
         var helperLikeNames = Set<String>()
@@ -1334,6 +1372,10 @@ private struct OwnershipIndex: Sendable {
             let bid = identity.bundleID.lowercased()
             if !bid.isEmpty, !bid.hasPrefix("unknown.") {
                 bundleIDs.insert(bid)
+                if let prefix = VendorSharedData.vendorPrefix(of: bid) { vendorPrefixes.insert(prefix) }
+            }
+            for nested in identity.embeddedBundleIDs.union(identity.privilegedHelperLabels) {
+                bundleIDs.insert(nested.lowercased())
             }
             for group in identity.appGroups {
                 let lower = group.lowercased()
@@ -1382,6 +1424,13 @@ private struct OwnershipIndex: Sendable {
         self.helperLikeNames = helperLikeNames
         self.distinctiveTokens = distinctiveTokens
         self.vendorHubs = vendorHubs
+        self.vendorPrefixes = vendorPrefixes
+    }
+
+    /// Suites such as Office share files under IDs that belong to no single app.
+    func hasInstalledVendorSibling(of bundleID: String?) -> Bool {
+        guard let bundleID, let prefix = VendorSharedData.vendorPrefix(of: bundleID.lowercased()) else { return false }
+        return vendorPrefixes.contains(prefix)
     }
 
     func hasVendorHub(_ name: String) -> Bool {
@@ -1489,7 +1538,7 @@ private struct OrphanCluster: Sendable {
 }
 
 extension OrphanScanner {
-    fileprivate static func stripTeamIDPrefixPublic(_ string: String) -> String {
+    static func stripTeamIDPrefixPublic(_ string: String) -> String {
         stripTeamIDPrefix(from: string)
             .replacingOccurrences(of: "group.", with: "")
             .replacingOccurrences(of: "groups.", with: "")

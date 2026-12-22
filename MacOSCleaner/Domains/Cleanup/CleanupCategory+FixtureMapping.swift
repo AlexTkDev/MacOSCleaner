@@ -16,9 +16,16 @@ extension CleanupCategory {
         }
     }
 
+    private var titleKey: String { "category.\(rawValue)" }
+
     public var localizedTitle: String {
-        "category.\(rawValue)".localized
+        titleKey.localized
     }
+
+    /// Scan results keep the title of the language they were scanned in, so lookups accept every translation.
+    private static let titlesInAllLanguages: [CleanupCategory: Set<String>] = Dictionary(
+        uniqueKeysWithValues: allCases.map { ($0, LanguageManager.allTranslations(of: $0.titleKey)) }
+    )
 
     public var iconName: String {
         switch self {
@@ -79,6 +86,7 @@ extension CleanupCategory {
 
     public var previewLabels: Set<String> {
         var labels: Set<String> = [localizedTitle, rawValue]
+        labels.formUnion(Self.titlesInAllLanguages[self] ?? [])
 
         switch self {
         case .appCaches:

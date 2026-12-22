@@ -16,14 +16,18 @@ public actor AIProcessScanner {
 
     private struct UsageSample: Sendable {
         let footprintBytes: UInt64
-        let totalCPUNs: UInt64
+        let totalCPUNs: Double
     }
 
     private static let multiplexerNames: Set<String> = ["tmux", "zellij", "screen"]
     private static let maxArgArgsBufferBytes = 256 * 1024
     private static let noDevValue = UInt32(bitPattern: -1)
 
-    public init() {}
+    private let commandRunner: any CommandRunning
+
+    public init(commandRunner: any CommandRunning = CommandRunner()) {
+        self.commandRunner = commandRunner
+    }
 
     public func scan(
         idleThresholdHours: Int = 4,
@@ -38,7 +42,7 @@ public actor AIProcessScanner {
             childrenByPPID[snap.ppid, default: []].append(snap.pid)
         }
 
-        let launchAgentPrograms = loadLaunchAgentProgramTokens()
+        let launchdPIDs = await loadLaunchdPIDs()
         let lowerExclusions = excludedTerms
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
             .filter { !$0.isEmpty }
@@ -69,8 +73,9 @@ public actor AIProcessScanner {
         let sample1 = Dictionary(uniqueKeysWithValues: inspectPIDs.compactMap { pid in
             readRUsage(pid: pid).map { (pid, $0) }
         })
+        let samplingStart = DispatchTime.now().uptimeNanoseconds
         try? await Task.sleep(for: .milliseconds(250))
-        let elapsedNs: Double = 250_000_000
+        let elapsedNs = max(1, Double(DispatchTime.now().uptimeNanoseconds - samplingStart))
         let sample2 = Dictionary(uniqueKeysWithValues: inspectPIDs.compactMap { pid in
             readRUsage(pid: pid).map { (pid, $0) }
         })
@@ -79,7 +84,7 @@ public actor AIProcessScanner {
             var map: [pid_t: Double] = [:]
             for pid in inspectPIDs {
                 if let s1 = sample1[pid], let s2 = sample2[pid], s2.totalCPUNs >= s1.totalCPUNs {
-                    let delta = Double(s2.totalCPUNs - s1.totalCPUNs)
+                    let delta = s2.totalCPUNs - s1.totalCPUNs
                     map[pid] = (delta / elapsedNs) * 100.0
                 } else {
                     map[pid] = 0
@@ -104,7 +109,7 @@ public actor AIProcessScanner {
                 childrenByPPID: childrenByPPID,
                 sample2: sample2,
                 cpuByPID: cpuByPID,
-                launchAgentPrograms: launchAgentPrograms,
+                launchdPIDs: launchdPIDs,
                 lowerExclusions: lowerExclusions,
                 idleThresholdHours: idleThresholdHours,
                 depth: 0
@@ -176,7 +181,7 @@ public actor AIProcessScanner {
         childrenByPPID: [pid_t: [pid_t]],
         sample2: [pid_t: UsageSample],
         cpuByPID: [pid_t: Double],
-        launchAgentPrograms: Set<String>,
+        launchdPIDs: Set<pid_t>?,
         lowerExclusions: [String],
         idleThresholdHours: Int,
         depth: Int
@@ -194,7 +199,7 @@ public actor AIProcessScanner {
             health = .orphanedWorker
         } else if let kind {
             let isExcluded = isExcludedProcess(displayName: displayName, path: snap.path, cwd: cwd, exclusions: lowerExclusions)
-            let managedByLaunchAgent = isManagedByLaunchAgent(snap: snap, launchAgentPrograms: launchAgentPrograms)
+            let managedByLaunchAgent = Self.isManagedByLaunchd(pid: snap.pid, ppid: snap.ppid, launchdPIDs: launchdPIDs)
             let insideMultiplexer = hasMultiplexerAncestor(snap.pid, byPID: byPID)
 
             if isExcluded || kind == .allowlistedDaemon || managedByLaunchAgent || insideMultiplexer {
@@ -234,7 +239,7 @@ public actor AIProcessScanner {
                     childrenByPPID: childrenByPPID,
                     sample2: sample2,
                     cpuByPID: cpuByPID,
-                    launchAgentPrograms: launchAgentPrograms,
+                    launchdPIDs: launchdPIDs,
                     lowerExclusions: lowerExclusions,
                     idleThresholdHours: idleThresholdHours,
                     depth: depth + 1
@@ -345,7 +350,7 @@ public actor AIProcessScanner {
         guard rc == 0 else { return nil }
         return UsageSample(
             footprintBytes: rusage.ri_phys_footprint,
-            totalCPUNs: rusage.ri_user_time &+ rusage.ri_system_time
+            totalCPUNs: MachTime.nanoseconds(fromTicks: rusage.ri_user_time &+ rusage.ri_system_time)
         )
     }
 
@@ -428,31 +433,27 @@ public actor AIProcessScanner {
         return false
     }
 
-    private func loadLaunchAgentProgramTokens() -> Set<String> {
-        let dir = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/LaunchAgents")
-        guard let items = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else {
-            return []
+    /// PIDs started by launchd itself, or nil when launchctl gave no answer.
+    private func loadLaunchdPIDs() async -> Set<pid_t>? {
+        guard let result = try? await commandRunner.run(command: "/bin/launchctl", arguments: ["list"], timeout: .seconds(5)),
+              result.exitCode == 0 else {
+            return nil
         }
-        var tokens = Set<String>()
-        for url in items where url.pathExtension.lowercased() == "plist" {
-            guard let data = try? Data(contentsOf: url),
-                  let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
-                continue
-            }
-            if let program = plist["Program"] as? String, !program.isEmpty {
-                tokens.insert(program.lowercased())
-            }
-            if let args = plist["ProgramArguments"] as? [String], let first = args.first, !first.isEmpty {
-                tokens.insert(first.lowercased())
-            }
-        }
-        return tokens
+        return Self.parseLaunchctlPIDs(result.stdout)
     }
 
-    private func isManagedByLaunchAgent(snap: ProcessSnapshot, launchAgentPrograms: Set<String>) -> Bool {
-        guard snap.ppid == 1, !launchAgentPrograms.isEmpty else { return false }
-        let lowerPath = snap.path.lowercased()
-        return launchAgentPrograms.contains(lowerPath)
+    static func parseLaunchctlPIDs(_ output: String) -> Set<pid_t> {
+        Set(output.split(separator: "\n").dropFirst().compactMap { line in
+            line.split(whereSeparator: \.isWhitespace).first.flatMap { pid_t($0) }
+        })
+    }
+
+    /// Executable paths cannot be compared: `proc_pidpath` resolves symlinks and wrappers `exec` other binaries.
+    /// Without an answer from launchctl a child of launchd counts as managed, so nothing is killed on a guess.
+    static func isManagedByLaunchd(pid: pid_t, ppid: pid_t, launchdPIDs: Set<pid_t>?) -> Bool {
+        guard ppid == 1 else { return false }
+        guard let launchdPIDs else { return true }
+        return launchdPIDs.contains(pid)
     }
 
     private func isExcludedProcess(displayName: String, path: String, cwd: String?, exclusions: [String]) -> Bool {

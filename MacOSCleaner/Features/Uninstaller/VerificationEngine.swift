@@ -14,6 +14,7 @@ public actor VerificationEngine {
     private let ruleRegistry: ApplicationRuleRegistry
     private let fileSystemContext: FileSystemContext
     private let safetyManager: SafetyManager
+    private let installedApps: @Sendable () async -> [URL]
 
     public init(
         commandRunner: any CommandRunning = CommandRunner(),
@@ -23,8 +24,10 @@ public actor VerificationEngine {
         weights: ScoringWeights = .default,
         ruleRegistry: ApplicationRuleRegistry = ApplicationRuleRegistry.createDefault(),
         fileSystemContext: FileSystemContext = .production,
-        safetyManager: SafetyManager? = nil
+        safetyManager: SafetyManager? = nil,
+        installedApps: @escaping @Sendable () async -> [URL] = { [] }
     ) {
+        self.installedApps = installedApps
         self.commandRunner = commandRunner
         self.codesignCache = codesignCache
         self.plistCache = plistCache
@@ -92,10 +95,18 @@ public actor VerificationEngine {
         leftovers.append(contentsOf: classified.related.map(\.artifact))
         leftovers.append(contentsOf: classified.developer.map(\.artifact))
 
+        let sharedData = leftovers.isEmpty
+            ? nil
+            : await VendorSharedData.resolve(for: identity, installedApps: await installedApps())
+
         var leftoverItems: [LeftoverItem] = []
         for artifact in leftovers {
             let details = artifactMap[artifact.url]
             let isBrowserData = safetyManager.isBrowserUserDataPath(artifact.url.path)
+            let tier = details?.tier ?? .possible
+            let reviewReason: LeftoverReviewReason? = sharedData?.contains(artifact.url) == true
+                ? .vendorStillInstalled
+                : LeftoverReviewClassifier.reason(for: artifact.url)
             leftoverItems.append(
                 LeftoverItem(
                     url: artifact.url,
@@ -105,8 +116,9 @@ public actor VerificationEngine {
                     score: artifact.score,
                     evidence: details?.evidence ?? artifact.evidence,
                     rawEvidence: details?.rawEvidence ?? [],
-                    confidence: details?.tier ?? .possible,
-                    isSelected: !isBrowserData
+                    confidence: tier,
+                    reviewReason: reviewReason,
+                    isSelected: !isBrowserData && tier >= .veryLikely && reviewReason == nil
                 )
             )
         }

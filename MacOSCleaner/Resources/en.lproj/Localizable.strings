@@ -971,7 +971,7 @@
 "settings_privacy_item_7_title" = "Opt-in Permanent Deletion";
 "settings_privacy_item_7_desc" = "Permanent deletion and automatic Trash emptying are opt-in and clearly marked in the UI.";
 "settings_privacy_item_8_title" = "Graceful App Closure";
-"settings_privacy_item_8_desc" = "Apps are closed before cleanup (graceful terminate → force-kill after 3s).";
+"settings_privacy_item_8_desc" = "Apps are asked to quit before cleanup. They are never force-quit, so unsaved work is kept.";
 "settings_privacy_item_9_title" = "Full Disk Access";
 "settings_privacy_item_9_desc" = "Full Disk Access is requested at startup for complete scanning capability.";
 "settings_about_privacy_policy_sub" = "100% local, zero telemetry guarantee";
@@ -1443,3 +1443,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "May contain a license";
+"leftover_review_saves" = "May contain saved games";
+"leftover_review_credentials" = "May contain keys or passwords";
+"leftover_review_virtualMachine" = "Contains a virtual machine";
+"leftover_review_documents" = "May contain your documents";
+"leftover_review_database" = "May contain app data";
+"leftover_review_vendorStillInstalled" = "Another app from this developer is installed";
+"leftover_review_unverified" = "Contents could not be fully checked";
+"leftover_review_help" = "Not selected automatically. Check the contents before you delete it.";
+"uninstaller_version_bundle_only_trash" = "Only version %@ of %@ (%@) will be moved to the Trash. Settings and data shared with the other installed versions stay.";
+"uninstaller_version_bundle_only_perm" = "Only version %@ of %@ (%@) will be permanently deleted. Settings and data shared with the other installed versions stay.";
+"duplicate_trash_kept" = "Kept: %ld (changed, protected, or the last copy).";
+"safety_error_invalid_path" = "This path could not be checked, so nothing was deleted.";
+"safety_error_symlink_escape" = "This link points outside the allowed location, so nothing was deleted.";

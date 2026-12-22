@@ -862,7 +862,7 @@
 "settings_privacy_item_7_title" = "可選的永久徹底刪除";
 "settings_privacy_item_7_desc" = "永久徹底刪除和自動清空垃圾桶功能預設為關閉，需手動開啟。";
 "settings_privacy_item_8_title" = "應用平滑關閉";
-"settings_privacy_item_8_desc" = "清理前會關閉應用程式（先正常結束，3 秒後強制結束）。";
+"settings_privacy_item_8_desc" = "清理前會要求應用程式結束，絕不強制結束，因此未儲存的工作不會遺失。";
 "settings_privacy_item_9_title" = "完整磁碟取用權限";
 "settings_privacy_item_9_desc" = "啟動時請求完整磁碟取用權限，以確保徹底掃描。";
 "settings_about_privacy_policy_sub" = "100% 本地化，零遙測隱私保證";
@@ -1406,3 +1406,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "可能包含授權";
+"leftover_review_saves" = "可能包含遊戲存檔";
+"leftover_review_credentials" = "可能包含金鑰或密碼";
+"leftover_review_virtualMachine" = "包含虛擬機器";
+"leftover_review_documents" = "可能包含你的文件";
+"leftover_review_database" = "可能包含 App 資料";
+"leftover_review_vendorStillInstalled" = "已安裝此開發者的其他 App";
+"leftover_review_unverified" = "無法完整檢查內容";
+"leftover_review_help" = "不會自動選取。刪除前請檢查內容。";
+"uninstaller_version_bundle_only_trash" = "只會將版本 %@ 的 %@（%@）移到垃圾桶。與其他已安裝版本共用的設定和資料會保留。";
+"uninstaller_version_bundle_only_perm" = "只會永久刪除版本 %@ 的 %@（%@）。與其他已安裝版本共用的設定和資料會保留。";
+"duplicate_trash_kept" = "已保留：%ld（已更改、受保護或最後一份副本）。";
+"safety_error_invalid_path" = "無法檢查此路徑，因此未刪除任何內容。";
+"safety_error_symlink_escape" = "此連結指向允許位置之外，因此未刪除任何內容。";

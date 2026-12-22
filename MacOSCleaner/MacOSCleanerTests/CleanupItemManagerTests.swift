@@ -160,7 +160,9 @@ struct CleanupItemManagerTests {
     }
 
     @Test("Select All and iOS Backups guard work under non-English locale")
-    func testLocalizedUserDataAndIOSBackupsGuard() async {
+    func testLocalizedUserDataAndIOSBackupsGuard() {
+        LanguageManager.testingLock.lock()
+        defer { LanguageManager.testingLock.unlock() }
         let previousLanguage = LanguageManager.shared.currentLanguage
         LanguageManager.shared.setLanguage(.russian)
         defer { LanguageManager.shared.setLanguage(previousLanguage) }

@@ -40,11 +40,25 @@ public final class DuplicatesViewModel {
     }
 
     public var totalSelectedBytes: Int64 {
-        groups.reduce(0) { $0 + $1.selectedWastedBytes }
+        actionableGroups.reduce(0) { $0 + $1.selectedWastedBytes }
     }
 
     public var totalSelectedCount: Int {
-        groups.reduce(0) { $0 + $1.items.filter(\.isSelected).count }
+        actionableGroups.reduce(0) { $0 + $1.items.filter(\.isSelected).count }
+    }
+
+    /// Groups as deletion sees them: files hidden by the search filter count as not selected,
+    /// but stay in the group so the engine still knows about the other copies.
+    private var actionableGroups: [DuplicateGroup] {
+        guard isFilterActive else { return groups }
+        let visibleIDs = Set(filteredGroups.flatMap { $0.items.map(\.id) })
+        return groups.map { group in
+            var copy = group
+            for index in copy.items.indices where !visibleIDs.contains(copy.items[index].id) {
+                copy.items[index].isSelected = false
+            }
+            return copy
+        }
     }
 
     public var totalPotentialWastedBytes: Int64 {
@@ -302,18 +316,20 @@ public final class DuplicatesViewModel {
 
         Task {
             do {
-                let result = try await engine.trashSelectedFiles(groups: groups, bypassTrash: bypassTrash)
+                let result = try await engine.trashSelectedFiles(groups: actionableGroups, bypassTrash: bypassTrash)
                 guard !Task.isCancelled else { return }
 
-                let trashedGroupIds = Set(groups.flatMap { g in g.items.filter(\.isSelected).map(\.id) })
                 self.groups = self.groups.compactMap { group in
                     var g = group
-                    g.items.removeAll { trashedGroupIds.contains($0.id) }
+                    g.items.removeAll { result.removedIDs.contains($0.id) }
                     return g.items.count > 1 ? g : nil
                 }
 
                 self.isTrashing = false
                 self.statusMessage = String(format: "duplicate_trash_completed".localized, result.removedCount, FileCleanupActor.formatBytes(result.freedBytes))
+                if !result.keptIDs.isEmpty {
+                    self.statusMessage += " " + String(format: "duplicate_trash_kept".localized, result.keptIDs.count)
+                }
                 Logger.duplicatesVM.info("Trashed \(result.removedCount) files freeing \(result.freedBytes) bytes")
             } catch {
                 self.isTrashing = false

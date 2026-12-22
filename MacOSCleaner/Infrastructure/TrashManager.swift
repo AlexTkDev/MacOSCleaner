@@ -513,8 +513,11 @@ public actor TrashManager {
         } else {
             try fileManager.createDirectory(at: trashDirectoryURL, withIntermediateDirectories: true)
             var moves: [(source: String, destination: String)] = []
+            // Nothing is moved until the whole script runs, so names taken earlier in this batch must be reserved.
+            var reserved = Set<String>()
             for url in urls {
-                let destination = uniqueDestination(for: url, in: trashDirectoryURL)
+                let destination = uniqueDestination(for: url, in: trashDirectoryURL, reserved: reserved)
+                reserved.insert(NormalizedPath.lowercaseKey(destination.path))
                 destinations[url] = destination
                 moves.append((url.path, destination.path))
             }
@@ -522,11 +525,19 @@ public actor TrashManager {
         }
 
         let command = PrivilegedTaskRunner.joinedAdminCommand(prefix: prefix, body: body, suffix: suffix)
-        try await runPrivileged(command)
+        // The script can stop halfway: account for what already moved before reporting the error.
+        var commandError: Error?
+        do {
+            try await runPrivileged(command)
+        } catch {
+            commandError = error
+        }
 
         for url in urls {
             if fileManager.fileExists(atPath: url.path) {
-                failures[url] = TrashError.permissionFailureFallback(for: url)
+                if commandError == nil {
+                    failures[url] = TrashError.permissionFailureFallback(for: url)
+                }
                 continue
             }
             if bypassTrash {
@@ -535,6 +546,7 @@ public actor TrashManager {
                 trashedURLs.append(destination)
             }
         }
+        if let commandError { throw commandError }
     }
 
     private func runPrivileged(_ command: String) async throws {
@@ -551,7 +563,7 @@ public actor TrashManager {
         }
     }
     
-    private func uniqueDestination(for source: URL, in trash: URL) -> URL {
+    private func uniqueDestination(for source: URL, in trash: URL, reserved: Set<String> = []) -> URL {
         let ext = source.pathExtension
         let base = source.deletingPathExtension().lastPathComponent
         var index = 0
@@ -565,7 +577,8 @@ public actor TrashManager {
                 name = "\(base) \(index).\(ext)"
             }
             let candidate = trash.appendingPathComponent(name)
-            if !fileManager.fileExists(atPath: candidate.path) {
+            if !fileManager.fileExists(atPath: candidate.path),
+               !reserved.contains(NormalizedPath.lowercaseKey(candidate.path)) {
                 return candidate
             }
             index += 1

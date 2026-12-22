@@ -350,8 +350,10 @@ public actor DuplicateFinderEngine {
 
         while true {
             if cancelFlag.isCancelled { return nil }
-            guard let data = try? handle.read(upToCount: chunkSize), !data.isEmpty else { break }
-            hasher.update(data: data)
+            // A read error must not look like end of file: a partial hash can match a different file.
+            guard let chunk = try? handle.read(upToCount: chunkSize) ?? Data() else { return nil }
+            if chunk.isEmpty { break }
+            hasher.update(data: chunk)
         }
 
         let digest = hasher.finalize()
@@ -407,29 +409,49 @@ public actor DuplicateFinderEngine {
         groups: [DuplicateGroup],
         bypassTrash: Bool = false,
         progress: (@Sendable (Int, Int) -> Void)? = nil
-    ) async throws -> (removedCount: Int, freedBytes: Int64) {
-        var removedCount = 0
+    ) async throws -> TrashOutcome {
         var removedIDs = Set<UUID>()
+        var keptIDs = Set<UUID>()
+        let total = groups.reduce(0) { $0 + $1.items.filter(\.isSelected).count }
+        var position = 0
 
-        let selectedItems = groups.flatMap { $0.items.filter(\.isSelected) }
-        let total = selectedItems.count
-
-        for (index, item) in selectedItems.enumerated() {
-            try Task.checkCancellation()
-            progress?(index + 1, total)
-
-            let url = item.url
-            guard isSafeUserFilePath(url.path, allowExternalVolumes: true) else {
-                Logger.duplicateEngine.warning("Refused to trash unsafe path: \(url.path, privacy: .public)")
-                continue
+        for group in groups {
+            let selected = group.items.filter(\.isSelected)
+            guard !selected.isEmpty else { continue }
+            // The last intact copy always survives, even when every copy is selected or the
+            // unselected ones changed since the scan.
+            var hasSurvivor = false
+            for item in group.items where !item.isSelected && !hasSurvivor {
+                hasSurvivor = await matchesScannedContent(item, in: group)
             }
-            if fm.fileExists(atPath: url.path) {
+
+            for item in selected {
+                try Task.checkCancellation()
+                position += 1
+                progress?(position, total)
+
+                let url = item.url
+                guard isSafeUserFilePath(url.path, allowExternalVolumes: true) else {
+                    Logger.duplicateEngine.warning("Refused to trash unsafe path: \(url.path, privacy: .public)")
+                    keptIDs.insert(item.id)
+                    continue
+                }
+                guard await matchesScannedContent(item, in: group) else {
+                    Logger.duplicateEngine.warning("Skipped file changed since the scan: \(url.path, privacy: .public)")
+                    keptIDs.insert(item.id)
+                    continue
+                }
+                guard hasSurvivor else {
+                    hasSurvivor = true
+                    keptIDs.insert(item.id)
+                    continue
+                }
                 do {
                     try await trashManager.removeItem(at: url, bypassTrash: bypassTrash, policy: .userSelected)
-                    removedCount += 1
                     removedIDs.insert(item.id)
                     Logger.duplicateEngine.info("Removed duplicate file: \(url.path, privacy: .public)")
                 } catch {
+                    keptIDs.insert(item.id)
                     Logger.duplicateEngine.error("Failed to remove duplicate file \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 }
             }
@@ -439,7 +461,23 @@ public actor DuplicateFinderEngine {
             let removed = group.items.filter { removedIDs.contains($0.id) }
             return sum + DuplicateGroup.reclaimBytes(deleting: removed, in: group.items)
         }
-        return (removedCount, actualFreed)
+        return TrashOutcome(removedIDs: removedIDs, keptIDs: keptIDs, freedBytes: actualFreed)
+    }
+
+    public struct TrashOutcome: Sendable {
+        public let removedIDs: Set<UUID>
+        /// Selected files still on disk: protected, changed since the scan, last copy, or not removable.
+        public let keptIDs: Set<UUID>
+        public let freedBytes: Int64
+        public var removedCount: Int { removedIDs.count }
+    }
+
+    private func matchesScannedContent(_ item: DuplicateFileItem, in group: DuplicateGroup) async -> Bool {
+        let url = item.url
+        let expected: String = group.hashValue
+        return await BlockingIO.run(qos: ScanResourcePolicy.current.dispatchQoS) { cancelFlag in
+            Self.computeFullHashStatic(fileURL: url, cancelFlag: cancelFlag) == expected
+        }
     }
 }
 

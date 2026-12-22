@@ -862,7 +862,7 @@
 "settings_privacy_item_7_title" = "可选的永久彻底删除";
 "settings_privacy_item_7_desc" = "永久彻底删除和自动清空废纸篓功能默认为关闭，需手动开启。";
 "settings_privacy_item_8_title" = "应用平滑关闭";
-"settings_privacy_item_8_desc" = "清理前会关闭应用（先正常退出，3 秒后强制退出）。";
+"settings_privacy_item_8_desc" = "清理前会请求应用退出，绝不强制退出，因此未保存的工作不会丢失。";
 "settings_privacy_item_9_title" = "完全磁盘访问权限";
 "settings_privacy_item_9_desc" = "启动时请求完全磁盘访问权限，以确保彻底扫描。";
 "settings_about_privacy_policy_sub" = "100% 本地化，零遥测隐私保证";
@@ -1406,3 +1406,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "可能包含许可证";
+"leftover_review_saves" = "可能包含游戏存档";
+"leftover_review_credentials" = "可能包含密钥或密码";
+"leftover_review_virtualMachine" = "包含虚拟机";
+"leftover_review_documents" = "可能包含你的文稿";
+"leftover_review_database" = "可能包含应用数据";
+"leftover_review_vendorStillInstalled" = "已安装该开发者的其他应用";
+"leftover_review_unverified" = "无法完整检查内容";
+"leftover_review_help" = "不会自动选中。删除前请检查内容。";
+"uninstaller_version_bundle_only_trash" = "仅将版本 %@ 的 %@（%@）移到废纸篓。与其他已安装版本共享的设置和数据会保留。";
+"uninstaller_version_bundle_only_perm" = "仅永久删除版本 %@ 的 %@（%@）。与其他已安装版本共享的设置和数据会保留。";
+"duplicate_trash_kept" = "已保留：%ld（已更改、受保护或最后一份副本）。";
+"safety_error_invalid_path" = "无法检查此路径，因此未删除任何内容。";
+"safety_error_symlink_escape" = "此链接指向允许位置之外，因此未删除任何内容。";

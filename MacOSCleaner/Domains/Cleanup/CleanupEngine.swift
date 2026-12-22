@@ -185,6 +185,7 @@ public actor CleanupEngine {
     private let safetyManager: SafetyManager
     private let timeouts: CleanupTimeouts
     private let fileSystemContext: FileSystemContext
+    nonisolated var homePath: String { fileSystemContext.homePath }
     private let policyProvider: @Sendable () -> ScanResourcePolicy
     private let dynamicCacheSizeTimeout: Duration
     private let fm = FileManager.default
@@ -2371,8 +2372,13 @@ extension CleanupEngine {
         progress?(.log("Scanning large files (review-only; DMG/PKG → Installer Packages)..."))
 
         let qos = ScanResourcePolicy.current.dispatchQoS
+        let safetyManager = self.safetyManager
         let matches: [(path: String, size: Int64, lastUsed: Date?)] = await BlockingIO.run(qos: qos) { cancelFlag in
-            Self.scanLargeFiles(home: home, minBytes: minBytes, cancelFlag: cancelFlag)
+            // Never offer a file the deletion step would refuse.
+            Self.scanLargeFiles(home: home, minBytes: minBytes, cancelFlag: cancelFlag).filter { match in
+                let policy = DeletionPolicy.forReviewItem(category: .largeFiles, path: match.path, home: home)
+                return (try? safetyManager.validate(url: URL(fileURLWithPath: match.path), policy: policy)) != nil
+            }
         }
 
         try Task.checkCancellation()

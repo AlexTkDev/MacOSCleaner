@@ -11,10 +11,19 @@ public actor ProcessInfoProvider {
 
     public func listAllProcesses() async throws -> [RunningProcess] {
         let pids = try listPIDs()
+        // CPU load is a rate, so it needs two readings.
+        let firstTicks = Dictionary(pids.compactMap { pid in cpuTicks(for: pid).map { (pid, $0) } }, uniquingKeysWith: { $1 })
+        let start = DispatchTime.now().uptimeNanoseconds
+        try await Task.sleep(for: .milliseconds(200))
+        let elapsed = max(1, Double(DispatchTime.now().uptimeNanoseconds - start))
+        let cpuByPID = firstTicks.reduce(into: [pid_t: Double]()) { result, entry in
+            guard let ticks = cpuTicks(for: entry.key), ticks >= entry.value else { return }
+            result[entry.key] = MachTime.nanoseconds(fromTicks: ticks - entry.value) / elapsed * 100
+        }
         return try await withThrowingTaskGroup(of: RunningProcess?.self) { group in
             for pid in pids {
                 group.addTask { [self] in
-                    try await self.processInfo(for: pid)
+                    try await self.processInfo(for: pid, cpuPercent: cpuByPID[pid] ?? 0)
                 }
             }
             var results: [RunningProcess] = []
@@ -54,7 +63,11 @@ public actor ProcessInfoProvider {
         return Array(pidBuffer.prefix(count))
     }
 
-    private func processInfo(for pid: pid_t) async throws -> RunningProcess? {
+    private func cpuTicks(for pid: pid_t) -> UInt64? {
+        getTaskInfo(for: pid).map { $0.pti_total_user &+ $0.pti_total_system }
+    }
+
+    private func processInfo(for pid: pid_t, cpuPercent: Double) async throws -> RunningProcess? {
         guard pid > 0 else { return nil }
         let currentPID = ProcessInfo.processInfo.processIdentifier
         guard pid != currentPID else { return nil }
@@ -78,13 +91,6 @@ public actor ProcessInfoProvider {
         } else {
             return nil
         }
-
-        let cpuPercent: Double = {
-            guard let info = taskInfo else { return 0 }
-            let total = info.pti_total_user + info.pti_total_system
-            let nanoseconds = UInt64(total)
-            return Double(nanoseconds) / 1_000_000_000.0
-        }()
 
         let memoryBytes: UInt64 = {
             guard let info = taskInfo else { return 0 }

@@ -8,11 +8,11 @@ public enum SafetyError: Error, Equatable, LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .pathNormalizationFailed:
-            return "Path normalization failed"
+            return "safety_error_invalid_path".localized
         case .symlinkEscapeAttempted:
-            return "Symlink escape attempted"
+            return "safety_error_symlink_escape".localized
         case .protectedPath(let path):
-            return "Protected path: \(path)"
+            return String(format: "trash_error_protected_path".localized, path)
         }
     }
 }
@@ -33,6 +33,23 @@ public enum DeletionPolicy: Sendable, Equatable {
         case .cleanup, .userSelected:
             return false
         }
+    }
+
+    private static let userContentFolders = [
+        "Documents", "Desktop", "Downloads", "Movies", "Music", "Pictures", "Backups",
+    ]
+
+    /// Policy for an item the user picked one by one in a review-only category.
+    /// `.userSelected` skips the dot-directory guards of `.cleanup`, so it is granted only to
+    /// large files strictly inside the user's own content folders.
+    public static func forReviewItem(category: CleanupCategory, path: String, home: String) -> DeletionPolicy {
+        guard category == .largeFiles else { return .cleanup }
+        let key = NormalizedPath.lowercaseKey(path)
+        let isUserContent = userContentFolders.contains { folder in
+            let root = NormalizedPath.lowercaseKey(NormalizedPath.joinHome(home, folder))
+            return key != root && NormalizedPath.isEqualOrDescendant(key, of: root)
+        }
+        return isUserContent ? .userSelected : .cleanup
     }
 }
 

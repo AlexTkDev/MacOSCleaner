@@ -26,7 +26,13 @@ public struct CleanOrphanedAIAgentsIntent: AppIntent, Sendable {
     public func perform() async throws -> some IntentResult & ProvidesDialog {
         let shouldDryRun = dryRun || IntentCleanupRunner.isRunningInTests
         let scanner = AIProcessScanner()
-        let nodes = await scanner.scan(idleThresholdHours: includeIdleAgents ? 4 : 0)
+        // Same threshold and protected list as the Processes screen; `never` (0) disables idle agents.
+        let storedThreshold = UserDefaults.standard.object(forKey: "settings_aiProcessIdleThreshold") as? Int
+        let threshold = storedThreshold.flatMap(AIProcessIdleThreshold.init(rawValue:)) ?? .hours4
+        let nodes = await scanner.scan(
+            idleThresholdHours: includeIdleAgents ? threshold.rawValue : 0,
+            excludedTerms: ProcessSafetyPolicy.stored().whitelist
+        )
         let targets = nodes.filter { includeIdleAgents ? $0.health.isActionable : $0.health.isOrphan }
 
         guard !targets.isEmpty else {
@@ -41,7 +47,7 @@ public struct CleanOrphanedAIAgentsIntent: AppIntent, Sendable {
         }
 
         let terminator = AIProcessTerminator()
-        let result = await terminator.terminate(targets, allowForceKill: true, logToJournal: true)
+        let result = await terminator.terminate(targets, allowForceKill: !includeIdleAgents, logToJournal: true)
         let reclaimed = ByteCountFormatter.localizedString(fromByteCount: Int64(result.reclaimedBytes), countStyle: .memory)
         return .result(dialog: "Terminated \(result.terminatedCount) orphaned AI/MCP process(es), reclaiming \(reclaimed).")
     }

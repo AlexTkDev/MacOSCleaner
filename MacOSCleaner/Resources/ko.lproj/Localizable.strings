@@ -971,7 +971,7 @@
 "settings_privacy_item_7_title" = "선택적 영구 삭제";
 "settings_privacy_item_7_desc" = "영구 삭제와 자동 휴지통 비우기는 선택 사항이며 UI에 분명히 표시됩니다.";
 "settings_privacy_item_8_title" = "앱을 부드럽게 종료";
-"settings_privacy_item_8_desc" = "정리 전에 앱을 닫습니다 (정상 종료 후 3초 뒤 강제 종료).";
+"settings_privacy_item_8_desc" = "정리 전에 앱에 종료를 요청합니다. 강제로 종료하지 않으므로 저장하지 않은 작업이 유지됩니다.";
 "settings_privacy_item_9_title" = "전체 디스크 접근 권한";
 "settings_privacy_item_9_desc" = "완전한 스캔을 위해 시작 시 전체 디스크 접근 권한을 요청합니다.";
 "settings_about_privacy_policy_sub" = "100% 로컬, 원격 측정 없음";
@@ -1443,3 +1443,19 @@
 "processes_ai_badge_active" = "Active";
 "processes_ai_children_format" = "Child processes (%d)";
 "processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";
+
+/* Data safety */
+"leftover_review_license" = "라이선스가 포함되어 있을 수 있음";
+"leftover_review_saves" = "게임 저장 데이터가 포함되어 있을 수 있음";
+"leftover_review_credentials" = "키 또는 암호가 포함되어 있을 수 있음";
+"leftover_review_virtualMachine" = "가상 머신이 포함되어 있음";
+"leftover_review_documents" = "사용자 문서가 포함되어 있을 수 있음";
+"leftover_review_database" = "앱 데이터가 포함되어 있을 수 있음";
+"leftover_review_vendorStillInstalled" = "이 개발자의 다른 앱이 설치되어 있음";
+"leftover_review_unverified" = "내용을 완전히 확인할 수 없음";
+"leftover_review_help" = "자동으로 선택되지 않습니다. 삭제하기 전에 내용을 확인하세요.";
+"uninstaller_version_bundle_only_trash" = "버전 %@의 %@(%@)만 휴지통으로 이동합니다. 설치된 다른 버전과 공유하는 설정과 데이터는 유지됩니다.";
+"uninstaller_version_bundle_only_perm" = "버전 %@의 %@(%@)만 영구적으로 삭제합니다. 설치된 다른 버전과 공유하는 설정과 데이터는 유지됩니다.";
+"duplicate_trash_kept" = "유지됨: %ld(변경됨, 보호됨 또는 마지막 사본).";
+"safety_error_invalid_path" = "이 경로를 확인할 수 없어 아무것도 삭제하지 않았습니다.";
+"safety_error_symlink_escape" = "이 링크가 허용된 위치 밖을 가리켜 아무것도 삭제하지 않았습니다.";

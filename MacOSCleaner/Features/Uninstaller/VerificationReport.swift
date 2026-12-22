@@ -10,6 +10,7 @@ public struct LeftoverItem: Identifiable, Sendable, Hashable {
     public let evidence: [ArtifactEvidence]
     public let rawEvidence: Set<Evidence>
     public let confidence: ConfidenceTier
+    public let reviewReason: LeftoverReviewReason?
     public var isSelected: Bool
 
     public init(
@@ -22,7 +23,8 @@ public struct LeftoverItem: Identifiable, Sendable, Hashable {
         evidence: [ArtifactEvidence] = [],
         rawEvidence: Set<Evidence> = [],
         confidence: ConfidenceTier = .possible,
-        isSelected: Bool = true
+        reviewReason: LeftoverReviewReason? = nil,
+        isSelected: Bool = false
     ) {
         self.id = id
         self.url = NormalizedPath.canonicalize(url)
@@ -33,6 +35,7 @@ public struct LeftoverItem: Identifiable, Sendable, Hashable {
         self.evidence = evidence
         self.rawEvidence = rawEvidence
         self.confidence = confidence
+        self.reviewReason = reviewReason
         self.isSelected = isSelected
     }
 
@@ -104,6 +107,18 @@ public struct VerificationReport: Sendable {
             }
             self.count = leftovers.count
         }
+    }
+
+    func removing(_ removed: [LeftoverItem], failed: [FailedDeletion]) -> VerificationReport {
+        let removedKeys = Set(removed.map { NormalizedPath.key($0.url) })
+        return VerificationReport(
+            appName: appName,
+            bundleID: bundleID,
+            leftovers: leftovers.filter { !removedKeys.contains(NormalizedPath.key($0.url)) },
+            items: items.filter { !removedKeys.contains(NormalizedPath.key($0.url)) },
+            checkedCandidateCount: checkedCandidateCount,
+            failedDeletions: failed
+        )
     }
 
     func withFailedDeletions(_ failedDeletions: [FailedDeletion]) -> VerificationReport {

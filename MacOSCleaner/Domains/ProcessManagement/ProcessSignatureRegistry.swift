@@ -24,12 +24,10 @@ public enum ProcessSignatureRegistry {
         "@modelcontextprotocol/",
         "mcp-server-",
         "-mcp-server",
-        "/mcp/",
         "fastmcp",
         "mcp-remote",
         "supergateway",
         "mcp-proxy",
-        "--mcp",
     ]
 
     public static let agentArgvPatterns: [String] = [

@@ -436,6 +436,9 @@ public struct OrphanedResidualsView: View {
                     if item.confidence != groupTier {
                         ConfidenceBadgeView(tier: item.confidence)
                     }
+                    if let reason = item.reviewReason {
+                        LeftoverReviewBadge(reason: reason)
+                    }
                 }
                 Text(NormalizedPath.displayString(item.url))
                     .font(.caption)
@@ -581,9 +584,9 @@ public struct OrphanedResidualsView: View {
     private var selectableAllItems: [OrphanItem] {
         let visible = filteredItems
         if viewModel.orphanFilterTier == nil {
-            return visible.filter { $0.confidence >= .veryLikely }
+            return visible.filter { $0.confidence >= .veryLikely && $0.reviewReason == nil }
         }
-        return visible
+        return visible.filter { $0.reviewReason == nil }
     }
 
     private var allTargetItemsSelected: Bool {
@@ -606,7 +609,9 @@ public struct OrphanedResidualsView: View {
     }
 
     private func setGroupSelection(_ group: OrphanGroup, selected: Bool) {
-        let ids = Set(group.items.map(\.id))
+        // A group checkbox must not silently pick up saves or licenses; those are ticked one by one.
+        let bulk = group.items.filter { !selected || $0.reviewReason == nil }
+        let ids = Set((bulk.isEmpty ? group.items : bulk).map(\.id))
         for i in viewModel.orphanItems.indices where ids.contains(viewModel.orphanItems[i].id) {
             viewModel.orphanItems[i].isSelected = selected
         }

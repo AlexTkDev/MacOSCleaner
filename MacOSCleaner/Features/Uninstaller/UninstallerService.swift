@@ -210,6 +210,26 @@ public actor UninstallerService {
             versions.count > 1
         }
 
+        /// Removes just this bundle. Without a bundle ID or identity the uninstall cannot quit, forget,
+        /// un-dock or offer leftovers of the versions that stay installed.
+        var bundleOnlyTarget: AppInfo {
+            AppInfo(url: url, name: name, size: size, version: version)
+        }
+
+        /// The last version of a group, carrying the group's own selection.
+        func sharedDataTarget(for version: AppInfo) -> AppInfo {
+            AppInfo(
+                url: version.url,
+                bundleID: bundleID,
+                name: name,
+                relatedFiles: relatedFiles.filter { FileManager.default.fileExists(atPath: $0.url.path) },
+                developerComponents: developerComponents,
+                identity: version.identity ?? identity,
+                size: version.size,
+                version: version.version
+            )
+        }
+
         public func hash(into hasher: inout Hasher) { hasher.combine(id) }
         public static func == (lhs: AppInfo, rhs: AppInfo) -> Bool {
             lhs.id == rhs.id &&
@@ -711,7 +731,8 @@ public actor UninstallerService {
         await LaunchdControl.bootout(plistPath: path, runner: commandRunner)
     }
 
-    private func terminateRunningApp(_ app: AppInfo) async {
+    /// Throws when the app survives the quit request: deleting data under a running app corrupts it.
+    private func terminateRunningApp(_ app: AppInfo) async throws {
         guard !AppQuitter.isRunningUnderTests else { return }
         let appBundleURL = app.url.standardizedFileURL
         let bundleID = app.bundleID?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -738,20 +759,23 @@ public actor UninstallerService {
         guard !runningApps.isEmpty else { return }
         Logger.uninstaller.info("Terminating \(runningApps.count) running instance(s) of '\(app.name, privacy: .public)'")
 
-        let handles: [AppQuitter.Handle] = await MainActor.run {
+        let handles: [AppQuitter.Handle] = try await MainActor.run {
             let policy = ProcessSafetyPolicy()
-            return runningApps.compactMap { running -> AppQuitter.Handle? in
+            return try runningApps.map { running in
                 let process = RunningProcess(application: running)
                 guard case .allowed = policy.isKillable(process) else {
                     Logger.uninstaller.warning("Skipped terminate for protected process: \(process.name, privacy: .public)")
-                    return nil
+                    throw TrashError.applicationRunning(process.name)
                 }
                 return AppQuitter.Handle(application: running)
             }
         }
         let outcome = await AppQuitter.quit(handles)
         for name in outcome.stillRunning {
-            Logger.uninstaller.warning("Still running after force terminate: \(name, privacy: .public)")
+            Logger.uninstaller.warning("Still running after quit request: \(name, privacy: .public)")
+        }
+        if let name = outcome.stillRunning.first {
+            throw TrashError.applicationRunning(name)
         }
     }
 
@@ -763,7 +787,7 @@ public actor UninstallerService {
 
         // 1. Modern launchctl bootout for user LaunchAgents; collect system LaunchDaemons for the elevated batch.
         var systemBootoutCommands: [String] = []
-        for item in items {
+        for item in items where (try? safetyManager.validate(url: item.url, policy: .uninstall)) != nil {
             if let command = LaunchdControl.systemBootoutCommand(plistPath: item.url.path) {
                 systemBootoutCommands.append(command)
             } else {
@@ -853,28 +877,35 @@ public actor UninstallerService {
             || path.hasPrefix("/var/")
     }
 
-    public func removeLeftovers(_ items: [LeftoverItem], bypassTrash: Bool = false) async throws -> Int64 {
-        let urls = items.map(\.url)
-        return try await removeLeftovers(urls: urls, bypassTrash: bypassTrash)
+    public struct LeftoverCleanupResult: Sendable {
+        public let removed: [LeftoverItem]
+        public let failed: [FailedDeletion]
+        public var freedBytes: Int64 { removed.reduce(0) { $0 + $1.sizeBytes } }
     }
 
-    public func removeLeftovers(urls: [URL], bypassTrash: Bool = false) async throws -> Int64 {
-        var freed: Int64 = 0
-        let sizesBefore = Dictionary(
-            urls.map { ($0.standardizedFileURL.path, FileManager.default.getDirectorySize(url: $0)) },
-            uniquingKeysWith: { first, _ in first }
-        )
+    public func removeLeftovers(_ items: [LeftoverItem], bypassTrash: Bool = false) async throws -> LeftoverCleanupResult {
+        let urls = items.map(\.url)
+        let failed: [FailedDeletion]
         do {
-            _ = try await trashManager.removeBatch(urls: urls, bypassTrash: bypassTrash, policy: .uninstall)
+            let batch = try await trashManager.removeBatch(urls: urls, bypassTrash: bypassTrash, policy: .uninstall)
+            failed = Self.failedDeletions(from: batch, requested: urls, fileManager: fileManager)
+        } catch let error as CancellationError {
+            throw error
         } catch {
-            Logger.uninstaller.error("Remove leftovers failed: \(error.localizedDescription)")
-        }
-        for url in urls {
-            if !fileManager.fileExists(atPath: url.path) {
-                freed += sizesBefore[url.standardizedFileURL.path] ?? 0
+            // Part of the batch may already be gone, for example when the password prompt was cancelled.
+            Logger.uninstaller.error("Remove leftovers failed: \(error.localizedDescription, privacy: .public)")
+            failed = urls.filter { fileManager.fileExists(atPath: $0.path) }.map {
+                FailedDeletion(
+                    url: $0,
+                    reason: error.localizedDescription,
+                    needsPermissionHelp: Self.needsPermissionSettings(error)
+                )
             }
         }
-        return freed
+        return LeftoverCleanupResult(
+            removed: items.filter { !fileManager.fileExists(atPath: $0.url.path) },
+            failed: failed
+        )
     }
 
     public struct ResetAppDataResult: Sendable {
@@ -885,7 +916,7 @@ public actor UninstallerService {
 
     /// Removes selected related files while leaving the `.app` bundle, Dock tile, and package receipt intact.
     public func resetApplicationData(_ app: AppInfo, bypassTrash: Bool = false) async throws -> ResetAppDataResult {
-        await terminateRunningApp(app)
+        try await terminateRunningApp(app)
 
         let selected = app.relatedFiles.filter(\.isSelected)
         for file in selected where Self.isUserLaunchAgent(file.url) {
@@ -936,7 +967,11 @@ public actor UninstallerService {
             var combinedLeftovers: [LeftoverItem] = []
             var combinedChecked = 0
             var combinedFailed: [FailedDeletion] = []
-            for versionApp in app.versions {
+            for (index, version) in app.versions.enumerated() {
+                // Versions share one set of data. It goes with the last bundle, only when every other
+                // bundle is gone, and only with the selection the user saw on the grouped app.
+                let removesSharedData = index == app.versions.count - 1 && combinedFailed.isEmpty
+                let versionApp = removesSharedData ? app.sharedDataTarget(for: version) : version.bundleOnlyTarget
                 do {
                     if let report = try await uninstall(
                         app: versionApp,
@@ -973,7 +1008,7 @@ public actor UninstallerService {
         Logger.uninstaller.info("Uninstalling '\(app.name, privacy: .public)' bypassTrash=\(bypassTrash)")
 
         // 1. Quit running app before bootout & deletion
-        await terminateRunningApp(app)
+        try await terminateRunningApp(app)
 
         let relatedTargets = app.relatedFiles
             .filter(\.isSelected)
@@ -983,7 +1018,9 @@ public actor UninstallerService {
 
         var privilegedExtras: [String] = []
         // 2. Bootout helpers and daemons before deletion
-        for file in app.relatedFiles where file.isSelected {
+        let bootoutPolicy = DeletionPolicy.uninstallApp(bundleID: app.bundleID)
+        for file in app.relatedFiles
+        where file.isSelected && (try? safetyManager.validate(url: file.url, policy: bootoutPolicy)) != nil {
             if let command = LaunchdControl.systemBootoutCommand(plistPath: file.url.path) {
                 privilegedExtras.append(command)
             } else {
@@ -1070,18 +1107,19 @@ public actor UninstallerService {
         Logger.uninstaller.info("Uninstall complete: '\(app.name, privacy: .public)'")
 
         // Verification — exclude files the user explicitly left unchecked (e.g. browser profiles).
-        let intentionallyKeptPaths = Set(
-            app.relatedFiles
-                .filter { !$0.isSelected }
-                .map { NormalizedPath.lowercaseKey($0.url.path) }
-        )
+        let keptURLs = app.relatedFiles.filter { !$0.isSelected }.map(\.url)
+            + app.developerComponents.filter { !$0.isSelected }.map(\.url)
+        let intentionallyKeptPaths = Set(keptURLs.map { NormalizedPath.lowercaseKey($0.path) })
         if let identity = app.identity {
+            // Isolated test roots must not depend on what is installed on the machine running the tests.
+            let discovery = fileSystemContext.enforceAllowedRoots ? nil : appDiscovery
             let engine = VerificationEngine(
                 commandRunner: commandRunner,
                 codesignCache: codesignCache,
                 plistCache: plistCache,
                 fileSystemContext: fileSystemContext,
-                safetyManager: safetyManager
+                safetyManager: safetyManager,
+                installedApps: { await discovery?.findAll() ?? [] }
             )
             let report = await engine
                 .verify(identity: identity, excludedPaths: intentionallyKeptPaths)
