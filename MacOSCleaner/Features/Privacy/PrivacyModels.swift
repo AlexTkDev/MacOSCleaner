@@ -133,6 +133,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
     case listenEvent
     case postEvent
     case fullDiskAccess
+    case appManagement
     case documentsFolder
     case desktopFolder
     case downloadsFolder
@@ -162,6 +163,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case "kTCCServiceListenEvent": self = .listenEvent
         case "kTCCServicePostEvent": self = .postEvent
         case "kTCCServiceSystemPolicyAllFiles": self = .fullDiskAccess
+        case "kTCCServiceSystemPolicyAppBundles": self = .appManagement
         case "kTCCServiceSystemPolicyDocumentsFolder": self = .documentsFolder
         case "kTCCServiceSystemPolicyDesktopFolder": self = .desktopFolder
         case "kTCCServiceSystemPolicyDownloadsFolder": self = .downloadsFolder
@@ -191,6 +193,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case .listenEvent: return "kTCCServiceListenEvent"
         case .postEvent: return "kTCCServicePostEvent"
         case .fullDiskAccess: return "kTCCServiceSystemPolicyAllFiles"
+        case .appManagement: return "kTCCServiceSystemPolicyAppBundles"
         case .documentsFolder: return "kTCCServiceSystemPolicyDocumentsFolder"
         case .desktopFolder: return "kTCCServiceSystemPolicyDesktopFolder"
         case .downloadsFolder: return "kTCCServiceSystemPolicyDownloadsFolder"
@@ -232,7 +235,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case .speechRecognition: return "SpeechRecognition"
         case .mediaLibrary: return "MediaLibrary"
         case .screenCapture, .accessibility, .listenEvent, .postEvent,
-             .fullDiskAccess, .sysAdminFiles, .developerTool, .other:
+             .fullDiskAccess, .appManagement, .sysAdminFiles, .developerTool, .other:
             return nil
         }
     }
@@ -245,6 +248,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case .accessibility: return "Privacy_Accessibility"
         case .listenEvent, .postEvent: return "Privacy_ListenEvent"
         case .fullDiskAccess: return "Privacy_AllFiles"
+        case .appManagement: return "Privacy_AppBundles"
         case .documentsFolder, .desktopFolder, .downloadsFolder, .networkVolumes, .removableVolumes, .sysAdminFiles:
             return "Privacy_FilesAndFolders"
         case .contacts: return "Privacy_Contacts"
@@ -269,6 +273,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case .listenEvent: return "privacy_tcc_service_input_monitoring".localized
         case .postEvent: return "privacy_tcc_service_post_event".localized
         case .fullDiskAccess: return "privacy_tcc_service_fda".localized
+        case .appManagement: return "privacy_tcc_service_app_management".localized
         case .documentsFolder, .desktopFolder, .downloadsFolder, .networkVolumes, .removableVolumes:
             return "privacy_tcc_service_files_folders".localized
         case .sysAdminFiles: return "privacy_tcc_service_sys_admin_files".localized
@@ -294,6 +299,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case .accessibility: return "accessibility"
         case .listenEvent, .postEvent: return "keyboard"
         case .fullDiskAccess: return "externaldrive.badge.checkmark"
+        case .appManagement: return "app.badge.checkmark"
         case .documentsFolder, .desktopFolder, .downloadsFolder, .networkVolumes, .removableVolumes, .sysAdminFiles:
             return "folder.badge.person.crop"
         case .contacts: return "person.crop.circle"

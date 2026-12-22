@@ -83,4 +83,69 @@ final class AppIdentityTests: XCTestCase {
         let identity = await AppIdentity.resolve(from: appURL)
         XCTAssertNil(identity.teamID)
     }
+
+    func test_resolve_embeddedBundleIDs_fromAppexAndXPC() async {
+        let appURL = makeAppBundle(named: "EmbedApp", bundleID: "com.example.embed")
+        writeNestedBundle(
+            at: appURL.appendingPathComponent("Contents/PlugIns/Share.appex"),
+            bundleID: "com.example.embed.share"
+        )
+        writeNestedBundle(
+            at: appURL.appendingPathComponent("Contents/XPCServices/Worker.xpc"),
+            bundleID: "com.example.embed.worker"
+        )
+        writeNestedBundle(
+            at: appURL.appendingPathComponent("Contents/Library/LoginItems/LaunchAtLogin.app"),
+            bundleID: "com.example.embed.login"
+        )
+
+        let identity = await AppIdentity.resolve(from: appURL)
+        XCTAssertTrue(identity.embeddedBundleIDs.contains("com.example.embed.share"))
+        XCTAssertTrue(identity.embeddedBundleIDs.contains("com.example.embed.worker"))
+        XCTAssertTrue(identity.embeddedBundleIDs.contains("com.example.embed.login"))
+        XCTAssertTrue(identity.plugInNames.contains("Share"))
+        XCTAssertTrue(identity.xpcServiceNames.contains("Worker"))
+    }
+
+    func test_resolve_privilegedHelperLabels_fromInfoPlist() async {
+        let appURL = makeAppBundle(named: "HelperApp", bundleID: "com.example.helperapp")
+        let plistURL = appURL.appendingPathComponent("Contents/Info.plist")
+        var plist = NSDictionary(contentsOf: plistURL) as? [String: Any] ?? [:]
+        plist["SMPrivilegedExecutables"] = [
+            "com.example.helperapp.helper": "identifier \"com.example.helperapp.helper\""
+        ]
+        let data = try! PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try! data.write(to: plistURL)
+
+        let identity = await AppIdentity.resolve(from: appURL)
+        XCTAssertTrue(identity.privilegedHelperLabels.contains("com.example.helperapp.helper"))
+    }
+
+    func test_productAliases_kebabCompactAndVersionStrip() {
+        let aliases = AppIdentity.makeProductAliases(
+            appName: "OBS Studio",
+            bundleName: "OBS Studio",
+            executableName: "OBS"
+        )
+        XCTAssertTrue(aliases.contains("obs-studio"))
+        XCTAssertTrue(aliases.contains("obs_studio"))
+        XCTAssertTrue(aliases.contains("obsstudio"))
+        XCTAssertFalse(aliases.contains("obs"), "Short tokens under 4 chars must be dropped")
+        XCTAssertFalse(aliases.contains("studio"), "Generic stop-words must be dropped")
+
+        let versioned = AppIdentity.aliasesForProductName("Sublime Text 3")
+        XCTAssertTrue(versioned.contains("sublime-text"))
+        XCTAssertTrue(versioned.contains("sublimetext"))
+    }
+
+    private func writeNestedBundle(at url: URL, bundleID: String) {
+        let contents = url.appendingPathComponent("Contents")
+        try? FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let plist: [String: Any] = [
+            "CFBundleIdentifier": bundleID,
+            "CFBundleName": url.deletingPathExtension().lastPathComponent,
+        ]
+        let data = try! PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try! data.write(to: contents.appendingPathComponent("Info.plist"))
+    }
 }

@@ -11,7 +11,7 @@ public protocol ApplicationRule: Sendable {
 
 extension ApplicationRule {
     public func matches(identity: AppIdentity) -> Bool {
-        if supportedBundleIDs.contains(identity.bundleID) { return true }
+        if supportedBundleIDs.contains(where: { $0.caseInsensitiveCompare(identity.bundleID) == .orderedSame }) { return true }
         if let tid = identity.teamID, supportedTeamIDs.contains(tid) { return true }
         if supportedAppNames.contains(identity.appName) { return true }
         return supportedAppNames.contains {

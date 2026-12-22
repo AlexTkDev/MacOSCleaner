@@ -10,6 +10,25 @@ public extension String {
     }
 }
 
+enum LocalizedPlural {
+    enum Form {
+        case one, few, many
+    }
+
+    static func form(for count: Int) -> Form {
+        let language = LanguageManager.shared.currentLanguage.rawValue
+        let slavic = language == "ru" || language == "uk" || language == "pl"
+        guard slavic else {
+            return count == 1 ? .one : .many
+        }
+        let mod10 = abs(count) % 10
+        let mod100 = abs(count) % 100
+        if mod10 == 1 && mod100 != 11 { return .one }
+        if (2...4).contains(mod10) && !(12...14).contains(mod100) { return .few }
+        return .many
+    }
+}
+
 public extension ByteCountFormatter {
     static func localizedString(fromByteCount count: Int64, countStyle: ByteCountFormatter.CountStyle) -> String {
         if abs(count) < 1000 {

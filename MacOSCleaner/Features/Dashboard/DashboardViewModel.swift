@@ -9,7 +9,14 @@ private extension Logger {
 @MainActor
 class DashboardViewModel: ObservableObject {
     @Published var totalDiskSpace: Int64 = 0
+    /// Physically free blocks (`volumeAvailableCapacity`).
     @Published var freeDiskSpace: Int64 = 0
+    /// Finder “Available” (`volumeAvailableCapacityForImportantUsage`).
+    @Published var availableDiskSpace: Int64 = 0
+    /// `max(0, available - free)` — Time Machine snapshots and system caches.
+    @Published var purgeableDiskSpace: Int64 = 0
+    @Published var volumeName: String = ""
+    @Published var volumeFormatDescription: String = ""
     @Published var totalFreedBytes: Int64 = 0
     @Published var cleanupCount: Int = 0
     @Published var recentTransactions: [CleanupTransaction] = []
@@ -63,11 +70,25 @@ class DashboardViewModel: ObservableObject {
     private func fetchDiskUsage() async {
         let fileManager = FileManager.default
         let url = fileManager.urls(for: .documentDirectory, in: .userDomainMask).first ?? fileManager.homeDirectoryForCurrentUser
-        
+        let volume = DiskVolumeInfo.current()
+        volumeName = volume.name
+        volumeFormatDescription = volume.formatDescription
+
         do {
-            let values = try url.resourceValues(forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey])
-            totalDiskSpace = Int64(values.volumeTotalCapacity ?? 0)
-            freeDiskSpace = Int64(values.volumeAvailableCapacity ?? 0)
+            let values = try url.resourceValues(forKeys: [
+                .volumeTotalCapacityKey,
+                .volumeAvailableCapacityKey,
+                .volumeAvailableCapacityForImportantUsageKey,
+            ])
+            let metrics = DiskSpaceMetrics.make(
+                total: Int64(values.volumeTotalCapacity ?? 0),
+                availableCapacity: Int64(values.volumeAvailableCapacity ?? 0),
+                importantUsage: values.volumeAvailableCapacityForImportantUsage
+            )
+            totalDiskSpace = metrics.total
+            freeDiskSpace = metrics.free
+            availableDiskSpace = metrics.available
+            purgeableDiskSpace = metrics.purgeable
         } catch {
             Logger.dashboard.error("Failed to fetch disk usage: \(error.localizedDescription, privacy: .public)")
         }
@@ -350,6 +371,60 @@ class DashboardViewModel: ObservableObject {
     }
     
     var usedDiskSpace: Int64 {
-        totalDiskSpace - freeDiskSpace
+        max(0, totalDiskSpace - availableDiskSpace)
+    }
+
+    var volumeSubtitle: String {
+        DiskVolumeInfo(name: volumeName, formatDescription: volumeFormatDescription)
+            .subtitle(totalBytes: totalDiskSpace)
+    }
+}
+
+struct DiskSpaceMetrics: Equatable, Sendable {
+    let total: Int64
+    let free: Int64
+    let available: Int64
+    let purgeable: Int64
+
+    static func make(total: Int64, availableCapacity: Int64, importantUsage: Int64?) -> DiskSpaceMetrics {
+        let free = max(0, availableCapacity)
+        let available = max(0, importantUsage ?? availableCapacity)
+        return DiskSpaceMetrics(
+            total: max(0, total),
+            free: free,
+            available: available,
+            purgeable: max(0, available - free)
+        )
+    }
+
+    /// Share of `total` in 0...100. Zero when the volume size is unknown.
+    static func percent(of bytes: Int64, total: Int64) -> Double {
+        guard total > 0 else { return 0 }
+        return (Double(max(0, bytes)) / Double(total)) * 100
+    }
+}
+
+struct DiskVolumeInfo: Equatable, Sendable {
+    let name: String
+    let formatDescription: String
+
+    static func current() -> DiskVolumeInfo {
+        let url = URL(fileURLWithPath: "/")
+        let values = try? url.resourceValues(forKeys: [
+            .volumeNameKey,
+            .volumeLocalizedFormatDescriptionKey,
+        ])
+        return DiskVolumeInfo(
+            name: values?.volumeName ?? "",
+            formatDescription: values?.volumeLocalizedFormatDescription ?? ""
+        )
+    }
+
+    func subtitle(totalBytes: Int64) -> String {
+        var parts: [String] = []
+        if !name.isEmpty { parts.append(name) }
+        if totalBytes > 0 { parts.append(totalBytes.formattedByteCount()) }
+        if !formatDescription.isEmpty { parts.append(formatDescription) }
+        return parts.joined(separator: " · ")
     }
 }

@@ -94,7 +94,22 @@ public enum DeveloperComponentsDetector {
         DeveloperPathEntry(
             titleKey: "developer.orbstack_data", fallbackTitle: "OrbStack Machines & Data",
             category: .docker, relativeHomePath: ".orbstack", isSelected: false,
-            matchesApp: { name, id in name.contains("orbstack") || id == "dev.orbstack" }
+            matchesApp: { name, id in name.contains("orbstack") || id.hasPrefix("dev.orbstack") || id == "dev.kdrag0n.macvirt" }
+        ),
+        DeveloperPathEntry(
+            titleKey: "developer.rancher_data", fallbackTitle: "Rancher Desktop Data",
+            category: .docker, relativeHomePath: ".rd", isSelected: false,
+            matchesApp: { name, id in name.contains("rancher desktop") || id == "io.rancher.desktop" }
+        ),
+        DeveloperPathEntry(
+            titleKey: "developer.rancher_share", fallbackTitle: "Rancher Desktop VMs",
+            category: .docker, relativeHomePath: ".local/share/rancher-desktop", isSelected: false,
+            matchesApp: { name, id in name.contains("rancher desktop") || id == "io.rancher.desktop" }
+        ),
+        DeveloperPathEntry(
+            titleKey: "developer.podman_data", fallbackTitle: "Podman Machines & Images",
+            category: .docker, relativeHomePath: ".local/share/containers/podman", isSelected: false,
+            matchesApp: { name, id in name.contains("podman") || id.hasPrefix("io.podman") }
         ),
 
         // JetBrains

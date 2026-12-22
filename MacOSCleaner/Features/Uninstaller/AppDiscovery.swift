@@ -9,6 +9,11 @@ public actor AppDiscovery {
         NormalizedPath.url("/usr/local/Cellar", isDirectory: true),
     ]
 
+    public static let defaultHomebrewCaskroomDirectories = [
+        NormalizedPath.url("/opt/homebrew/Caskroom", isDirectory: true),
+        NormalizedPath.url("/usr/local/Caskroom", isDirectory: true),
+    ]
+
     private let fileManager: FileManager
     private let commandRunner: CommandRunner
     private let homebrewCellarDirectories: [URL]

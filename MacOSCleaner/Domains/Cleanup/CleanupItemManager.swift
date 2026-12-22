@@ -59,7 +59,7 @@ public final class CleanupItemManager {
     ) {
         let normalizedPath = Self.normalizePath(path)
         let sizeMB = Int(sizeBytes / (1024 * 1024))
-        let risk = Self.determineRisk(for: normalizedPath)
+        let risk = Self.combinedRisk(path: normalizedPath, category: category, parentName: parentName)
 
         let newItem = CleanupPreviewItem(
             label: Self.shortLabel(from: normalizedPath),
@@ -199,6 +199,15 @@ public final class CleanupItemManager {
 
     public func toggleSelection(for itemId: UUID) {
         if let idx = items.firstIndex(where: { $0.id == itemId }) {
+            if Self.isIOSBackupsGroup(items[idx]) {
+                let anySelected = items[idx].isSelected || items[idx].children.contains(where: \.isSelected)
+                updateItemSelection(&items[idx], isSelected: false)
+                if !anySelected {
+                    // Parent click must not mass-select every device backup.
+                    items[idx].isSelected = false
+                }
+                return
+            }
             let newValue = !items[idx].isSelected
             updateItemSelection(&items[idx], isSelected: newValue)
         } else {
@@ -216,8 +225,32 @@ public final class CleanupItemManager {
 
     public func updateAllSelection(isSelected: Bool) {
         for i in items.indices {
-            updateItemSelection(&items[i], isSelected: isSelected)
+            if isSelected {
+                selectSafeItems(&items[i])
+            } else {
+                updateItemSelection(&items[i], isSelected: false)
+            }
         }
+    }
+
+    private func selectSafeItems(_ item: inout CleanupPreviewItem) {
+        guard item.isDeletable else { return }
+        if item.children.isEmpty {
+            item.isSelected = item.risk == .safe || item.risk == .rebuildable
+            return
+        }
+        for i in item.children.indices {
+            selectSafeItems(&item.children[i])
+        }
+        item.isSelected = item.children.contains(where: \.isSelected)
+    }
+
+    private static func isIOSBackupsGroup(_ item: CleanupPreviewItem) -> Bool {
+        if CleanupCategory.from(previewLabel: item.label) == .iosBackups {
+            return true
+        }
+        let label = item.label.lowercased()
+        return label.contains("ios backup") || label.contains("mobilesync")
     }
 
     public func selectedCleanupCategories(from categories: [CleanupCategory]) -> [CleanupCategory] {
@@ -332,7 +365,24 @@ public final class CleanupItemManager {
         return (path as NSString).lastPathComponent
     }
 
+    static func combinedRisk(path: String, category: String, parentName: String?) -> OperationRisk {
+        let risks = [determineRisk(for: path), determineRisk(for: category), parentName.map(determineRisk(for:))].compactMap { $0 }
+        if risks.contains(.userData) { return .userData }
+        if risks.contains(.protected) { return .protected }
+        if risks.contains(.rebuildable) { return .rebuildable }
+        return .safe
+    }
+
     static func determineRisk(for label: String) -> OperationRisk {
+        if let category = CleanupCategory.from(previewLabel: label) {
+            if CleanupCategory.reviewOnly.contains(category) || category == .timeMachineSnapshots {
+                return .userData
+            }
+            if category == .xcode || category == .androidCaches || category == .androidSDK || category == .gradleMaven {
+                return .rebuildable
+            }
+        }
+
         let l = label.lowercased()
 
         // Time Machine / iOS backups / AI models / installers / large files — user data (opt-in)
@@ -345,7 +395,7 @@ public final class CleanupItemManager {
             return .userData
         }
         if l.contains("installer") || l.hasSuffix(".dmg") || l.hasSuffix(".pkg")
-            || l.hasSuffix(".iso") || l.contains("large file") {
+            || l.hasSuffix(".iso") || l.hasSuffix(".ipsw") || l.contains("large file") {
             return .userData
         }
         // Xcode / Android / Gradle / CocoaPods specs / Deno deps — rebuildable caches

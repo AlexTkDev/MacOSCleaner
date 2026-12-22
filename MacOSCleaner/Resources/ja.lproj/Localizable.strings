@@ -310,16 +310,16 @@
 "cleanup_rescan" = "再スキャン";
 "cleanup_cleaning" = "クリーンアップ中...";
 "cleanup_ready" = "クリーンアップの準備完了";
-"cleanup_ready_sub" = "削除可能な一時ファイルをスキャンします。";
-"cleanup_base_section_title" = "基本クリーンアップ（デフォルト）";
+"cleanup_ready_sub" = "安全に削除できるキャッシュ、ログ、一時ファイルを見つけるためにシステムをスキャンします";
+"cleanup_base_section_title" = "基本クリーンアップ · デフォルト";
 "cleanup_base_system_cache" = "システムキャッシュ";
 "cleanup_base_app_logs" = "アプリログ";
 "cleanup_base_browser_cache" = "ブラウザキャッシュ";
-"cleanup_base_trash" = "ゴミ箱（設定で有効な場合）";
+"cleanup_base_trash" = "ゴミ箱";
 "cleanup_badge_password" = "パスワード";
-"cleanup_additional_options" = "追加のクリーンアップオプション";
+"cleanup_additional_options" = "追加オプション";
 "cleanup_option_ds_store" = ".DS_Store ファイルを消去";
-"cleanup_option_ds_store_sub" = "システム生成のメタデータファイルを削除します。";
+"cleanup_option_ds_store_sub" = "フォルダから macOS のメタデータファイルを削除します";
 "cleanup_option_maven" = "Maven リポジトリを消去 (~/.m2/repository)";
 "cleanup_option_maven_sub" = "ダウンロード済みの Maven 依存関係を削除します。次のビルドで再ダウンロードされます。";
 "cleanup_option_modcache" = "Go モジュールキャッシュを消去 (GOMODCACHE)";
@@ -424,7 +424,7 @@
 "uninstaller_tab_apps" = "アプリケーション";
 "uninstaller_tab_leftovers" = "残存ファイル";
 "uninstaller_leftovers_hero_title" = "残存ファイルをスキャン";
-"uninstaller_leftovers_hero_subtitle" = "アンインストールされたアプリの不要なキャッシュ、環境設定、サポートファイルを検出して削除します。";
+"uninstaller_leftovers_hero_subtitle" = "アンインストール済みアプリが残したキャッシュ、環境設定、サポートファイルを見つけて削除します";
 "uninstaller_start_leftover_scan" = "残存ファイルをスキャン";
 "uninstaller_scanning_leftovers" = "残存ファイルをスキャン中...";
 "uninstaller_no_leftovers_title" = "残存ファイルは見つかりませんでした";
@@ -440,6 +440,8 @@
 "uninstaller_evidence_why_flagged" = "このファイルが検出された理由";
 "uninstaller_leftovers_cleaned_notification" = "%lld 件の残存ファイルを削除しました (%@ を解放)";
 "orphaned_cleanup_failed_count" = "%lld 件の残存ファイルを削除できませんでした。";
+"orphaned_cleanup_requires_admin" = "「%@」はシステム領域にあるため、管理者権限が必要です。";
+"uninstaller_orphan_group_items" = "%lld 項目";
 
 /* Processes View */
 "menu_processes" = "プロセス";
@@ -702,7 +704,7 @@
 "uninstaller_ai_failed" = "AI が利用できないか生成に失敗しました。";
 
 "cleanup_option_tm_snapshots" = "Time Machine スナップショット";
-"cleanup_option_tm_snapshots_sub" = "ローカル APFS スナップショットを安全に消去します。";
+"cleanup_option_tm_snapshots_sub" = "ローカル APFS スナップショットを削除してパージ可能な領域を解放します";
 
 "settings_category_overview" = "概要";
 "settings_category_general" = "一般";
@@ -1178,6 +1180,8 @@
 "uninstaller_orphan_cat_containers" = "コンテナ";
 "uninstaller_orphan_cat_developer" = "開発者";
 "uninstaller_orphan_cat_launch_agents" = "起動エージェント";
+"uninstaller_orphan_cat_cookies" = "Cookie";
+"uninstaller_orphan_cat_receipts" = "レシート";
 "uninstaller_orphan_cat_other" = "その他";
 "uninstaller_evidence_score" = "スコア: %lld";
 
@@ -1211,3 +1215,176 @@
 "disk_analyzer_error_in_use" = "ファイルはmacOSまたは他のプロセスで使用中です。";
 "disk_analyzer_error_protected_path" = "安全ルールにより保護されています（%@）。";
 "disk_analyzer_error_permission_denied" = "この項目を変更するための権限が不足しています。";
+
+/* Uninstaller deletion errors & App Management (3.2.0) */
+"trash_error_application_running" = "アプリケーションは実行中です: %@";
+"trash_error_disk_image_mounted" = "ディスクイメージはマウントされています: %@";
+"trash_error_item_in_use" = "項目は使用中です: %@";
+"trash_error_permission_denied" = "アクセス権が不足しています: %@";
+"trash_error_app_management_required" = "%@ を変更するには「アプリ管理」の許可が必要です。";
+"trash_error_protected_path" = "保護されたパス: %@";
+"trash_error_item_not_found" = "項目が存在しません: %@";
+"trash_error_admin_cancelled" = "管理者の認証がキャンセルされました。";
+"uninstaller_permission_hint" = "macOS がこの変更をブロックしました。「アプリ管理」でこのアプリを許可し、必要なら「フルディスクアクセス」を付与してから再試行してください。";
+"uninstaller_open_app_management" = "アプリ管理を開く";
+"uninstaller_open_full_disk_access" = "フルディスクアクセスを開く";
+"privacy_tcc_service_app_management" = "アプリ管理";
+
+/* FDA matrix and scan exclusions (3.2.0) */
+"fda_matrix_title" = "保護された領域";
+"fda_scope_safari" = "Safari";
+"fda_scope_mail" = "メール";
+"fda_scope_messages" = "メッセージ";
+"fda_scope_iosBackups" = "iPhoneのバックアップ";
+"fda_scope_appContainers" = "Appコンテナ";
+"fda_scope_systemTCC" = "システムのプライバシーデータベース";
+"settings_scan_exclusions_title" = "スキャン除外（フォルダとボリューム）";
+"settings_scan_exclusions_sub" = "選択したフォルダ、部分的なフルディスクアクセス領域、外部ボリュームをスキャンとインデックスから除外します";
+"settings_scan_exclusions_add" = "フォルダまたはボリュームを追加…";
+"settings_scan_exclusions_presets" = "部分的FDAのプリセット";
+"settings_scan_exclusions_empty" = "除外されたフォルダやボリュームはありません。";
+"settings_scan_exclusions_remove" = "除外を削除";
+"disk_analyzer_skipped_exclusions" = "除外されたフォルダまたはボリュームを%lld件スキップしました。";
+"cleanup_ios_backup_encrypted" = "暗号化済み";
+"cleanup_large_file_unused_days" = "%lld日間開かれていません";
+"cleanup_large_file_unused_months" = "%lldか月開かれていません";
+"cleanup_large_threshold_label" = "大きなファイルのしきい値";
+"cleanup_large_threshold_sub" = "このサイズ以上のファイルを「大きく古いファイル」に表示します";
+"cleanup_large_threshold_50" = "50 MB";
+"cleanup_large_threshold_100" = "100 MB";
+"cleanup_large_threshold_500" = "500 MB";
+"dashboard_available" = "利用可能";
+"dashboard_disk_breakdown" = "空き %@ · パージ可能 %@";
+"dashboard_purgeable_help" = "パージ可能: Time Machineスナップショットとシステムキャッシュ。利用可能 = 空き容量 + パージ可能。";
+"fda_banner_open" = "フルディスクアクセスを開く";
+"disk_analyzer_inaccessible_folders" = "権限不足でスキップしたフォルダ";
+"disk_analyzer_inaccessible_count" = "権限がなくスキップしたフォルダ: %lld";
+"disk_analyzer_hidden_space" = "未スキャン領域: %@";
+"duplicate_badge_clone" = "APFS Clone";
+"duplicate_badge_hardlink" = "Hardlink";
+"duplicate_clone_help" = "このファイルは別コピーとAPFSブロックを共有しています。すべてのクローンを削除するまで、1つの削除では固有バイトのみ解放されます。";
+"duplicate_hardlink_help" = "このパスは同じinodeの別名です。すべてのリンクを削除するまで、1つの削除では0 Bしか解放されません。";
+"dashboard_purgeable" = "パージ可能";
+"uninstaller_sort_size" = "サイズ";
+"uninstaller_sort_last_used" = "最終使用";
+"uninstaller_sort_name" = "名前";
+"uninstaller_filter_unused" = "未使用 %lldか月";
+"uninstaller_filter_intel" = "Intel / Rosetta";
+"uninstaller_reset_data" = "データをリセット…";
+"uninstaller_reset_confirm_title" = "アプリデータをリセットしますか？";
+"uninstaller_reset_confirm_trash" = "%1$@ を終了し、選択した関連ファイル %2$lld 件（キャッシュ、環境設定、コンテナ）をゴミ箱に入れますか？アプリ自体は残ります。";
+"uninstaller_reset_confirm_perm" = "%1$@ を終了し、選択した関連ファイル %2$lld 件（キャッシュ、環境設定、コンテナ）を完全に削除しますか？アプリ自体は残ります。";
+"dashboard_manage_storage" = "ストレージを管理";
+"dashboard_manage_storage_help" = "macOSのストレージ設定を開く";
+"dashboard_clean" = "クリーン";
+"dashboard_clean_help" = "キャッシュとスナップショットを解放するためクリーンアップを開く";
+"dashboard_reclaimable" = "解放可能";
+"dashboard_total_free" = "合計空き";
+"dashboard_free_help" = "物理的な空き容量。利用可能 = 空き容量 + パージ可能。";
+"dashboard_available_help" = "利用可能 = 空き容量 + パージ可能。Finderと同じです。";
+"dashboard_deleted_format" = "%@ を削除";
+"dashboard_deleted_of_format" = "%1$@ を削除（%3$@の %2$lld%%）";
+"dashboard_scope_cache" = "キャッシュ";
+"dashboard_scope_total" = "合計";
+"dashboard_breakdown_line" = "• %1$@ %2$@";
+
+/* Disk Analyzer idle redesign */
+"disk_analyzer_idle_title" = "ディスク容量を解析";
+"disk_analyzer_idle_subtitle" = "フォルダをここにドロップするか、下の場所を選んで大きなファイルやフォルダを確認します";
+"disk_analyzer_scan_home" = "ホームフォルダをスキャン";
+"disk_analyzer_quick_locations" = "クイック場所";
+"disk_analyzer_fda_disabled" = "フルディスクアクセスが無効です。";
+"disk_analyzer_fda_skipped" = "保護されたシステムフォルダとアプリフォルダはスキップされます。";
+"disk_analyzer_open_settings" = "設定を開く";
+"disk_analyzer_home_directory" = "ホームディレクトリ";
+"disk_analyzer_applications" = "アプリケーション";
+"disk_analyzer_volume_used" = "%@ 使用 · /";
+"disk_analyzer_volume_fallback" = "Macintosh HD";
+"disk_analyzer_new_analysis" = "新規解析";
+"disk_analyzer_location_unavailable" = "このフォルダは利用できません。";
+
+/* Duplicate Finder redesign */
+"duplicate_idle_title" = "重複ファイルを検索";
+"duplicate_idle_subtitle" = "フォルダをここにドロップするか、下の場所を選んで同一ファイルを検出し、容量を解放します";
+"duplicate_folder_pictures" = "ピクチャ";
+"duplicate_rescan" = "再スキャン";
+"duplicate_choose_another" = "別のフォルダを選択...";
+"duplicate_new_search" = "新規検索";
+"duplicate_empty_scanned" = "スキャン済み: %@";
+"duplicate_fda_skipped_results" = "一部の保護されたフォルダはスキップされました。";
+"duplicate_groups_header_one" = "1グループ";
+"duplicate_groups_header_few" = "%ldグループ";
+"duplicate_groups_header_other" = "%ldグループ";
+"duplicate_files_selected_none" = "ファイルが選択されていません";
+"duplicate_files_selected_one" = "1ファイルを選択中";
+"duplicate_files_selected_few" = "%ldファイルを選択中";
+"duplicate_files_selected_other" = "%ldファイルを選択中";
+"duplicate_select_copies_hint" = "ゴミ箱に入れるコピーを選択";
+"duplicate_reclaimable" = "%@ 解放可能";
+"duplicate_reclaimable_clone_one" = "%@ 解放可能（APFSクローン）";
+"duplicate_reclaimable_clone_other" = "%@ 解放可能（APFSクローン）";
+"duplicate_clone_shared_blocks" = "APFSクローンはディスクブロックを共有します（%@ 解放可能）";
+"duplicate_copies_header" = "コピー (%ld)";
+"duplicate_copies_selected" = "%ld件選択";
+"duplicate_clear_selection" = "クリア";
+"duplicate_clear_filter" = "フィルタをクリア";
+"duplicate_filter_empty_title" = "一致する重複はありません";
+"duplicate_copy_size_one" = "1コピー · %@";
+"duplicate_copy_size_few" = "%ldコピー · %@";
+"duplicate_copy_size_other" = "%ldコピー · %@";
+
+/* Uninstaller Reset Data explanation */
+"uninstaller_reset_data_caption" = "選択したキャッシュ、環境設定、コンテナを削除します。アプリ自体は残ります。";
+"uninstaller_reset_data_help_trash" = "選択した関連ファイル（キャッシュ、環境設定、コンテナなど）を削除し、アプリ自体は残します。先にアプリを終了します。設定で完全削除が有効でない限り、ファイルはゴミ箱に入ります。";
+"uninstaller_reset_data_help_perm" = "選択した関連ファイル（キャッシュ、環境設定、コンテナなど）を削除し、アプリ自体は残します。先にアプリを終了します。この設定が有効なため、ファイルは完全に削除されます。";
+
+/* Cleanup idle redesign */
+"cleanup_base_system_cache_sub" = "システムとアプリのキャッシュ";
+"cleanup_base_app_logs_sub" = "診断ログ";
+"cleanup_base_browser_cache_sub" = "ブラウザデータ";
+"cleanup_base_trash_enabled" = "設定で有効";
+"cleanup_base_trash_disabled" = "設定で無効";
+"cleanup_base_trash_help" = "設定で変更";
+"cleanup_categories_count_one" = "1カテゴリ";
+"cleanup_categories_count_few" = "%ldカテゴリ";
+"cleanup_categories_count_other" = "%ldカテゴリ";
+"cleanup_categories_active_of" = "%lld / %lld が有効";
+
+/* Uninstaller redesign */
+"uninstaller_filter_unused_short" = "未使用 %lld か月";
+"uninstaller_filter_intel_short" = "Intel";
+"uninstaller_drop_title" = ".app をここにドロップしてスキャン";
+"uninstaller_drop_subtitle" = "または左のリストからアプリを選択";
+"uninstaller_choose_app" = ".app を選択...";
+"uninstaller_discovering_related" = "関連ファイルを検索中…";
+"uninstaller_tier_selected_summary" = "%lld / %lld 件選択 · %@";
+"uninstaller_reveal_in_finder" = "Finderで表示";
+"uninstaller_open_cleanup_chevron" = "Smart Cleanup を開く >";
+"uninstaller_badge_permanent" = "完全削除 · ゴミ箱なし";
+"uninstaller_badge_reversible" = "取り消し可 · ゴミ箱へ";
+"uninstaller_reclaim_amount" = "%@ 解放可能";
+"uninstaller_footer_bundle_only" = "アプリ本体のみ";
+"uninstaller_footer_app_only" = "アプリ %@ のみ";
+"uninstaller_footer_app_plus_related" = "アプリ %@ + 関連 %lld 件";
+"uninstaller_button_uninstall_short" = "アンインストール";
+"uninstaller_explain" = "説明";
+"uninstaller_manage_privacy" = "管理 >";
+"uninstaller_item_count_one" = "1項目";
+"uninstaller_item_count_few" = "%ld項目";
+"uninstaller_item_count_other" = "%ld項目";
+"uninstaller_items_selected_none" = "項目が選択されていません";
+"uninstaller_items_selected_one" = "1項目を選択中";
+"uninstaller_items_selected_few" = "%ld項目を選択中";
+"uninstaller_items_selected_other" = "%ld項目を選択中";
+"uninstaller_apps_count_one" = "1個のアプリ";
+"uninstaller_apps_count_few" = "%ld個のアプリ";
+"uninstaller_apps_count_other" = "%ld個のアプリ";
+"uninstaller_confidence_levels" = "信頼レベル";
+"uninstaller_confidence_guaranteed_sub" = "確認済みの孤立アプリファイル";
+"uninstaller_confidence_likely_sub" = "削除済みアプリのデータと一致";
+"uninstaller_confidence_possible_sub" = "削除前に慎重に確認";
+"uninstaller_leftovers_search" = "名前、bundle ID、パスで残存ファイルを検索...";
+"uninstaller_rescan" = "再スキャン";
+"uninstaller_sort_confidence" = "信頼度";
+"uninstaller_bypasses_trash" = "ゴミ箱を使わない";
+"uninstaller_clean_selected" = "選択項目を削除";

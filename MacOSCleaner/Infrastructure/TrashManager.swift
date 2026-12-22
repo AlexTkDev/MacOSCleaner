@@ -11,20 +11,50 @@ public enum TrashError: Error, Equatable, LocalizedError, Sendable {
     case diskImageMounted(String)
     case itemInUse(String)
     case permissionDenied(String)
+    case appManagementRequired(String)
+    case protectedPath(String)
+    case itemNotFound(String)
+    case adminCancelled
     case trashOperationFailed(String)
 
     public var errorDescription: String? {
         switch self {
         case .applicationRunning(let name):
-            return "Application is currently running: \(name)"
+            return String(format: "trash_error_application_running".localized, name)
         case .diskImageMounted(let name):
-            return "Disk image is currently mounted: \(name)"
+            return String(format: "trash_error_disk_image_mounted".localized, name)
         case .itemInUse(let name):
-            return "Item is currently in use: \(name)"
+            return String(format: "trash_error_item_in_use".localized, name)
         case .permissionDenied(let name):
-            return "Insufficient permissions for: \(name)"
+            return String(format: "trash_error_permission_denied".localized, name)
+        case .appManagementRequired(let name):
+            return String(format: "trash_error_app_management_required".localized, name)
+        case .protectedPath(let path):
+            return String(format: "trash_error_protected_path".localized, path)
+        case .itemNotFound(let name):
+            return String(format: "trash_error_item_not_found".localized, name)
+        case .adminCancelled:
+            return "trash_error_admin_cancelled".localized
         case .trashOperationFailed(let message):
             return message
+        }
+    }
+
+    public var isPermissionFailure: Bool {
+        switch self {
+        case .permissionDenied, .appManagementRequired:
+            return true
+        default:
+            return false
+        }
+    }
+
+    public var needsPermissionSettings: Bool {
+        switch self {
+        case .permissionDenied, .appManagementRequired, .adminCancelled:
+            return true
+        default:
+            return false
         }
     }
 
@@ -32,6 +62,12 @@ public enum TrashError: Error, Equatable, LocalizedError, Sendable {
     public static func classify(_ error: Error, url: URL) -> TrashError {
         if let trashError = error as? TrashError {
             return trashError
+        }
+        if PrivilegedTaskRunner.isCancellation(error) {
+            return .adminCancelled
+        }
+        if let safety = error as? SafetyError, case .protectedPath(let path) = safety {
+            return .protectedPath(path)
         }
 
         let name = url.lastPathComponent
@@ -44,17 +80,23 @@ public enum TrashError: Error, Equatable, LocalizedError, Sendable {
                 if nsError.code == Int(EBUSY) || nsError.code == Int(ETXTBSY) {
                     return .itemInUse(name)
                 }
+                if nsError.code == Int(ENOENT) {
+                    return .itemNotFound(name)
+                }
                 if nsError.code == Int(EACCES) || nsError.code == Int(EPERM) || nsError.code == Int(EROFS) {
-                    return .permissionDenied(name)
+                    return permissionFailure(for: url)
                 }
             case NSCocoaErrorDomain:
+                if nsError.code == NSFileNoSuchFileError || nsError.code == NSFileReadNoSuchFileError {
+                    return .itemNotFound(name)
+                }
                 if nsError.code == NSFileLockingError {
                     return .itemInUse(name)
                 }
                 if nsError.code == NSFileWriteNoPermissionError
                     || nsError.code == NSFileReadNoPermissionError
                     || nsError.code == NSFileWriteVolumeReadOnlyError {
-                    return .permissionDenied(name)
+                    return permissionFailure(for: url)
                 }
             case NSOSStatusErrorDomain:
                 // fBsyErr (-47), fLckdErr (-45)
@@ -63,7 +105,7 @@ public enum TrashError: Error, Equatable, LocalizedError, Sendable {
                 }
                 // afpAccessDenied (-5000), permErr (-54), wrPermErr (-61)
                 if nsError.code == -5000 || nsError.code == -54 || nsError.code == -61 {
-                    return .permissionDenied(name)
+                    return permissionFailure(for: url)
                 }
             default:
                 break
@@ -75,6 +117,45 @@ public enum TrashError: Error, Equatable, LocalizedError, Sendable {
 
         return .trashOperationFailed((error as NSError).localizedDescription)
     }
+
+    static func permissionFailureFallback(for url: URL) -> TrashError {
+        permissionFailure(for: url)
+    }
+
+    private static func permissionFailure(for url: URL) -> TrashError {
+        let name = url.lastPathComponent
+        if url.pathExtension.lowercased() == "app" {
+            return .appManagementRequired(name)
+        }
+        return .permissionDenied(name)
+    }
+}
+
+public struct TrashBatchResult: Sendable {
+    public let trashed: [URL]
+    public let failures: [URL: TrashError]
+    public let skippedProtected: [URL: SafetyError]
+    public let usedPrivilegedFallback: Bool
+
+    public init(
+        trashed: [URL] = [],
+        failures: [URL: TrashError] = [:],
+        skippedProtected: [URL: SafetyError] = [:],
+        usedPrivilegedFallback: Bool = false
+    ) {
+        self.trashed = trashed
+        self.failures = failures
+        self.skippedProtected = skippedProtected
+        self.usedPrivilegedFallback = usedPrivilegedFallback
+    }
+
+    public func failure(for url: URL) -> TrashError? {
+        let key = url.standardizedFileURL
+        if let match = failures.first(where: { $0.key.standardizedFileURL == key }) {
+            return match.value
+        }
+        return nil
+    }
 }
 
 public actor TrashManager {
@@ -83,6 +164,7 @@ public actor TrashManager {
     private let bookmarkKey = "com.macoscleaner.trashBookmark"
     private let runningApplicationURLs: @Sendable () -> [URL]
     private let mountedDiskImagePaths: @Sendable () async -> Set<String>
+    private let privilegedRunner: PrivilegedCommandRunning?
     nonisolated public let trashDirectoryURL: URL
 
     public init(
@@ -90,11 +172,13 @@ public actor TrashManager {
         fileManager: FileManager = .default,
         trashDirectoryURL: URL? = nil,
         runningApplicationURLs: (@Sendable () -> [URL])? = nil,
-        mountedDiskImagePaths: (@Sendable () async -> Set<String>)? = nil
+        mountedDiskImagePaths: (@Sendable () async -> Set<String>)? = nil,
+        privilegedRunner: PrivilegedCommandRunning? = nil
     ) {
         self.safetyManager = safetyManager
         self.fileManager = fileManager
-        self.trashDirectoryURL = trashDirectoryURL ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent(".Trash")
+        let resolvedTrash = trashDirectoryURL ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent(".Trash")
+        self.trashDirectoryURL = resolvedTrash
         self.runningApplicationURLs = runningApplicationURLs ?? {
             NSWorkspace.shared.runningApplications
                 .filter { !$0.isTerminated }
@@ -103,6 +187,21 @@ public actor TrashManager {
         self.mountedDiskImagePaths = mountedDiskImagePaths ?? {
             await Self.queryMountedDiskImagePaths()
         }
+        if let privilegedRunner {
+            self.privilegedRunner = privilegedRunner
+        } else {
+            let systemTrash = fileManager.homeDirectoryForCurrentUser.appendingPathComponent(".Trash").standardizedFileURL
+            let isolated = resolvedTrash.standardizedFileURL != systemTrash
+            if isolated || AppQuitter.isRunningUnderTests {
+                self.privilegedRunner = nil
+            } else {
+                self.privilegedRunner = PrivilegedTaskRunner.liveRunner()
+            }
+        }
+    }
+
+    public var allowsPrivilegedFallback: Bool {
+        privilegedRunner != nil
     }
 
     private static func queryMountedDiskImagePaths() async -> Set<String> {
@@ -163,7 +262,7 @@ public actor TrashManager {
     public func trashItem(at url: URL, policy: DeletionPolicy = .cleanup) async throws -> URL {
         let results = try await trashItems(urls: [url], policy: policy)
         guard let first = results.first else {
-            throw TrashError.trashOperationFailed("No item trashed")
+            throw TrashError.itemNotFound(url.lastPathComponent)
         }
         return first
     }
@@ -173,115 +272,161 @@ public actor TrashManager {
         try safetyManager.validate(url: url, policy: policy)
         guard fileManager.fileExists(atPath: url.path) else { return }
         try await preflightRemoval(at: url)
-        if bypassTrash {
-            do {
-                try fileManager.removeItem(at: url)
-            } catch {
-                throw TrashError.classify(error, url: url)
-            }
-        } else {
-            try await trashItem(at: url, policy: policy)
+        let result = try await removeBatch(urls: [url], bypassTrash: bypassTrash, policy: policy)
+        if let skipped = result.skippedProtected.values.first {
+            throw skipped
+        }
+        if fileManager.fileExists(atPath: url.path) {
+            throw result.failure(for: url) ?? result.failures.values.first
+                ?? TrashError.permissionFailureFallback(for: url)
         }
     }
 
-    /// Trashes multiple items using standard user-level FileManager APIs (no privileged elevation).
+    /// Trashes multiple items. Protected paths are skipped; permission failures use one admin prompt.
     @discardableResult
     public func trashItems(urls: [URL], policy: DeletionPolicy = .cleanup) async throws -> [URL] {
-        guard !urls.isEmpty else { return [] }
-
-        for url in urls {
-            try safetyManager.validate(url: url, policy: policy)
+        let result = try await trashBatch(urls: urls, policy: policy)
+        if result.trashed.isEmpty, !urls.isEmpty {
+            if let failure = result.failures.first?.value {
+                throw failure
+            }
+            if let skipped = result.skippedProtected.first?.value {
+                throw skipped
+            }
+            throw TrashError.itemNotFound(urls[0].lastPathComponent)
         }
+        if !result.failures.isEmpty {
+            Logger.trash.warning("Trash skipped \(result.failures.count) item(s) due to insufficient permissions")
+        }
+        return result.trashed
+    }
+
+    public func trashBatch(
+        urls: [URL],
+        policy: DeletionPolicy = .cleanup,
+        privilegedPrefixCommands: [String] = [],
+        privilegedSuffixCommands: [String] = []
+    ) async throws -> TrashBatchResult {
+        try await removeBatch(
+            urls: urls,
+            bypassTrash: false,
+            policy: policy,
+            privilegedPrefixCommands: privilegedPrefixCommands,
+            privilegedSuffixCommands: privilegedSuffixCommands
+        )
+    }
+
+    public func removeBatch(
+        urls: [URL],
+        bypassTrash: Bool,
+        policy: DeletionPolicy = .cleanup,
+        privilegedPrefixCommands: [String] = [],
+        privilegedSuffixCommands: [String] = []
+    ) async throws -> TrashBatchResult {
+        guard !urls.isEmpty else { return TrashBatchResult() }
 
         var trashedURLs: [URL] = []
-        var failedURLs: [URL] = []
-        var missingURLs: [URL] = []
-        var lastError: Error?
-        var lastFailedURL: URL?
+        var failures: [URL: TrashError] = [:]
+        var skippedProtected: [URL: SafetyError] = [:]
+        var permissionFailed: [URL] = []
 
-        // If an isolated test trash directory is configured (different from system ~/.Trash), simulate trash by moving into trashDirectoryURL
         let systemTrashDir = fileManager.homeDirectoryForCurrentUser.appendingPathComponent(".Trash").standardizedFileURL
         let isIsolatedTestTrash = trashDirectoryURL.standardizedFileURL != systemTrashDir
-
-        if isIsolatedTestTrash {
-            for url in urls {
-                guard fileManager.fileExists(atPath: url.path) else {
-                    missingURLs.append(url)
-                    continue
-                }
-                let targetURL = uniqueDestination(for: url, in: trashDirectoryURL)
-                do {
-                    try fileManager.moveItem(at: url, to: targetURL)
-                    trashedURLs.append(targetURL)
-                } catch {
-                    lastError = error
-                    lastFailedURL = url
-                    failedURLs.append(url)
-                }
-            }
-            if trashedURLs.isEmpty, !missingURLs.isEmpty {
-                throw TrashError.trashOperationFailed("Item does not exist")
-            }
-            if trashedURLs.isEmpty, !failedURLs.isEmpty {
-                if failedURLs.count == 1, let lastError, let lastFailedURL {
-                    throw TrashError.classify(lastError, url: lastFailedURL)
-                }
-                let detail = lastError.map { ": \($0.localizedDescription)" } ?? ""
-                throw TrashError.trashOperationFailed("Failed to move \(failedURLs.count) item(s) to Trash\(detail)")
-            }
-            return trashedURLs
-        }
-
-        // Move items to Trash off @MainActor and off Swift Concurrency's cooperative pool.
         let qos = ScanResourcePolicy.current.dispatchQoS
+
         for url in urls {
             try Task.checkCancellation()
-            guard fileManager.fileExists(atPath: url.path) else {
-                missingURLs.append(url)
-                Logger.trash.debug("Trash skipped missing item: \(url.path, privacy: .public)")
+            do {
+                try safetyManager.validate(url: url, policy: policy)
+            } catch let safety as SafetyError {
+                skippedProtected[url] = safety
+                Logger.trash.debug("Skipped protected path: \(url.path, privacy: .public)")
+                continue
+            } catch {
+                failures[url] = TrashError.classify(error, url: url)
                 continue
             }
 
-            var success = false
+            guard fileManager.fileExists(atPath: url.path) else {
+                failures[url] = .itemNotFound(url.lastPathComponent)
+                Logger.trash.debug("Skipped missing item: \(url.path, privacy: .public)")
+                continue
+            }
+
             do {
-                let trashedURL: URL? = try await BlockingIO.runThrowing(qos: qos) { _ in
-                    var resultingURL: NSURL?
-                    try FileManager.default.trashItem(at: url, resultingItemURL: &resultingURL)
-                    return resultingURL as URL?
-                }
-                if let result = trashedURL {
-                    trashedURLs.append(result)
-                    success = true
-                    Logger.trash.debug("Trashed item via FileManager: \(url.path, privacy: .public)")
+                if bypassTrash {
+                    try fileManager.removeItem(at: url)
+                    trashedURLs.append(url)
+                    Logger.trash.debug("Removed item: \(url.path, privacy: .public)")
+                } else if isIsolatedTestTrash {
+                    let targetURL = uniqueDestination(for: url, in: trashDirectoryURL)
+                    try fileManager.moveItem(at: url, to: targetURL)
+                    trashedURLs.append(targetURL)
+                } else {
+                    let trashedURL: URL? = try await BlockingIO.runThrowing(qos: qos) { _ in
+                        var resultingURL: NSURL?
+                        try FileManager.default.trashItem(at: url, resultingItemURL: &resultingURL)
+                        return resultingURL as URL?
+                    }
+                    if let result = trashedURL {
+                        trashedURLs.append(result)
+                        Logger.trash.debug("Trashed item via FileManager: \(url.path, privacy: .public)")
+                    } else if !fileManager.fileExists(atPath: url.path) {
+                        trashedURLs.append(url)
+                        Logger.trash.debug("Trashed item via FileManager: \(url.path, privacy: .public)")
+                    } else {
+                        permissionFailed.append(url)
+                    }
                 }
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                lastError = error
-                lastFailedURL = url
-                Logger.trash.debug("FileManager.trashItem failed for '\(url.path, privacy: .public)': \(error.localizedDescription, privacy: .public)")
+                let classified = TrashError.classify(error, url: url)
+                Logger.trash.debug("Removal failed for '\(url.path, privacy: .public)': \(classified.localizedDescription, privacy: .public)")
+                if classified.isPermissionFailure {
+                    permissionFailed.append(url)
+                } else {
+                    failures[url] = classified
+                }
             }
-
-            if !success {
-                failedURLs.append(url)
-            }
-        }
-
-        if trashedURLs.isEmpty, !failedURLs.isEmpty {
-            if failedURLs.count == 1, let lastError, let lastFailedURL {
-                throw TrashError.classify(lastError, url: lastFailedURL)
-            }
-            let detail = lastError.map { ": \($0.localizedDescription)" } ?? ""
-            throw TrashError.trashOperationFailed("Failed to move \(failedURLs.count) item(s) to Trash\(detail)")
-        }
-        if trashedURLs.isEmpty, !missingURLs.isEmpty {
-            throw TrashError.trashOperationFailed("Item does not exist")
-        }
-        if !failedURLs.isEmpty {
-            Logger.trash.warning("Trash skipped \(failedURLs.count) item(s) due to insufficient permissions")
         }
 
-        return trashedURLs
+        var usedPrivilegedFallback = false
+        if !permissionFailed.isEmpty {
+            if privilegedRunner != nil {
+                usedPrivilegedFallback = true
+                do {
+                    try await elevateRemoval(
+                        urls: permissionFailed,
+                        bypassTrash: bypassTrash,
+                        prefix: privilegedPrefixCommands,
+                        suffix: privilegedSuffixCommands,
+                        trashedURLs: &trashedURLs,
+                        failures: &failures
+                    )
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    let mapped: TrashError = PrivilegedTaskRunner.isCancellation(error) ? .adminCancelled : TrashError.classify(error, url: permissionFailed[0])
+                    for url in permissionFailed where fileManager.fileExists(atPath: url.path) {
+                        failures[url] = mapped.isPermissionFailure || mapped == .adminCancelled
+                            ? mapped
+                            : TrashError.classify(error, url: url)
+                    }
+                }
+            } else {
+                for url in permissionFailed {
+                    failures[url] = TrashError.permissionFailureFallback(for: url)
+                }
+            }
+        }
+
+        return TrashBatchResult(
+            trashed: trashedURLs,
+            failures: failures,
+            skippedProtected: skippedProtected,
+            usedPrivilegedFallback: usedPrivilegedFallback
+        )
     }
 
     /// Permanently deletes only the given URLs (typically items just moved into Trash, or contents of ~/.Trash).
@@ -290,6 +435,7 @@ public actor TrashManager {
         try await ensureAccess()
 
         var totalFreed: Int64 = 0
+        var permissionFailed: [(url: URL, size: Int64)] = []
         let qos = ScanResourcePolicy.current.dispatchQoS
 
         let systemTrashURL = fileManager.homeDirectoryForCurrentUser.appendingPathComponent(".Trash").standardizedFileURL
@@ -319,11 +465,90 @@ public actor TrashManager {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                Logger.trash.error("Failed to delete '\(url.lastPathComponent, privacy: .public)': \(error.localizedDescription, privacy: .public)")
+                let classified = TrashError.classify(error, url: url)
+                if classified.isPermissionFailure {
+                    let size = measureFreed ? fileManager.getPhysicalDirectorySize(url: url) : 0
+                    permissionFailed.append((url, size))
+                } else {
+                    Logger.trash.error("Failed to delete '\(url.lastPathComponent, privacy: .public)': \(error.localizedDescription, privacy: .public)")
+                }
             }
         }
 
+        if !permissionFailed.isEmpty, privilegedRunner != nil {
+            do {
+                let command = try PrivilegedTaskRunner.removeAsAdminCommand(permissionFailed.map(\.url))
+                try await runPrivileged(command)
+                for item in permissionFailed where !fileManager.fileExists(atPath: item.url.path) {
+                    totalFreed += item.size
+                    Logger.trash.debug("Permanently deleted as admin: \(item.url.path, privacy: .public)")
+                }
+                for item in permissionFailed where fileManager.fileExists(atPath: item.url.path) {
+                    Logger.trash.error("Admin delete left item on disk: \(item.url.lastPathComponent, privacy: .public)")
+                }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                Logger.trash.error("Admin permanent delete failed: \(error.localizedDescription, privacy: .public)")
+            }
+        } else if !permissionFailed.isEmpty {
+            Logger.trash.warning("Permanent delete skipped \(permissionFailed.count) item(s) due to insufficient permissions")
+        }
+
         return totalFreed
+    }
+
+    private func elevateRemoval(
+        urls: [URL],
+        bypassTrash: Bool,
+        prefix: [String],
+        suffix: [String],
+        trashedURLs: inout [URL],
+        failures: inout [URL: TrashError]
+    ) async throws {
+        let body: String
+        var destinations: [URL: URL] = [:]
+        if bypassTrash {
+            body = try PrivilegedTaskRunner.removeAsAdminCommand(urls)
+        } else {
+            try fileManager.createDirectory(at: trashDirectoryURL, withIntermediateDirectories: true)
+            var moves: [(source: String, destination: String)] = []
+            for url in urls {
+                let destination = uniqueDestination(for: url, in: trashDirectoryURL)
+                destinations[url] = destination
+                moves.append((url.path, destination.path))
+            }
+            body = try PrivilegedTaskRunner.trashMoveAsAdminCommand(moves: moves)
+        }
+
+        let command = PrivilegedTaskRunner.joinedAdminCommand(prefix: prefix, body: body, suffix: suffix)
+        try await runPrivileged(command)
+
+        for url in urls {
+            if fileManager.fileExists(atPath: url.path) {
+                failures[url] = TrashError.permissionFailureFallback(for: url)
+                continue
+            }
+            if bypassTrash {
+                trashedURLs.append(url)
+            } else if let destination = destinations[url] {
+                trashedURLs.append(destination)
+            }
+        }
+    }
+
+    private func runPrivileged(_ command: String) async throws {
+        guard let privilegedRunner else {
+            throw TrashError.permissionDenied("admin")
+        }
+        do {
+            _ = try await privilegedRunner(command)
+        } catch {
+            if PrivilegedTaskRunner.isCancellation(error) {
+                throw TrashError.adminCancelled
+            }
+            throw error
+        }
     }
     
     private func uniqueDestination(for source: URL, in trash: URL) -> URL {

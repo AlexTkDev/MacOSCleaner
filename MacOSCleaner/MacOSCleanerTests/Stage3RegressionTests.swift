@@ -239,6 +239,7 @@ final class Stage3RegressionTests: XCTestCase {
         XCTAssertFalse(installerPaths.contains(plainZip.path))
 
         // Large files must skip installerZip so one file belongs to one category.
+        // Sparse truncated zips have tiny allocated size and are not "large" physically.
         let largeBox = Collector()
         _ = try await engine.run(categories: [.largeFiles], dryRun: true) { event in
             if case .fileItem(let path, _, _, _, _, _, _, _, _, _) = event {
@@ -247,7 +248,7 @@ final class Stage3RegressionTests: XCTestCase {
         }
         let largePaths = largeBox.snapshot()
         XCTAssertFalse(largePaths.contains(installerZip.path))
-        XCTAssertTrue(largePaths.contains(plainZip.path))
+        XCTAssertFalse(largePaths.contains(plainZip.path))
     }
 
     // MARK: - 2.8 Apple Intelligence Read-Only Storage Overview

@@ -321,16 +321,16 @@
 "cleanup_rescan" = "Volver a escanear";
 "cleanup_cleaning" = "Limpiando...";
 "cleanup_ready" = "Listo para limpiar";
-"cleanup_ready_sub" = "Escanee su sistema para encontrar cachés y archivos temporales seguros de eliminar.";
-"cleanup_base_section_title" = "LIMPIEZA BÁSICA (PREDETERMINADA)";
+"cleanup_ready_sub" = "Escanea el sistema para encontrar cachés, registros y archivos temporales seguros de eliminar";
+"cleanup_base_section_title" = "LIMPIEZA BÁSICA · PREDETERMINADA";
 "cleanup_base_system_cache" = "Caché del sistema";
 "cleanup_base_app_logs" = "Registros de apps";
 "cleanup_base_browser_cache" = "Caché del navegador";
-"cleanup_base_trash" = "Papelera (si está activada en ajustes)";
+"cleanup_base_trash" = "Papelera";
 "cleanup_badge_password" = "Contraseña";
-"cleanup_additional_options" = "Opciones de limpieza adicionales";
+"cleanup_additional_options" = "OPCIONES ADICIONALES";
 "cleanup_option_ds_store" = "Limpiar archivos .DS_Store";
-"cleanup_option_ds_store_sub" = "Elimina archivos de metadatos generados por el sistema de los directorios.";
+"cleanup_option_ds_store_sub" = "Elimina archivos de metadatos de macOS de las carpetas";
 "cleanup_option_maven" = "Limpiar repositorio de Maven (~/.m2/repository)";
 "cleanup_option_maven_sub" = "Elimina dependencias de Maven descargadas. Se descargan de nuevo en la próxima compilación.";
 "cleanup_option_modcache" = "Limpiar caché de módulos Go (GOMODCACHE)";
@@ -439,10 +439,10 @@
 "uninstaller_tab_apps" = "Aplicaciones";
 "uninstaller_tab_leftovers" = "Restos";
 "uninstaller_leftovers_hero_title" = "Buscar archivos residuales";
-"uninstaller_leftovers_hero_subtitle" = "Encuentre y elimine cachés residuales, preferencias y archivos de soporte dejados por aplicaciones desinstaladas.";
+"uninstaller_leftovers_hero_subtitle" = "Encuentra y elimina cachés, preferencias y archivos de soporte residuales de apps desinstaladas";
 "uninstaller_start_leftover_scan" = "Buscar restos";
 "uninstaller_scanning_leftovers" = "Buscando archivos residuales...";
-"uninstaller_no_leftovers_title" = "No se encontraron restos";
+"uninstaller_no_leftovers_title" = "No se encontraron archivos residuales";
 "uninstaller_no_leftovers_subtitle" = "Su sistema está limpio de remanentes huérfanos de aplicaciones.";
 "uninstaller_leftovers_found_count" = "%lld restos encontrados";
 "uninstaller_filter_all" = "Todos";
@@ -455,6 +455,8 @@
 "uninstaller_evidence_why_flagged" = "¿Por qué se detectó este archivo?";
 "uninstaller_leftovers_cleaned_notification" = "Se limpiaron %lld archivos residuales (%@ liberados)";
 "orphaned_cleanup_failed_count" = "No se pudieron eliminar %lld archivos residuales.";
+"orphaned_cleanup_requires_admin" = "\"%@\" está en una ubicación del sistema y requiere privilegios de administrador.";
+"uninstaller_orphan_group_items" = "%lld elementos";
 
 // Processes View
 "menu_processes" = "Procesos";
@@ -807,7 +809,7 @@
 "uninstaller_ai_failed" = "La IA no está disponible o no pudo generar la explicación.";
 
 "cleanup_option_tm_snapshots" = "Instantáneas de Time Machine";
-"cleanup_option_tm_snapshots_sub" = "Elimina de forma segura las instantáneas locales de APFS para liberar espacio purgable (requiere contraseña).";
+"cleanup_option_tm_snapshots_sub" = "Elimina instantáneas APFS locales para liberar espacio purgable";
 
 /* New Settings Redesign */
 "settings_category_overview" = "Resumen";
@@ -1214,6 +1216,8 @@
 "uninstaller_orphan_cat_containers" = "Contenedores";
 "uninstaller_orphan_cat_developer" = "Desarrollador";
 "uninstaller_orphan_cat_launch_agents" = "Agentes de inicio";
+"uninstaller_orphan_cat_cookies" = "Cookies";
+"uninstaller_orphan_cat_receipts" = "Recibos";
 "uninstaller_orphan_cat_other" = "Otros";
 "uninstaller_evidence_score" = "Puntuación: %lld";
 
@@ -1247,3 +1251,176 @@
 "disk_analyzer_error_in_use" = "El archivo está siendo usado por macOS u otro proceso.";
 "disk_analyzer_error_protected_path" = "Protegido por las reglas de seguridad (%@).";
 "disk_analyzer_error_permission_denied" = "Permisos insuficientes para modificar este elemento.";
+
+/* Uninstaller deletion errors & App Management (3.2.0) */
+"trash_error_application_running" = "La aplicación se está ejecutando: %@";
+"trash_error_disk_image_mounted" = "La imagen de disco está montada: %@";
+"trash_error_item_in_use" = "El elemento está en uso: %@";
+"trash_error_permission_denied" = "Permisos insuficientes para: %@";
+"trash_error_app_management_required" = "Se requiere el permiso Gestión de apps para modificar %@.";
+"trash_error_protected_path" = "Ruta protegida: %@";
+"trash_error_item_not_found" = "El elemento no existe: %@";
+"trash_error_admin_cancelled" = "Se canceló la autorización de administrador.";
+"uninstaller_permission_hint" = "macOS bloqueó este cambio. Permite esta app en Gestión de apps y, si hace falta, concede Acceso total al disco; después inténtalo de nuevo.";
+"uninstaller_open_app_management" = "Abrir Gestión de apps";
+"uninstaller_open_full_disk_access" = "Abrir Acceso total al disco";
+"privacy_tcc_service_app_management" = "Gestión de apps";
+
+/* FDA matrix and scan exclusions (3.2.0) */
+"fda_matrix_title" = "Áreas protegidas";
+"fda_scope_safari" = "Safari";
+"fda_scope_mail" = "Mail";
+"fda_scope_messages" = "Mensajes";
+"fda_scope_iosBackups" = "Copias de seguridad del iPhone";
+"fda_scope_appContainers" = "Contenedores de apps";
+"fda_scope_systemTCC" = "Base de datos de privacidad del sistema";
+"settings_scan_exclusions_title" = "Exclusiones de análisis (carpetas y volúmenes)";
+"settings_scan_exclusions_sub" = "Omitir carpetas seleccionadas, áreas de FDA parcial y volúmenes externos al analizar e indexar";
+"settings_scan_exclusions_add" = "Añadir carpeta o volumen…";
+"settings_scan_exclusions_presets" = "Preajustes de FDA parcial";
+"settings_scan_exclusions_empty" = "No hay carpetas ni volúmenes excluidos.";
+"settings_scan_exclusions_remove" = "Eliminar exclusión";
+"disk_analyzer_skipped_exclusions" = "Se omitieron %lld carpetas o volúmenes excluidos.";
+"cleanup_ios_backup_encrypted" = "Cifrado";
+"cleanup_large_file_unused_days" = "Sin abrir desde hace %lld días";
+"cleanup_large_file_unused_months" = "Sin abrir desde hace %lld meses";
+"cleanup_large_threshold_label" = "Umbral de archivos grandes";
+"cleanup_large_threshold_sub" = "Mostrar archivos de este tamaño o mayores en Archivos grandes y antiguos";
+"cleanup_large_threshold_50" = "50 MB";
+"cleanup_large_threshold_100" = "100 MB";
+"cleanup_large_threshold_500" = "500 MB";
+"dashboard_available" = "Disponible";
+"dashboard_disk_breakdown" = "Libre %@ · Purgable %@";
+"dashboard_purgeable_help" = "Purgable: instantáneas de Time Machine y cachés del sistema. Disponible = Libre + Purgable.";
+"fda_banner_open" = "Abrir Acceso total al disco";
+"disk_analyzer_inaccessible_folders" = "Carpetas omitidas por permisos";
+"disk_analyzer_inaccessible_count" = "%lld carpeta(s) omitida(s) sin permiso";
+"disk_analyzer_hidden_space" = "Espacio no analizado: %@";
+"duplicate_badge_clone" = "APFS Clone";
+"duplicate_badge_hardlink" = "Hardlink";
+"duplicate_clone_help" = "Este archivo comparte bloques APFS con otra copia. Borrar un clon solo libera bytes únicos hasta eliminar todos los clones.";
+"duplicate_hardlink_help" = "Esta ruta es otro nombre del mismo inode. Borrar un enlace libera 0 B hasta eliminar todos los enlaces.";
+"dashboard_purgeable" = "Purgable";
+"uninstaller_sort_size" = "Tamaño";
+"uninstaller_sort_last_used" = "Último uso";
+"uninstaller_sort_name" = "Nombre";
+"uninstaller_filter_unused" = "Sin uso %lld mes.";
+"uninstaller_filter_intel" = "Intel / Rosetta";
+"uninstaller_reset_data" = "Restablecer datos…";
+"uninstaller_reset_confirm_title" = "¿Restablecer datos de la app?";
+"uninstaller_reset_confirm_trash" = "¿Cerrar %1$@ y mover %2$lld archivos relacionados seleccionados (cachés, preferencias, contenedores) a la Papelera? La app seguirá instalada.";
+"uninstaller_reset_confirm_perm" = "¿Cerrar %1$@ y eliminar permanentemente %2$lld archivos relacionados seleccionados (cachés, preferencias, contenedores)? La app seguirá instalada.";
+"dashboard_manage_storage" = "Gestionar almacenamiento";
+"dashboard_manage_storage_help" = "Abrir los ajustes de almacenamiento de macOS";
+"dashboard_clean" = "Limpiar";
+"dashboard_clean_help" = "Abrir Limpieza para recuperar cachés e instantáneas";
+"dashboard_reclaimable" = "Recuperable";
+"dashboard_total_free" = "libre en total";
+"dashboard_free_help" = "Espacio físicamente libre. Disponible = Libre + Purgable.";
+"dashboard_available_help" = "Disponible = Libre + Purgable. Coincide con Finder.";
+"dashboard_deleted_format" = "%@ eliminado";
+"dashboard_deleted_of_format" = "%1$@ eliminado (%2$lld%% de %3$@)";
+"dashboard_scope_cache" = "caché";
+"dashboard_scope_total" = "total";
+"dashboard_breakdown_line" = "• %1$@ %2$@";
+
+/* Disk Analyzer idle redesign */
+"disk_analyzer_idle_title" = "Analizar espacio en disco";
+"disk_analyzer_idle_subtitle" = "Suelta cualquier carpeta aquí o elige una ubicación abajo para revisar archivos y carpetas grandes";
+"disk_analyzer_scan_home" = "Escanear carpeta de inicio";
+"disk_analyzer_quick_locations" = "Ubicaciones rápidas";
+"disk_analyzer_fda_disabled" = "El acceso total al disco está desactivado.";
+"disk_analyzer_fda_skipped" = "Se omitirán las carpetas protegidas del sistema y de las apps.";
+"disk_analyzer_open_settings" = "Abrir ajustes";
+"disk_analyzer_home_directory" = "Carpeta de inicio";
+"disk_analyzer_applications" = "Aplicaciones";
+"disk_analyzer_volume_used" = "%@ usados · /";
+"disk_analyzer_volume_fallback" = "Macintosh HD";
+"disk_analyzer_new_analysis" = "Nuevo análisis";
+"disk_analyzer_location_unavailable" = "Esta carpeta no está disponible.";
+
+/* Duplicate Finder redesign */
+"duplicate_idle_title" = "Buscar archivos duplicados";
+"duplicate_idle_subtitle" = "Suelta una carpeta aquí o elige una ubicación abajo para detectar archivos idénticos y recuperar espacio";
+"duplicate_folder_pictures" = "Imágenes";
+"duplicate_rescan" = "Volver a escanear";
+"duplicate_choose_another" = "Elegir otra carpeta...";
+"duplicate_new_search" = "Nueva búsqueda";
+"duplicate_empty_scanned" = "Escaneado: %@";
+"duplicate_fda_skipped_results" = "Se omitieron algunas carpetas protegidas.";
+"duplicate_groups_header_one" = "1 GRUPO";
+"duplicate_groups_header_few" = "%ld GRUPOS";
+"duplicate_groups_header_other" = "%ld GRUPOS";
+"duplicate_files_selected_none" = "Ningún archivo seleccionado";
+"duplicate_files_selected_one" = "1 archivo seleccionado";
+"duplicate_files_selected_few" = "%ld archivos seleccionados";
+"duplicate_files_selected_other" = "%ld archivos seleccionados";
+"duplicate_select_copies_hint" = "Selecciona copias para mover a la Papelera";
+"duplicate_reclaimable" = "%@ recuperable";
+"duplicate_reclaimable_clone_one" = "%@ recuperable (clon APFS)";
+"duplicate_reclaimable_clone_other" = "%@ recuperable (clones APFS)";
+"duplicate_clone_shared_blocks" = "Los clones APFS comparten bloques de disco (%@ recuperable)";
+"duplicate_copies_header" = "COPIAS (%ld)";
+"duplicate_copies_selected" = "%ld seleccionados";
+"duplicate_clear_selection" = "Borrar";
+"duplicate_clear_filter" = "Borrar filtro";
+"duplicate_filter_empty_title" = "No hay duplicados coincidentes";
+"duplicate_copy_size_one" = "1 copia · %@";
+"duplicate_copy_size_few" = "%ld copias · %@";
+"duplicate_copy_size_other" = "%ld copias · %@";
+
+/* Uninstaller Reset Data explanation */
+"uninstaller_reset_data_caption" = "Elimina cachés, preferencias y contenedores seleccionados. La app sigue instalada.";
+"uninstaller_reset_data_help_trash" = "Elimina los archivos relacionados seleccionados (cachés, preferencias, contenedores, etc.) y deja la app instalada. Primero se cierra la app. Los archivos van a la Papelera salvo que el borrado permanente esté activado en Ajustes.";
+"uninstaller_reset_data_help_perm" = "Elimina los archivos relacionados seleccionados (cachés, preferencias, contenedores, etc.) y deja la app instalada. Primero se cierra la app. Los archivos se eliminan de forma permanente porque esa opción está activada.";
+
+/* Cleanup idle redesign */
+"cleanup_base_system_cache_sub" = "Cachés del sistema y de apps";
+"cleanup_base_app_logs_sub" = "Registros de diagnóstico";
+"cleanup_base_browser_cache_sub" = "Datos del navegador";
+"cleanup_base_trash_enabled" = "Activada en Ajustes";
+"cleanup_base_trash_disabled" = "Desactivada en Ajustes";
+"cleanup_base_trash_help" = "Cambiar en Ajustes";
+"cleanup_categories_count_one" = "1 categoría";
+"cleanup_categories_count_few" = "%ld categorías";
+"cleanup_categories_count_other" = "%ld categorías";
+"cleanup_categories_active_of" = "%lld de %lld activas";
+
+/* Uninstaller redesign */
+"uninstaller_filter_unused_short" = "Sin uso %lld mes.";
+"uninstaller_filter_intel_short" = "Intel";
+"uninstaller_drop_title" = "Suelta el .app aquí para escanear";
+"uninstaller_drop_subtitle" = "O selecciona una aplicación de la lista de la izquierda";
+"uninstaller_choose_app" = "Elegir .app...";
+"uninstaller_discovering_related" = "Buscando archivos relacionados…";
+"uninstaller_tier_selected_summary" = "%lld de %lld seleccionados · %@";
+"uninstaller_reveal_in_finder" = "Mostrar en Finder";
+"uninstaller_open_cleanup_chevron" = "Abrir Smart Cleanup >";
+"uninstaller_badge_permanent" = "Permanente · sin Papelera";
+"uninstaller_badge_reversible" = "Reversible · a la Papelera";
+"uninstaller_reclaim_amount" = "%@ recuperable";
+"uninstaller_footer_bundle_only" = "Solo el paquete de la app";
+"uninstaller_footer_app_only" = "Solo la app %@";
+"uninstaller_footer_app_plus_related" = "App %@ + %lld relacionados";
+"uninstaller_button_uninstall_short" = "Desinstalar";
+"uninstaller_explain" = "Explicar";
+"uninstaller_manage_privacy" = "Gestionar >";
+"uninstaller_item_count_one" = "1 elemento";
+"uninstaller_item_count_few" = "%ld elementos";
+"uninstaller_item_count_other" = "%ld elementos";
+"uninstaller_items_selected_none" = "Ningún elemento seleccionado";
+"uninstaller_items_selected_one" = "1 elemento seleccionado";
+"uninstaller_items_selected_few" = "%ld elementos seleccionados";
+"uninstaller_items_selected_other" = "%ld elementos seleccionados";
+"uninstaller_apps_count_one" = "1 app";
+"uninstaller_apps_count_few" = "%ld apps";
+"uninstaller_apps_count_other" = "%ld apps";
+"uninstaller_confidence_levels" = "NIVELES DE CONFIANZA";
+"uninstaller_confidence_guaranteed_sub" = "Archivos huérfanos confirmados";
+"uninstaller_confidence_likely_sub" = "Datos coincidentes de apps desinstaladas";
+"uninstaller_confidence_possible_sub" = "Revisa con cuidado antes de eliminar";
+"uninstaller_leftovers_search" = "Buscar restos por nombre, bundle ID o ruta...";
+"uninstaller_rescan" = "Volver a escanear";
+"uninstaller_sort_confidence" = "Confianza";
+"uninstaller_bypasses_trash" = "Sin Papelera";
+"uninstaller_clean_selected" = "Limpiar selección";

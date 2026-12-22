@@ -49,11 +49,13 @@ public struct FailedDeletion: Identifiable, Sendable, Hashable {
     public let id: UUID
     public let url: URL
     public let reason: String
+    public let needsPermissionHelp: Bool
 
-    public init(id: UUID = UUID(), url: URL, reason: String) {
+    public init(id: UUID = UUID(), url: URL, reason: String, needsPermissionHelp: Bool = false) {
         self.id = id
         self.url = NormalizedPath.canonicalize(url)
         self.reason = reason
+        self.needsPermissionHelp = needsPermissionHelp
     }
 }
 

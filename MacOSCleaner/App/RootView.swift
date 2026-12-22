@@ -283,16 +283,32 @@ struct RootView: View {
     private func contentView(for item: NavigationItem) -> some View {
         switch item {
         case .dashboard:
-            DashboardView(viewModel: workspaceStore.dashboardViewModel)
+            DashboardView(
+                viewModel: workspaceStore.dashboardViewModel,
+                navigateToCleanup: { selectedItem = .cleanup },
+                isCleanupRunning: cleanupViewModel.state == .executing
+            )
         case .cleanup:
             CleanupView(
                 viewModel: cleanupViewModel,
-                scanLimited: !permissionsManager.hasFullDiskAccess
+                permissionsManager: permissionsManager,
+                onOpenTrashSettings: {
+                    appSettings.pendingSettingsNavigation = .cleanupTrash
+                    selectedItem = .settings
+                }
             )
         case .diskSpace:
-            DiskAnalyzerView(settings: appSettings, viewModel: workspaceStore.diskAnalyzerViewModel)
+            DiskAnalyzerView(
+                settings: appSettings,
+                viewModel: workspaceStore.diskAnalyzerViewModel,
+                permissionsManager: permissionsManager
+            )
         case .duplicates:
-            DuplicatesView(settings: appSettings, viewModel: workspaceStore.duplicatesViewModel)
+            DuplicatesView(
+                settings: appSettings,
+                viewModel: workspaceStore.duplicatesViewModel,
+                permissionsManager: permissionsManager
+            )
         case .processes:
             ProcessesView(settings: appSettings, viewModel: workspaceStore.processesViewModel)
         case .startupServices:
@@ -312,7 +328,12 @@ struct RootView: View {
                     privacyFilterBundleID = bundleID
                     selectedItem = .privacy
                 },
-                scanLimited: !permissionsManager.hasFullDiskAccess
+                scanLimited: !permissionsManager.hasFullDiskAccess,
+                permissionsManager: permissionsManager,
+                navigateToScanModeSettings: {
+                    appSettings.pendingSettingsNavigation = .uninstallerScanMode
+                    selectedItem = .settings
+                }
             )
         case .settings:
             SettingsView(

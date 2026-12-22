@@ -272,10 +272,10 @@ public actor CleanupEngine {
             progress?(.step(current: current, total: total, title: title))
         }
 
-        return try await ScanResourcePolicy.$active.withValue(policy) {
-            try await CleanupEngine.$currentSelectedPaths.withValue(options.selectedPaths) {
-                try await CleanupEngine.$currentBypassTrash.withValue(options.bypassTrash) {
-                    try await CleanupEngine.$currentPlannedCategories.withValue(Set(categories)) {
+        return await ScanResourcePolicy.$active.withValue(policy) {
+            await CleanupEngine.$currentSelectedPaths.withValue(options.selectedPaths) {
+                await CleanupEngine.$currentBypassTrash.withValue(options.bypassTrash) {
+                    await CleanupEngine.$currentPlannedCategories.withValue(Set(categories)) {
                         let indexed = Array(categories.enumerated())
                         let outcomeLock = OSAllocatedUnfairLock(initialState: [Int: CategoryExecutionOutcome]())
                         await BoundedConcurrency.forEach(
@@ -418,7 +418,7 @@ public actor CleanupEngine {
         case .appContainers: return try await cleanAppContainers(dryRun: dryRun, progress: progress)
         case .dotfileCaches: return try await cleanDotfileCaches(dryRun: dryRun, progress: progress)
         case .scatteredJunk: return try await cleanScatteredJunk(dryRun: dryRun, cleanDSStore: options.cleanDSStore, progress: progress)
-        case .largeFiles: return try await cleanLargeFiles(dryRun: dryRun, progress: progress)
+        case .largeFiles: return try await cleanLargeFiles(dryRun: dryRun, minBytes: options.largeFileMinBytes, progress: progress)
         case .dynamicCacheDiscovery: return try await cleanDynamicCacheDiscovery(dryRun: dryRun, progress: progress)
         case .timeMachineSnapshots: return try await cleanTimeMachineSnapshots(dryRun: dryRun, progress: progress)
         case .iosBackups: return try await cleanIOSBackups(dryRun: dryRun, progress: progress)
@@ -572,6 +572,8 @@ public struct CleanupOptions: Sendable, Equatable {
     public var cleanProjectArtifacts: Bool = false
     /// Project build artifacts older than this many days will be cleaned (default: 60).
     public var projectArtifactsOlderThanDays: Int = 60
+    /// Minimum physical size for Large & Old Files review items. Default 100 MB.
+    public var largeFileMinBytes: Int64 = 100 * 1024 * 1024
     /// Xcode Archives older than this many days will be cleaned.
     public var xcodeArchivesOlderThanDays: Int = 90
     /// When true, cleans Time Machine local snapshots.
@@ -589,6 +591,7 @@ public struct CleanupOptions: Sendable, Equatable {
         cleanModCache: Bool = true,
         cleanProjectArtifacts: Bool = false,
         projectArtifactsOlderThanDays: Int = 60,
+        largeFileMinBytes: Int64 = 100 * 1024 * 1024,
         xcodeArchivesOlderThanDays: Int = 90,
         cleanTimeMachineSnapshots: Bool = false,
         cleanDNSFlush: Bool = false,
@@ -601,6 +604,7 @@ public struct CleanupOptions: Sendable, Equatable {
         self.cleanModCache = cleanModCache
         self.cleanProjectArtifacts = cleanProjectArtifacts
         self.projectArtifactsOlderThanDays = projectArtifactsOlderThanDays
+        self.largeFileMinBytes = largeFileMinBytes
         self.xcodeArchivesOlderThanDays = xcodeArchivesOlderThanDays
         self.cleanTimeMachineSnapshots = cleanTimeMachineSnapshots
         self.cleanDNSFlush = cleanDNSFlush
@@ -756,6 +760,7 @@ extension CleanupEngine {
 
     /// True when a non-nil selection exists and this path was not checked in the preview.
     func skipsUnselected(_ path: String, dryRun: Bool) -> Bool {
+        if UserScanExclusions.isExcluded(path) { return true }
         guard !dryRun, let selected = CleanupEngine.currentSelectedPaths else { return false }
         return !selected.contains(CleanupItemManager.selectionKey(path))
     }
@@ -1092,6 +1097,8 @@ extension CleanupEngine {
                     results.append(CleanupEngineResult(label: "Homebrew cache", freedMB: freed))
                 }
             }
+
+            try await scanOrCleanBrewAutoremove(dryRun: dryRun, progress: progress, results: &results)
         } else {
             progress?(.log("  Homebrew not found, skipped"))
         }
@@ -1408,6 +1415,11 @@ extension CleanupEngine {
                 }
 
                 if ProjectArtifactRules.skipDescentNames.contains(name) {
+                    enumerator.skipDescendants()
+                    continue
+                }
+
+                if UserScanExclusions.isExcluded(url) {
                     enumerator.skipDescendants()
                     continue
                 }
@@ -2249,99 +2261,127 @@ extension CleanupEngine {
         return false
     }
 
-    // MARK: 21. Large Files
+    static let brewAutoremoveCommandPath = "command://brew-autoremove"
 
-    func cleanLargeFiles(dryRun: Bool, progress: (@Sendable (CleanupEngineEvent) -> Void)?) async throws -> [CleanupEngineResult] {
-        let home = fileSystemContext.homePath
-        progress?(.log("Scanning large files (review-only; DMG/PKG → Installer Packages)..."))
-        var totalFound: Int64 = 0
-        var items: [(String, Int64)] = []
-
-        // Old archives in Downloads, Desktop, Documents (installers → .installerPackages)
-        let downloadDirs = ["\(home)/Downloads", "\(home)/Desktop", "\(home)/Documents"]
-        let cutoffDate = Calendar.current.date(byAdding: .day, value: -30, to: Date()) ?? Date().addingTimeInterval(-30 * 86400)
-        for downloadDir in downloadDirs {
-            guard fm.fileExists(atPath: downloadDir) else { continue }
-            let contents = try? fm.contentsOfDirectory(atPath: downloadDir)
-            var scannedCount = 0
-            for file in (contents ?? []) {
-                let ext = (file as NSString).pathExtension.lowercased()
-                if ["zip", "rar", "7z", "tar", "gz", "tgz"].contains(ext) {
-                    let filePath = "\(downloadDir)/\(file)"
-                    if let attrs = try? fm.attributesOfItem(atPath: filePath),
-                       let modDate = attrs[.modificationDate] as? Date,
-                       modDate < cutoffDate,
-                       let size = attrs[.size] as? Int64, size > 100 * 1024 * 1024 {
-                        // Installer .zip archives belong exclusively to .installerPackages.
-                        if ext == "zip", ZipCentralDirectoryInspector.containsInstallerPayload(at: filePath, fileSize: size) {
-                            continue
-                        }
-                        items.append(("\(downloadDir.replacingOccurrences(of: home, with: "~"))/\(file)", size))
-                        totalFound += size
-                        if dryRun {
-                            emitFileItem(CleanupFileItem(path: filePath, sizeBytes: size, modificationDate: modDate, isDirectory: false), category: "Large files", parentName: "Large files", progress: progress)
-                        }
-                    }
-                }
-                scannedCount += 1
+    static func parseBrewAutoremoveDryRun(_ output: String) -> [String] {
+        var formulae: [String] = []
+        for raw in output.components(separatedBy: .newlines) {
+            let line = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !line.isEmpty else { continue }
+            let lower = line.lowercased()
+            if lower.hasPrefix("==>") || lower.contains("would autoremove") || lower.contains("unneeded") {
+                continue
             }
-            progress?(.log("  Checked \(scannedCount) files in \(downloadDir.replacingOccurrences(of: home, with: "~"))"))
+            if line.hasPrefix("Warning:") || line.hasPrefix("Error:") { continue }
+            let token = line.split(separator: " ").first.map(String.init) ?? line
+            let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "@+._-"))
+            guard token.unicodeScalars.allSatisfy({ allowed.contains($0) }), token.count >= 2 else { continue }
+            formulae.append(token)
+        }
+        return formulae
+    }
+
+    private func scanOrCleanBrewAutoremove(
+        dryRun: Bool,
+        progress: (@Sendable (CleanupEngineEvent) -> Void)?,
+        results: inout [CleanupEngineResult]
+    ) async throws {
+        let dry = try? await processActor.runTool("brew", arguments: ["autoremove", "--dry-run"], timeout: timeouts.fast, retryOnTimeout: true)
+        let formulae = Self.parseBrewAutoremoveDryRun(dry?.stdout ?? "")
+        guard !formulae.isEmpty else { return }
+
+        let cellarStdout = try? await processActor.runTool("brew", arguments: ["--cellar"], timeout: timeouts.fast, retryOnTimeout: true).stdout
+        let cellar = resolvedToolPath(cellarStdout, fallback: "/opt/homebrew/Cellar")
+        var sizeBytes: Int64 = 0
+        for formula in formulae {
+            sizeBytes += await getDirectorySize("\(cellar)/\(formula)")
         }
 
-        // IPSW firmware files (run off cooperative pool and skip Library/dev trees)
-        progress?(.log("  Scanning for IPSW firmware files..."))
+        if dryRun {
+            emitFileItem(
+                CleanupFileItem(
+                    path: Self.brewAutoremoveCommandPath,
+                    sizeBytes: sizeBytes,
+                    modificationDate: nil,
+                    isDirectory: false,
+                    description: formulae.joined(separator: ", ")
+                ),
+                category: "Package managers",
+                parentName: "Package managers",
+                isSelected: false,
+                isCommandBacked: true,
+                progress: progress
+            )
+            results.append(CleanupEngineResult(label: "Homebrew unused dependencies", freedMB: Int(sizeBytes / (1024 * 1024)), freedBytes: sizeBytes))
+            return
+        }
+
+        let selected = CleanupEngine.currentSelectedPaths ?? []
+        if !selected.contains(CleanupItemManager.selectionKey(Self.brewAutoremoveCommandPath)) {
+            results.append(CleanupEngineResult(label: "Homebrew unused dependencies", freedMB: 0, skippedCount: 1))
+            return
+        }
+
+        var before: Int64 = 0
+        for formula in formulae {
+            before += await getDirectorySize("\(cellar)/\(formula)")
+        }
+        progress?(.log("  Running: brew autoremove -q"))
+        _ = try? await processActor.runTool("brew", arguments: ["autoremove", "-q"], timeout: timeouts.system)
+        var after: Int64 = 0
+        for formula in formulae {
+            await sizeCache.invalidate("\(cellar)/\(formula)")
+            after += await getDirectorySize("\(cellar)/\(formula)")
+        }
+        let freedBytes = max(0, before - after)
+        results.append(CleanupEngineResult(
+            label: "Homebrew unused dependencies",
+            freedMB: Int(freedBytes / (1024 * 1024)),
+            freedBytes: freedBytes
+        ))
+    }
+
+    // MARK: 21. Large Files
+
+    func cleanLargeFiles(
+        dryRun: Bool,
+        minBytes: Int64 = 100 * 1024 * 1024,
+        progress: (@Sendable (CleanupEngineEvent) -> Void)?
+    ) async throws -> [CleanupEngineResult] {
+        let home = fileSystemContext.homePath
+        progress?(.log("Scanning large files (review-only; DMG/PKG → Installer Packages)..."))
+
         let qos = ScanResourcePolicy.current.dispatchQoS
-        let ipswMatches: [(path: String, size: Int64, label: String)] = await BlockingIO.run(qos: qos) { cancelFlag in
-            let localFM = FileManager.default
-            let skipTopLevel: Set<String> = ["Library", ".Trash", ".gradle", ".pub-cache", ".cargo", ".rustup", ".npm", ".cache"]
-            let skipAnyLevel: Set<String> = [".git", "node_modules", ".build", "DerivedData"]
-            let searchDirs = [home, "/tmp"]
-            var found: [(String, Int64, String)] = []
-
-            for dir in searchDirs {
-                if cancelFlag.isCancelled { break }
-                guard localFM.fileExists(atPath: dir),
-                      let enumerator = localFM.enumerator(atPath: dir) else { continue }
-
-                while let item = enumerator.nextObject() as? String {
-                    if cancelFlag.isCancelled { break }
-                    let fullPath = "\(dir)/\(item)"
-                    let lastName = (item as NSString).lastPathComponent
-                    if (dir == home && skipTopLevel.contains(item))
-                        || skipAnyLevel.contains(lastName)
-                        || lastName.hasSuffix(".photoslibrary")
-                        || Self.isHeavyDirectory(fullPath) {
-                        var isDir: ObjCBool = false
-                        localFM.fileExists(atPath: fullPath, isDirectory: &isDir)
-                        if isDir.boolValue { enumerator.skipDescendants() }
-                        continue
-                    }
-                    if (item as NSString).pathExtension.lowercased() == "ipsw" {
-                        if let attrs = try? localFM.attributesOfItem(atPath: fullPath),
-                           let size = attrs[.size] as? Int64, size > 100 * 1024 * 1024 {
-                            found.append((fullPath, size, "IPSW: \(item)"))
-                        }
-                    }
-                }
-            }
-            return found
+        let matches: [(path: String, size: Int64, lastUsed: Date?)] = await BlockingIO.run(qos: qos) { cancelFlag in
+            Self.scanLargeFiles(home: home, minBytes: minBytes, cancelFlag: cancelFlag)
         }
 
         try Task.checkCancellation()
-        for match in ipswMatches {
-            items.append((match.label, match.size))
+        var totalFound: Int64 = 0
+        for match in matches {
             totalFound += match.size
             if dryRun {
-                emitFileItem(CleanupFileItem(path: match.path, sizeBytes: match.size, modificationDate: nil, isDirectory: false), category: "Large files", parentName: "Large files", progress: progress)
+                emitFileItem(
+                    CleanupFileItem(
+                        path: match.path,
+                        sizeBytes: match.size,
+                        modificationDate: match.lastUsed,
+                        isDirectory: false,
+                        description: Self.largeFileUsageDescription(lastUsed: match.lastUsed)
+                    ),
+                    category: "Large files",
+                    parentName: "Large files",
+                    isSelected: false,
+                    progress: progress
+                )
             }
         }
 
         let mb = Int(totalFound / (1024 * 1024))
-        if !items.isEmpty {
-            let detail = items.prefix(5).map { "\($0.0): \(Self.formatBytes($0.1))" }.joined(separator: ", ")
-            progress?(.log("  Large files found: \(detail)"))
-        } else {
+        if matches.isEmpty {
             progress?(.log("  No large files found"))
+        } else {
+            progress?(.log("  Large files found: \(matches.count)"))
         }
         progress?(.log("Large files total: \(Self.formatBytes(totalFound)) — select explicitly; engine does not delete"))
         progress?(.result(label: "Large files", freedMB: dryRun ? mb : 0))
@@ -2353,6 +2393,103 @@ extension CleanupEngine {
             skippedCount: 0,
             failedCount: 0
         )]
+    }
+
+    static func scanLargeFiles(
+        home: String,
+        minBytes: Int64,
+        cancelFlag: CancellationFlag
+    ) -> [(path: String, size: Int64, lastUsed: Date?)] {
+        let localFM = FileManager.default
+        let homeURL = URL(fileURLWithPath: home, isDirectory: true).standardizedFileURL
+        let skipTopLevel: Set<String> = [
+            "Library", ".Trash", ".gradle", ".pub-cache", ".cargo", ".rustup", ".npm", ".cache",
+        ]
+        let skipAnyLevel: Set<String> = [".git", "node_modules", ".build", "DerivedData"]
+        let skipExtensions: Set<String> = ["dmg", "pkg", "iso", "ipsw"]
+        let skipPackages: Set<String> = [
+            "app", "photoslibrary", "fcpbundle", "logicx", "imovielibrary",
+            "musiclibrary", "vmwarevm", "utm", "pvm", "sparsebundle", "xcarchive", "band"
+        ]
+        let keys: [URLResourceKey] = [
+            .isDirectoryKey,
+            .isPackageKey,
+            .isSymbolicLinkKey,
+            .totalFileAllocatedSizeKey,
+            .fileSizeKey,
+            .contentModificationDateKey,
+            .isUbiquitousItemKey,
+            .ubiquitousItemDownloadingStatusKey
+        ]
+        let keySet = Set(keys)
+        var found: [(String, Int64, Date?)] = []
+
+        guard localFM.fileExists(atPath: homeURL.path),
+              let enumerator = localFM.enumerator(
+                at: homeURL,
+                includingPropertiesForKeys: keys,
+                options: [.skipsPackageDescendants]
+              ) else {
+            return []
+        }
+
+        while let fileURL = enumerator.nextObject() as? URL {
+            if cancelFlag.isCancelled { break }
+            let stdURL = fileURL.standardizedFileURL
+            let fullPath = stdURL.path
+            let values = try? fileURL.resourceValues(forKeys: keySet)
+            let isDir = values?.isDirectory == true
+
+            if values?.isSymbolicLink == true {
+                if isDir { enumerator.skipDescendants() }
+                continue
+            }
+
+            if UserScanExclusions.isExcluded(stdURL) {
+                if isDir { enumerator.skipDescendants() }
+                continue
+            }
+
+            let lastName = stdURL.lastPathComponent
+            let ext = stdURL.pathExtension.lowercased()
+            let isTopLevel = stdURL.deletingLastPathComponent().path == homeURL.path
+            if (isTopLevel && skipTopLevel.contains(lastName))
+                || skipAnyLevel.contains(lastName)
+                || values?.isPackage == true
+                || skipPackages.contains(ext)
+                || Self.isHeavyDirectory(fullPath) {
+                if isDir { enumerator.skipDescendants() }
+                continue
+            }
+
+            guard !isDir else { continue }
+
+            if let values, FileManager.isNotDownloadedUbiquitous(values) {
+                continue
+            }
+            if skipExtensions.contains(ext) { continue }
+
+            let size = Int64(values?.totalFileAllocatedSize ?? values?.fileSize ?? 0)
+            guard size >= minBytes else { continue }
+            if ext == "zip", ZipCentralDirectoryInspector.containsInstallerPayload(at: fullPath, fileSize: size) {
+                continue
+            }
+            let lastUsed = SpotlightMetadata.lastUsedDate(for: stdURL) ?? values?.contentModificationDate
+            found.append((fullPath, size, lastUsed))
+        }
+        return found
+    }
+
+    static func largeFileUsageDescription(lastUsed: Date?) -> String? {
+        guard let lastUsed else { return nil }
+        let days = max(0, Int(Date().timeIntervalSince(lastUsed) / 86_400))
+        if days == 0 {
+            return nil
+        }
+        if days >= 60 {
+            return "cleanup_large_file_unused_months".localizedWithArgs(Int64(days / 30))
+        }
+        return "cleanup_large_file_unused_days".localizedWithArgs(Int64(days))
     }
 
     // MARK: 22. Dynamic Cache Discovery
@@ -2664,12 +2801,143 @@ extension CleanupEngine {
         progress?(.log("Scanning iOS backups..."))
 
         let backupDir = "\(home)/Library/Application Support/MobileSync/Backup"
-        let (freed, item) = try await cleanContents(of: backupDir, dryRun: dryRun, progress: progress)
-        if dryRun { emitFileItem(item, category: "iOS Backups", parentName: nil, isSelected: false, progress: progress) }
+        var total: Int64 = 0
+        if fm.fileExists(atPath: backupDir),
+           let contents = try? fm.contentsOfDirectory(atPath: backupDir) {
+            for name in contents where !name.hasPrefix(".") {
+                try Task.checkCancellation()
+                let path = "\(backupDir)/\(name)"
+                var isDir: ObjCBool = false
+                guard fm.fileExists(atPath: path, isDirectory: &isDir), isDir.boolValue else { continue }
+                if UserScanExclusions.isExcluded(path) { continue }
+                let size = fm.getPhysicalDirectorySize(url: URL(fileURLWithPath: path))
+                guard size > 0 else { continue }
+                total += size
+                if dryRun {
+                    let meta = Self.iosBackupMetadata(at: URL(fileURLWithPath: path))
+                    emitFileItem(
+                        CleanupFileItem(
+                            path: path,
+                            sizeBytes: size,
+                            modificationDate: meta.lastBackupDate,
+                            isDirectory: true,
+                            description: meta.description
+                        ),
+                        category: "iOS Backups",
+                        parentName: "iOS Backups",
+                        isSelected: false,
+                        progress: progress
+                    )
+                }
+            }
+        }
 
-        let mb = Int(freed / (1024 * 1024))
-        progress?(.result(label: "iOS Backups", freedMB: mb))
-        return [CleanupEngineResult(label: "iOS Backups", freedMB: mb, freedBytes: freed)]
+        total += try await scanIPSWFirmware(home: home, dryRun: dryRun, progress: progress)
+
+        let mb = Int(total / (1024 * 1024))
+        progress?(.result(label: "iOS Backups", freedMB: dryRun ? mb : 0))
+        return [CleanupEngineResult(label: "iOS Backups", freedMB: dryRun ? mb : 0, freedBytes: dryRun ? total : 0)]
+    }
+
+    struct IOSBackupMetadata: Sendable {
+        let deviceName: String
+        let productName: String
+        let productVersion: String
+        let lastBackupDate: Date?
+        let isEncrypted: Bool
+
+        var description: String {
+            var parts = [deviceName]
+            if !productName.isEmpty { parts.append(productName) }
+            if !productVersion.isEmpty { parts.append(productVersion) }
+            if isEncrypted { parts.append("cleanup_ios_backup_encrypted".localized) }
+            if let lastBackupDate {
+                parts.append(DateFormatter.localizedString(from: lastBackupDate, dateStyle: .medium, timeStyle: .short))
+            }
+            return parts.joined(separator: " · ")
+        }
+    }
+
+    static func iosBackupMetadata(at backupURL: URL) -> IOSBackupMetadata {
+        let info = plistDictionary(at: backupURL.appendingPathComponent("Info.plist"))
+        let manifest = plistDictionary(at: backupURL.appendingPathComponent("Manifest.plist"))
+        let deviceName = stringValue(info["Device Name"])
+            ?? stringValue(info["Display Name"])
+            ?? stringValue(manifest["Device Name"])
+            ?? backupURL.lastPathComponent
+        let productName = stringValue(info["Product Name"])
+            ?? stringValue(info["Product Type"])
+            ?? stringValue(manifest["Product Type"])
+            ?? ""
+        let productVersion = stringValue(info["Product Version"])
+            ?? stringValue(manifest["Product Version"])
+            ?? ""
+        let lastBackup = (info["Last Backup Date"] as? Date) ?? (manifest["Last Backup Date"] as? Date)
+        let encrypted = (info["IsEncrypted"] as? Bool) ?? (manifest["IsEncrypted"] as? Bool) ?? false
+        return IOSBackupMetadata(
+            deviceName: deviceName,
+            productName: productName,
+            productVersion: productVersion,
+            lastBackupDate: lastBackup,
+            isEncrypted: encrypted
+        )
+    }
+
+    private static func plistDictionary(at url: URL) -> [String: Any] {
+        guard let data = try? Data(contentsOf: url),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] else {
+            return [:]
+        }
+        return plist
+    }
+
+    private static func stringValue(_ value: Any?) -> String? {
+        guard let text = value as? String else { return nil }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private func scanIPSWFirmware(
+        home: String,
+        dryRun: Bool,
+        progress: (@Sendable (CleanupEngineEvent) -> Void)?
+    ) async throws -> Int64 {
+        let dirs = [
+            "\(home)/Library/iTunes/iPhone Software Updates",
+            "\(home)/Library/iTunes/iPad Software Updates",
+            "\(home)/Library/iTunes/Apple TV Software Updates",
+        ]
+        var total: Int64 = 0
+        for dir in dirs {
+            try Task.checkCancellation()
+            guard fm.fileExists(atPath: dir),
+                  let files = try? fm.contentsOfDirectory(atPath: dir) else { continue }
+            for file in files where (file as NSString).pathExtension.lowercased() == "ipsw" {
+                let path = "\(dir)/\(file)"
+                if UserScanExclusions.isExcluded(path) { continue }
+                let url = URL(fileURLWithPath: path)
+                let values = try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .fileSizeKey, .contentModificationDateKey])
+                let size = Int64(values?.totalFileAllocatedSize ?? values?.fileSize ?? 0)
+                guard size > 0 else { continue }
+                total += size
+                if dryRun {
+                    emitFileItem(
+                        CleanupFileItem(
+                            path: path,
+                            sizeBytes: size,
+                            modificationDate: values?.contentModificationDate,
+                            isDirectory: false,
+                            description: file
+                        ),
+                        category: "iOS Backups",
+                        parentName: "iOS Backups",
+                        isSelected: false,
+                        progress: progress
+                    )
+                }
+            }
+        }
+        return total
     }
 
     // MARK: 25. Mail Downloads

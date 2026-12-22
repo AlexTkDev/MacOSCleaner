@@ -138,7 +138,9 @@ public final class CleanupCoordinator {
         let policy = policyProvider()
         let emptyTrash = settings.emptyTrashDuringCleanup
         let showNotifications = settings.showNotifications
-        let categories = options.scanCategories()
+        var scanOptions = options
+        scanOptions.largeFileMinBytes = settings.largeFileSizeThreshold.rawValue
+        let categories = scanOptions.scanCategories()
         let engine = self.engine
         let trashManager = self.trashManager
         let trashURL = self.trashDirectoryURL
@@ -170,7 +172,7 @@ public final class CleanupCoordinator {
                             self.skippedItems = []
                         }
 
-                        _ = try await engine.scan(categories: categories, options: options) { event in
+                        _ = try await engine.scan(categories: categories, options: scanOptions) { event in
                             batcher.append(event)
                         }
 
@@ -253,6 +255,10 @@ public final class CleanupCoordinator {
                 selectedReviewTargets.append(ReviewTarget(category: category, entries: entries))
             }
         }
+        let scannedBytes = itemManager.selectedSizeBytes
+        let scopeName = CleanupCategory.historyScopeName(
+            for: safeCategories + selectedReviewTargets.map(\.category)
+        )
         let selectedTrash: [URL] = isTrashSelected
             ? itemManager.selectedLeafURLs(underParentLabel: trashLabel)
             : []
@@ -509,7 +515,11 @@ public final class CleanupCoordinator {
                             deltaBytes = nil
                         }
 
-                        let transaction = CleanupTransaction(id: UUID(), timestamp: Date(), operations: records)
+                        let transaction = CleanupTransaction(
+                            operations: records,
+                            scannedBytes: scannedBytes,
+                            scopeName: scopeName
+                        )
                         try await journal.log(transaction: transaction)
 
                         let finalPartialFailure = hadPartialFailure
@@ -545,7 +555,11 @@ public final class CleanupCoordinator {
                                 bypassTrash: bypassTrash,
                                 trashEmptyStarted: trashEmptyStarted
                             )
-                            let transaction = CleanupTransaction(id: UUID(), timestamp: Date(), operations: adjusted)
+                            let transaction = CleanupTransaction(
+                                operations: adjusted,
+                                scannedBytes: scannedBytes,
+                                scopeName: scopeName
+                            )
                             do {
                                 try await journal.log(transaction: transaction)
                             } catch {

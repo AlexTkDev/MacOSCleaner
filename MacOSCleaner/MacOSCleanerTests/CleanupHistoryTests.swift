@@ -119,4 +119,45 @@ final class CleanupHistoryTests: XCTestCase {
         XCTAssertEqual(devFiltered.count, 1)
         XCTAssertEqual(devFiltered.first?.id, r2.id)
     }
+
+    func testLegacyTransactionMapsWithoutInventedSummary() {
+        let op = OperationRecord(id: UUID(), itemPath: "App caches", status: "success", bytesFreed: 4096)
+        let tx = CleanupTransaction(id: UUID(), timestamp: Date(), operations: [op])
+        let record = CleanupRecord(transaction: tx)
+
+        XCTAssertNil(record.scannedBytes)
+        XCTAssertNil(record.deletionPercent)
+        XCTAssertTrue(record.sortedBreakdown.isEmpty)
+        XCTAssertFalse(record.deletedStatusText.contains("%"))
+    }
+
+    func testStoredBreakdownMapsFromNewTransaction() {
+        let ops = [
+            OperationRecord(id: UUID(), itemPath: "Build Cache", status: "success", bytesFreed: 9_300),
+            OperationRecord(id: UUID(), itemPath: "Derived Data", status: "success", bytesFreed: 4_300),
+        ]
+        let tx = CleanupTransaction(operations: ops, scannedBytes: 15_000, scopeName: "cache")
+        let record = CleanupRecord(transaction: tx)
+        XCTAssertEqual(record.scannedBytes, 15_000)
+        XCTAssertEqual(record.sortedBreakdown.map(\.name), ["Build Cache", "Derived Data"])
+        XCTAssertEqual(record.deletionPercent, 91)
+    }
+
+    func testDeletionPercentClampsAndGuardsZeroScan() {
+        XCTAssertNil(CleanupRecord.deletionPercent(freedBytes: 100, scannedBytes: nil))
+        XCTAssertNil(CleanupRecord.deletionPercent(freedBytes: 100, scannedBytes: 0))
+        XCTAssertEqual(CleanupRecord.deletionPercent(freedBytes: 91, scannedBytes: 100), 91)
+        XCTAssertEqual(CleanupRecord.deletionPercent(freedBytes: 250, scannedBytes: 100), 100)
+        XCTAssertEqual(CleanupRecord.deletionPercent(freedBytes: -10, scannedBytes: 100), 0)
+    }
+
+    func testBreakdownSortsByBytesDescending() {
+        let ops = [
+            OperationRecord(id: UUID(), itemPath: "Derived Data", status: "success", bytesFreed: 4_300),
+            OperationRecord(id: UUID(), itemPath: "Build Cache", status: "success", bytesFreed: 9_300),
+            OperationRecord(id: UUID(), itemPath: "Empty", status: "success", bytesFreed: 0),
+        ]
+        let items = OperationBreakdownItem.make(from: ops)
+        XCTAssertEqual(items.map(\.name), ["Build Cache", "Derived Data"])
+    }
 }

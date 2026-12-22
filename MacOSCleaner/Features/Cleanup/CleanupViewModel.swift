@@ -56,6 +56,7 @@ public final class CleanupViewModel {
         showStarHint = false
         var scanOptions = options
         scanOptions.projectArtifactsOlderThanDays = settings.projectArtifactsOlderThanDays
+        scanOptions.largeFileMinBytes = settings.largeFileSizeThreshold.rawValue
         coordinator.startScan(options: scanOptions)
     }
 

@@ -31,9 +31,13 @@ struct SettingsView: View {
     }
 
     private func applyPendingNavigation() {
-        guard settings.pendingSettingsNavigation == .cleanupScanPerformance else { return }
-        searchText = ""
-        selectedCategory = .cleanup
+        switch settings.pendingSettingsNavigation {
+        case .cleanupScanPerformance, .cleanupTrash, .uninstallerScanMode:
+            searchText = ""
+            selectedCategory = .cleanup
+        case nil:
+            break
+        }
     }
 
     // MARK: - Custom Sidebar

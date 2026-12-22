@@ -41,8 +41,23 @@ public struct CleanupCardView: View {
     }
 
     private var barProgress: Double {
+        if let scannedBytes = record.scannedBytes, scannedBytes > 0 {
+            return min(1.0, max(0.0, Double(record.freedBytes) / Double(scannedBytes)))
+        }
         guard let maxFreedBytes, maxFreedBytes > 0 else { return 1.0 }
         return max(0.08, min(1.0, Double(record.freedBytes) / Double(maxFreedBytes)))
+    }
+
+    private var visibleBreakdown: [OperationBreakdownItem] {
+        Array(record.sortedBreakdown.prefix(2))
+    }
+
+    private var breakdownHelp: String? {
+        let items = record.sortedBreakdown
+        guard items.count > 2 else { return nil }
+        return items.map { item in
+            "dashboard_breakdown_line".localizedWithArgs(item.bytes.formattedByteCount(), item.name)
+        }.joined(separator: "\n")
     }
 
     public init(
@@ -122,22 +137,7 @@ public struct CleanupCardView: View {
                     )
             }
 
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(Color.primary.opacity(0.08))
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [categoryColor, .green],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: max(4, proxy.size.width * barProgress))
-                }
-            }
-            .frame(height: 4)
+            detailsBlock
 
             HStack(spacing: 6) {
                 Text("\(dateString) · \(timeString)")
@@ -155,7 +155,7 @@ public struct CleanupCardView: View {
             }
         }
         .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(shape.fill(Color.primary.opacity(isHovering ? hoverOpacity : baseOpacity)))
         .overlay(
             shape.strokeBorder(
@@ -165,6 +165,80 @@ public struct CleanupCardView: View {
         )
         .contentShape(shape)
         .animation(.easeOut(duration: 0.15), value: isHovering)
+    }
+
+    private var detailsBlock: some View {
+        let content = Group {
+            if visibleBreakdown.isEmpty {
+                statusColumn(fixedWidth: false)
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 12) {
+                        statusColumn(fixedWidth: true)
+                        breakdownColumn
+                    }
+                    statusColumn(fixedWidth: false)
+                }
+            }
+        }
+
+        return Group {
+            if let breakdownHelp {
+                content.help(breakdownHelp)
+            } else {
+                content
+            }
+        }
+    }
+
+    private func statusColumn(fixedWidth: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(record.deletedStatusText)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .fixedSize(horizontal: fixedWidth, vertical: false)
+
+            progressBar
+        }
+    }
+
+    private var progressBar: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.primary.opacity(0.12))
+                Capsule()
+                    .fill(
+                        LinearGradient(
+                            colors: [
+                                Color(red: 0.18, green: 0.72, blue: 0.32),
+                                Color(red: 0.45, green: 0.90, blue: 0.62),
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
+                    .frame(width: max(record.freedBytes > 0 ? 6 : 0, proxy.size.width * barProgress))
+            }
+        }
+        .frame(height: 7)
+    }
+
+    private var breakdownColumn: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(Array(visibleBreakdown.enumerated()), id: \.offset) { _, item in
+                Text("dashboard_breakdown_line".localizedWithArgs(item.bytes.formattedByteCount(), item.name))
+                    .font(.caption)
+                    .foregroundStyle(.secondary.opacity(0.9))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func chip(_ title: String) -> some View {

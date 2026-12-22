@@ -12,6 +12,9 @@ struct PermissionsView: View {
 
                 VStack(alignment: .leading, spacing: 14) {
                     statusCard
+                    if case .partial = permissionsManager.accessStatus {
+                        fdaScopeMatrix
+                    }
                     dragAppCard
                     instructionsCard
                     actionButtons
@@ -94,6 +97,35 @@ struct PermissionsView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+        }
+        .padding(14)
+        .glassCard(cornerRadius: 12)
+    }
+
+    private var fdaScopeMatrix: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("fda_matrix_title".localized)
+                .font(.headline)
+            ForEach(FDAScope.allCases) { scope in
+                let granted = permissionsManager.grantedScopes.contains(scope)
+                let denied = permissionsManager.deniedScopes.contains(scope)
+                if granted || denied {
+                    HStack {
+                        Image(systemName: granted ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .foregroundStyle(granted ? Color.green : Color.orange)
+                        Text(scope.localizationKey.localized)
+                            .font(.caption)
+                        Spacer()
+                        Text(granted ? "status_granted".localized : "status_required".localized)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Button("permissions_open_settings".localized) {
+                permissionsManager.openFullDiskAccessSettings()
+            }
+            .rowButtonStyle()
         }
         .padding(14)
         .glassCard(cornerRadius: 12)

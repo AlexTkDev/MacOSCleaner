@@ -74,7 +74,7 @@ public actor DirectorySizeCache {
             }
         }
 
-        await releaseWaiter(id: waiterID, for: path, cancelIfLast: false)
+        releaseWaiter(id: waiterID, for: path, cancelIfLast: false)
 
         guard let info, !Task.isCancelled else {
             return nil

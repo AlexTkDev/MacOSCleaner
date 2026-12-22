@@ -3,6 +3,7 @@
 // Licensed under GNU GPLv3 with Commons Clause v1.0 & Non-Commercial Condition (see LICENSE).
 
 import XCTest
+import Darwin
 @testable import MacOSCleaner
 
 final class DuplicateFinderEngineTests: XCTestCase {
@@ -70,5 +71,71 @@ final class DuplicateFinderEngineTests: XCTestCase {
 
         let deselectAll = await engine.applySmartSelect(groups: [group], strategy: .deselectAll).first!
         XCTAssertTrue(deselectAll.items.allSatisfy({ !$0.isSelected }))
+    }
+
+    func testAPFSCloneHardlinkAndIndependentCopyReclaim() async throws {
+        let payload = Data(repeating: 0x5A, count: 64 * 1024)
+        let original = tempDirectory.appendingPathComponent("original.bin")
+        try payload.write(to: original)
+
+        let independent = tempDirectory.appendingPathComponent("independent.bin")
+        try payload.write(to: independent)
+
+        let clone = tempDirectory.appendingPathComponent("clone.bin")
+        let cloneStatus = original.path.withCString { src in
+            clone.path.withCString { dst in
+                clonefile(src, dst, 0)
+            }
+        }
+        if cloneStatus != 0 {
+            throw XCTSkip("clonefile requires APFS")
+        }
+
+        let hardlink = tempDirectory.appendingPathComponent("hardlink.bin")
+        XCTAssertEqual(link(original.path, hardlink.path), 0)
+
+        let groups = try await engine.scan(directory: tempDirectory, minSizeBytes: 1024)
+        XCTAssertEqual(groups.count, 1)
+        var group = try XCTUnwrap(groups.first)
+        XCTAssertEqual(group.items.count, 4)
+
+        let originalItem = try XCTUnwrap(group.items.first { $0.name == "original.bin" })
+        let cloneItem = try XCTUnwrap(group.items.first { $0.name == "clone.bin" })
+        let hardlinkItem = try XCTUnwrap(group.items.first { $0.name == "hardlink.bin" })
+        let independentItem = try XCTUnwrap(group.items.first { $0.name == "independent.bin" })
+
+        XCTAssertTrue(cloneItem.isAPFSClone)
+        XCTAssertTrue(originalItem.isHardlink)
+        XCTAssertTrue(hardlinkItem.isHardlink)
+        XCTAssertEqual(originalItem.inode, hardlinkItem.inode)
+        XCTAssertFalse(independentItem.isAPFSClone)
+        XCTAssertFalse(independentItem.isHardlink)
+
+        func reclaimSelecting(_ name: String) -> Int64 {
+            for idx in group.items.indices {
+                group.items[idx].isSelected = group.items[idx].name == name
+            }
+            return group.selectedWastedBytes
+        }
+
+        XCTAssertEqual(reclaimSelecting("clone.bin"), cloneItem.privateSizeBytes)
+        XCTAssertEqual(reclaimSelecting("hardlink.bin"), 0)
+        XCTAssertEqual(reclaimSelecting("independent.bin"), independentItem.allocatedSizeBytes)
+        XCTAssertGreaterThan(independentItem.allocatedSizeBytes, 0)
+    }
+
+    func testReclaimBytes_defaultZeroInodeItemsDoNotCollapseAsHardlinks() {
+        let a = DuplicateFileItem(
+            url: URL(fileURLWithPath: "/tmp/dup-a.bin"),
+            sizeBytes: 1024,
+            isSelected: true
+        )
+        let b = DuplicateFileItem(
+            url: URL(fileURLWithPath: "/tmp/dup-b.bin"),
+            sizeBytes: 1024,
+            isSelected: false
+        )
+        let group = DuplicateGroup(fileSize: 1024, hashValue: "abc", items: [a, b])
+        XCTAssertEqual(group.selectedWastedBytes, 1024)
     }
 }

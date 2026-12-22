@@ -25,6 +25,7 @@ public actor UninstallerService {
     private let commandRunner: CommandRunner
     private let fileSystemContext: FileSystemContext
     private let appDiscovery: AppDiscovery
+    private let privilegedRunner: PrivilegedCommandRunning?
     private let codesignCache = CodesignCache()
     private let plistCache = PlistContentCache()
     private let ruleRegistry: ApplicationRuleRegistry
@@ -35,7 +36,8 @@ public actor UninstallerService {
         trashManager: TrashManager? = nil,
         commandRunner: CommandRunner = CommandRunner(),
         fileSystemContext: FileSystemContext = .production,
-        appDiscovery: AppDiscovery? = nil
+        appDiscovery: AppDiscovery? = nil,
+        privilegedRunner: PrivilegedCommandRunning? = nil
     ) {
         self.fileManager = fileManager
         self.fileSystemContext = fileSystemContext
@@ -44,8 +46,18 @@ public actor UninstallerService {
             fileSystemContext: fileSystemContext
         )
         self.safetyManager = resolvedSafety
+        let resolvedRunner: PrivilegedCommandRunning?
+        if let privilegedRunner {
+            resolvedRunner = privilegedRunner
+        } else if AppQuitter.isRunningUnderTests {
+            resolvedRunner = nil
+        } else {
+            resolvedRunner = PrivilegedTaskRunner.liveRunner()
+        }
+        self.privilegedRunner = resolvedRunner
         self.trashManager = trashManager ?? TrashManager(
-            safetyManager: resolvedSafety
+            safetyManager: resolvedSafety,
+            privilegedRunner: resolvedRunner
         )
         self.commandRunner = commandRunner
         self.appDiscovery = appDiscovery ?? AppDiscovery(commandRunner: commandRunner)
@@ -128,11 +140,18 @@ public actor UninstallerService {
         public let freed: Int64
         public let succeededItems: [OrphanItem]
         public let failedItems: [OrphanItem]
+        public let failureReasons: [String]
 
-        public init(freed: Int64, succeededItems: [OrphanItem], failedItems: [OrphanItem]) {
+        public init(
+            freed: Int64,
+            succeededItems: [OrphanItem],
+            failedItems: [OrphanItem],
+            failureReasons: [String] = []
+        ) {
             self.freed = freed
             self.succeededItems = succeededItems
             self.failedItems = failedItems
+            self.failureReasons = failureReasons
         }
     }
 
@@ -499,18 +518,26 @@ public actor UninstallerService {
 
             // Browser user data carries logins/sessions/extensions — never preselect or label "safe".
             let isBrowserData = safetyManager.isBrowserUserDataPath(node.url.path)
-            let risk: DeletionRisk = (node.url.path.contains("Preferences") || isBrowserData)
+            let isVMUserData = SafetyManager.isVirtualizationUserDataResidual(
+                node.url.path,
+                homeVariants: [fileSystemContext.homePath],
+                policy: .uninstallApp(bundleID: identity.bundleID)
+            ) || (
+                VirtualizationAppProfile.matching(bundleID: identity.bundleID, appName: identity.appName)?
+                    .isHomeVMDirectory(node.url.path, home: fileSystemContext.homePath) ?? false
+            )
+            let risk: DeletionRisk = (node.url.path.contains("Preferences") || isBrowserData || isVMUserData)
                 ? .normal : .safe
 
             let isConfig = Self.isApplicationConfigurationPath(node.url.path)
-            let isSelectedByDefault = (isConfig || isBrowserData) ? false : (assessment.tier >= .veryLikely)
+            let isSelectedByDefault = (isConfig || isBrowserData || isVMUserData) ? false : (assessment.tier >= .veryLikely)
 
             let file = RelatedFile(
                 url: node.url,
-                // App configuration/settings and browser user data are opt-in only.
+                // App configuration/settings, browser user data, and external VM data are opt-in only.
                 isSelected: isSelectedByDefault,
                 size: 0,
-                deletionRisk: isConfig ? .normal : risk,
+                deletionRisk: (isConfig || isVMUserData) ? .normal : risk,
                 evidence: assessment.evidence,
                 confidence: assessment.tier,
                 isBrowserData: isBrowserData
@@ -734,48 +761,96 @@ public actor UninstallerService {
             return OrphanCleanupResult(freed: 0, succeededItems: [], failedItems: [])
         }
 
-        // 1. Modern launchctl bootout for any orphaned LaunchDaemons / LaunchAgents plists
+        // 1. Modern launchctl bootout for user LaunchAgents; collect system LaunchDaemons for the elevated batch.
+        var systemBootoutCommands: [String] = []
         for item in items {
-            await bootoutLaunchdService(at: item.url.path)
+            if let command = LaunchdControl.systemBootoutCommand(plistPath: item.url.path) {
+                systemBootoutCommands.append(command)
+            } else {
+                await bootoutLaunchdService(at: item.url.path)
+            }
         }
 
         var succeeded: [OrphanItem] = []
         var failed: [OrphanItem] = []
+        var failureReasons: [String] = []
         var freed: Int64 = 0
 
-        if bypassTrash {
-            for item in items {
-                do {
-                    try safetyManager.validate(url: item.url, policy: .uninstall)
-                    try fileManager.removeItem(at: item.url)
-                    succeeded.append(item)
-                    freed += item.sizeBytes
-                    Logger.uninstaller.debug("Removed orphan: \(item.url.path, privacy: .public)")
-                } catch {
-                    failed.append(item)
-                    Logger.uninstaller.error("Failed to remove orphan \(item.url.path): \(error.localizedDescription)")
-                }
-            }
-        } else {
-            let urls = items.map(\.url)
-            do {
-                _ = try await trashManager.trashItems(urls: urls, policy: .uninstall)
-            } catch {
-                Logger.uninstaller.error("Batch trashItems encountered an error: \(error.localizedDescription)")
-            }
-
-            for item in items {
-                if !fileManager.fileExists(atPath: item.url.path) {
-                    succeeded.append(item)
-                    freed += item.sizeBytes
-                } else {
-                    failed.append(item)
-                    Logger.uninstaller.warning("Orphan file still exists on disk: \(item.url.path, privacy: .public)")
-                }
+        var existingItems: [OrphanItem] = []
+        for item in items {
+            if fileManager.fileExists(atPath: item.url.path) {
+                existingItems.append(item)
+            } else {
+                let err = TrashError.itemNotFound(item.url.lastPathComponent)
+                failed.append(item)
+                failureReasons.append(Self.orphanRemovalFailureReason(for: item, error: err))
             }
         }
 
-        return OrphanCleanupResult(freed: freed, succeededItems: succeeded, failedItems: failed)
+        let batchResult: TrashBatchResult
+        if existingItems.isEmpty {
+            batchResult = TrashBatchResult()
+        } else {
+            batchResult = try await trashManager.removeBatch(
+                urls: existingItems.map(\.url),
+                bypassTrash: bypassTrash,
+                policy: .uninstall,
+                privilegedPrefixCommands: systemBootoutCommands
+            )
+        }
+
+        for item in existingItems {
+            let stdURL = item.url.standardizedFileURL
+            if let skipped = batchResult.skippedProtected.first(where: { $0.key.standardizedFileURL == stdURL })?.value {
+                failed.append(item)
+                failureReasons.append(Self.orphanRemovalFailureReason(for: item, error: skipped))
+                continue
+            }
+            if fileManager.fileExists(atPath: item.url.path) {
+                let failure = batchResult.failure(for: item.url)
+                failed.append(item)
+                failureReasons.append(Self.orphanRemovalFailureReason(for: item, error: failure))
+                Logger.uninstaller.warning("Orphan file still exists on disk: \(item.url.path, privacy: .public)")
+            } else {
+                succeeded.append(item)
+                freed += item.sizeBytes
+                Logger.uninstaller.debug("Removed orphan: \(item.url.path, privacy: .public)")
+            }
+        }
+
+        return OrphanCleanupResult(
+            freed: freed,
+            succeededItems: succeeded,
+            failedItems: failed,
+            failureReasons: failureReasons
+        )
+    }
+
+    static func orphanRemovalFailureReason(for item: OrphanItem, error: Error?) -> String {
+        let name = item.url.lastPathComponent
+        if let safety = error as? SafetyError {
+            return "\(name): \(safety.localizedDescription)"
+        }
+        if let trashError = error as? TrashError {
+            if trashError.isPermissionFailure {
+                return String(format: "orphaned_cleanup_requires_admin".localized, name)
+            }
+            return "\(name): \(trashError.localizedDescription)"
+        }
+        if let error {
+            return "\(name): \(error.localizedDescription)"
+        }
+        if Self.requiresAdministratorPrivileges(item.url) {
+            return String(format: "orphaned_cleanup_requires_admin".localized, name)
+        }
+        return name
+    }
+
+    static func requiresAdministratorPrivileges(_ url: URL) -> Bool {
+        let path = url.path
+        return path.hasPrefix("/Library/")
+            || path.hasPrefix("/private/")
+            || path.hasPrefix("/var/")
     }
 
     public func removeLeftovers(_ items: [LeftoverItem], bypassTrash: Bool = false) async throws -> Int64 {
@@ -785,34 +860,67 @@ public actor UninstallerService {
 
     public func removeLeftovers(urls: [URL], bypassTrash: Bool = false) async throws -> Int64 {
         var freed: Int64 = 0
-        if bypassTrash {
-            for url in urls {
-                do {
-                    let size = FileManager.default.getDirectorySize(url: url)
-                    try safetyManager.validate(url: url, policy: .uninstall)
-                    try fileManager.removeItem(at: url)
-                    freed += size
-                } catch {
-                    Logger.uninstaller.error("Failed to remove leftover \(url.path): \(error.localizedDescription)")
-                }
-            }
-        } else {
-            let sizesBeforeTrash = Dictionary(
-                urls.map { ($0.standardizedFileURL.path, FileManager.default.getDirectorySize(url: $0)) },
-                uniquingKeysWith: { first, _ in first }
-            )
-            do {
-                _ = try await trashManager.trashItems(urls: urls, policy: .uninstall)
-            } catch {
-                Logger.uninstaller.error("Trash leftovers failed: \(error.localizedDescription)")
-            }
-            for url in urls {
-                if !fileManager.fileExists(atPath: url.path) {
-                    freed += sizesBeforeTrash[url.standardizedFileURL.path] ?? 0
-                }
+        let sizesBefore = Dictionary(
+            urls.map { ($0.standardizedFileURL.path, FileManager.default.getDirectorySize(url: $0)) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        do {
+            _ = try await trashManager.removeBatch(urls: urls, bypassTrash: bypassTrash, policy: .uninstall)
+        } catch {
+            Logger.uninstaller.error("Remove leftovers failed: \(error.localizedDescription)")
+        }
+        for url in urls {
+            if !fileManager.fileExists(atPath: url.path) {
+                freed += sizesBefore[url.standardizedFileURL.path] ?? 0
             }
         }
         return freed
+    }
+
+    public struct ResetAppDataResult: Sendable {
+        public let removedCount: Int
+        public let freedBytes: Int64
+        public let failed: [FailedDeletion]
+    }
+
+    /// Removes selected related files while leaving the `.app` bundle, Dock tile, and package receipt intact.
+    public func resetApplicationData(_ app: AppInfo, bypassTrash: Bool = false) async throws -> ResetAppDataResult {
+        await terminateRunningApp(app)
+
+        let selected = app.relatedFiles.filter(\.isSelected)
+        for file in selected where Self.isUserLaunchAgent(file.url) {
+            await bootoutLaunchdService(at: file.url.path)
+        }
+
+        let urls = selected.map(\.url)
+        guard !urls.isEmpty else {
+            return ResetAppDataResult(removedCount: 0, freedBytes: 0, failed: [])
+        }
+
+        var sizesBefore: [String: Int64] = [:]
+        for file in selected {
+            sizesBefore[file.url.standardizedFileURL.path] = file.size
+        }
+
+        let result = try await trashManager.removeBatch(
+            urls: urls,
+            bypassTrash: bypassTrash,
+            policy: .uninstallApp(bundleID: app.bundleID)
+        )
+        let failed = Self.failedDeletions(from: result, requested: urls, fileManager: fileManager)
+        var freed: Int64 = 0
+        var removed = 0
+        for url in urls where !fileManager.fileExists(atPath: url.path) {
+            removed += 1
+            freed += sizesBefore[url.standardizedFileURL.path] ?? 0
+        }
+        Logger.uninstaller.info("Reset data for '\(app.name, privacy: .public)': removed \(removed) related item(s)")
+        return ResetAppDataResult(removedCount: removed, freedBytes: freed, failed: failed)
+    }
+
+    static func isUserLaunchAgent(_ url: URL) -> Bool {
+        let path = url.standardizedFileURL.path
+        return path.contains("/LaunchAgents/") && path.hasSuffix(".plist") && !path.hasPrefix("/Library/LaunchAgents/")
     }
 
     // MARK: - Uninstall
@@ -829,15 +937,26 @@ public actor UninstallerService {
             var combinedChecked = 0
             var combinedFailed: [FailedDeletion] = []
             for versionApp in app.versions {
-                if let report = try await uninstall(
-                    app: versionApp,
-                    bypassTrash: bypassTrash,
-                    emptyTrashImmediately: emptyTrashImmediately,
-                    removeFromDock: removeFromDock
-                ) {
-                    combinedLeftovers.append(contentsOf: report.items)
-                    combinedChecked += report.checkedCandidateCount
-                    combinedFailed.append(contentsOf: report.failedDeletions)
+                do {
+                    if let report = try await uninstall(
+                        app: versionApp,
+                        bypassTrash: bypassTrash,
+                        emptyTrashImmediately: emptyTrashImmediately,
+                        removeFromDock: removeFromDock
+                    ) {
+                        combinedLeftovers.append(contentsOf: report.items)
+                        combinedChecked += report.checkedCandidateCount
+                        combinedFailed.append(contentsOf: report.failedDeletions)
+                    }
+                } catch {
+                    combinedFailed.append(
+                        FailedDeletion(
+                            url: versionApp.url,
+                            reason: error.localizedDescription,
+                            needsPermissionHelp: Self.needsPermissionSettings(error)
+                        )
+                    )
+                    Logger.uninstaller.error("Uninstall version failed '\(versionApp.url.path, privacy: .public)': \(error.localizedDescription, privacy: .public)")
                 }
             }
             return (combinedLeftovers.isEmpty && combinedFailed.isEmpty)
@@ -862,52 +981,80 @@ public actor UninstallerService {
         let devTargets = app.developerComponents.filter(\.isSelected).map(\.url)
         let deletionTargets = relatedTargets + devTargets
 
+        var privilegedExtras: [String] = []
         // 2. Bootout helpers and daemons before deletion
         for file in app.relatedFiles where file.isSelected {
-            await bootoutLaunchdService(at: file.url.path)
+            if let command = LaunchdControl.systemBootoutCommand(plistPath: file.url.path) {
+                privilegedExtras.append(command)
+            } else {
+                await bootoutLaunchdService(at: file.url.path)
+            }
         }
 
         var trashedURLs: [URL] = []
         var failedDeletions: [FailedDeletion] = []
-        let allTargets = [app.url] + deletionTargets
-
         let uninstallPolicy = DeletionPolicy.uninstallApp(bundleID: app.bundleID)
-        if bypassTrash {
-            for target in allTargets {
-                do {
-                    try safetyManager.validate(url: target, policy: uninstallPolicy)
-                    try fileManager.removeItem(at: target)
-                    Logger.uninstaller.debug("Removed: \(target.path, privacy: .public)")
-                } catch {
-                    if target == app.url {
-                        Logger.uninstaller.error("removeItem failed '\(target.path, privacy: .public)': \(error.localizedDescription, privacy: .public)")
-                        throw error
-                    } else {
-                        failedDeletions.append(FailedDeletion(url: target, reason: error.localizedDescription))
-                        Logger.uninstaller.warning("removeItem failed '\(target.lastPathComponent, privacy: .public)': \(error.localizedDescription, privacy: .public)")
-                    }
-                }
+        let appExisted = fileManager.fileExists(atPath: app.url.path)
+
+        let hasReceipt = await hasPackageReceipt(bundleID: app.bundleID)
+        var pendingPkgForget: [String] = (hasReceipt ? app.bundleID.flatMap { LaunchdControl.pkgutilForgetCommand(bundleID: $0) } : nil)
+            .map { [$0] } ?? []
+
+        // 3. Remove the app bundle first so a failed uninstall cannot wipe settings.
+        let appResult = try await trashManager.removeBatch(
+            urls: [app.url],
+            bypassTrash: bypassTrash,
+            policy: uninstallPolicy,
+            privilegedPrefixCommands: privilegedExtras,
+            privilegedSuffixCommands: pendingPkgForget
+        )
+        if appResult.usedPrivilegedFallback {
+            privilegedExtras.removeAll()
+            if !fileManager.fileExists(atPath: app.url.path) {
+                pendingPkgForget.removeAll()
             }
-        } else {
-            trashedURLs = try await trashManager.trashItems(urls: allTargets, policy: uninstallPolicy)
-            for target in allTargets where fileManager.fileExists(atPath: target.path) {
-                failedDeletions.append(FailedDeletion(url: target, reason: "cleanup_skip_reason_permission".localized))
+        }
+        trashedURLs.append(contentsOf: appResult.trashed)
+
+        if appExisted, fileManager.fileExists(atPath: app.url.path) {
+            let reason = Self.deletionFailure(
+                url: app.url,
+                result: appResult
+            )
+            Logger.uninstaller.error("App bundle removal failed '\(app.url.path, privacy: .public)': \(reason.localizedDescription, privacy: .public)")
+            throw reason
+        }
+        if !appExisted, deletionTargets.isEmpty {
+            throw TrashError.itemNotFound(app.url.lastPathComponent)
+        }
+
+        // 4. Related files: skip protected paths, keep going after individual failures.
+        if !deletionTargets.isEmpty {
+            let relatedResult = try await trashManager.removeBatch(
+                urls: deletionTargets,
+                bypassTrash: bypassTrash,
+                policy: uninstallPolicy,
+                privilegedPrefixCommands: privilegedExtras,
+                privilegedSuffixCommands: pendingPkgForget
+            )
+            if relatedResult.usedPrivilegedFallback {
+                privilegedExtras.removeAll()
+                pendingPkgForget.removeAll()
             }
-            Logger.uninstaller.info("Trashed \(trashedURLs.count) item(s) for '\(app.name, privacy: .public)'")
+            trashedURLs.append(contentsOf: relatedResult.trashed)
+            failedDeletions.append(contentsOf: Self.failedDeletions(from: relatedResult, requested: deletionTargets, fileManager: fileManager))
+            Logger.uninstaller.info("Removed \(relatedResult.trashed.count) related item(s) for '\(app.name, privacy: .public)'")
         }
 
         if removeFromDock {
             await DockTileManager.removeFromDock(appURL: app.url, bundleID: app.bundleID, commandRunner: commandRunner)
         }
 
-        if !AppQuitter.isRunningUnderTests, let bundleID = app.bundleID {
-            do {
-                _ = try await commandRunner.run(command: "/usr/sbin/pkgutil", arguments: ["--forget", bundleID])
-                Logger.uninstaller.debug("pkgutil --forget \(bundleID, privacy: .public)")
-            } catch {
-                Logger.uninstaller.warning("pkgutil --forget '\(bundleID, privacy: .public)': \(error.localizedDescription, privacy: .public)")
-            }
-        }
+        await forgetPackageReceipt(
+            bundleID: app.bundleID,
+            pendingPrivileged: &privilegedExtras,
+            pendingPkgForget: &pendingPkgForget
+        )
 
         // Only permanently delete items we just moved into Trash — never empty whole ~/.Trash.
         // Fires for both normal trash path and bypassTrash permission-error fallback.
@@ -953,8 +1100,122 @@ public actor UninstallerService {
 
     /// NSCocoaErrorDomain 513 = NSFileWriteNoPermissionError (maps to POSIX EPERM/EACCES).
     static func isPermissionError(_ error: Error) -> Bool {
-        let code = (error as NSError).code
-        return code == NSFileWriteNoPermissionError || code == Int(EPERM) || code == Int(EACCES)
+        if let trash = error as? TrashError {
+            return trash.isPermissionFailure || trash == .adminCancelled
+        }
+        if PrivilegedTaskRunner.isCancellation(error) {
+            return false
+        }
+        var current: NSError? = error as NSError
+        var depth = 0
+        while let nsError = current, depth < 5 {
+            if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileWriteNoPermissionError {
+                return true
+            }
+            if nsError.domain == NSPOSIXErrorDomain,
+               nsError.code == Int(EPERM) || nsError.code == Int(EACCES) {
+                return true
+            }
+            current = nsError.userInfo[NSUnderlyingErrorKey] as? NSError
+            depth += 1
+        }
+        return false
+    }
+
+    static func needsPermissionSettings(_ error: Error) -> Bool {
+        if let trash = error as? TrashError {
+            return trash.needsPermissionSettings
+        }
+        return isPermissionError(error)
+    }
+
+    static func deletionFailure(url: URL, result: TrashBatchResult) -> Error {
+        if let skipped = result.skippedProtected.first(where: { $0.key.standardizedFileURL == url.standardizedFileURL })?.value
+            ?? result.skippedProtected.values.first {
+            return skipped
+        }
+        if let failure = result.failure(for: url) ?? result.failures.values.first {
+            return failure
+        }
+        return TrashError.permissionFailureFallback(for: url)
+    }
+
+    static func failedDeletions(
+        from result: TrashBatchResult,
+        requested: [URL],
+        fileManager: FileManager
+    ) -> [FailedDeletion] {
+        var items: [FailedDeletion] = []
+        for url in requested {
+            if let skipped = result.skippedProtected.first(where: { $0.key.standardizedFileURL == url.standardizedFileURL })?.value {
+                items.append(FailedDeletion(url: url, reason: skipped.localizedDescription))
+                continue
+            }
+            guard fileManager.fileExists(atPath: url.path) else { continue }
+            let failure = result.failure(for: url) ?? TrashError.permissionFailureFallback(for: url)
+            items.append(
+                FailedDeletion(
+                    url: url,
+                    reason: failure.localizedDescription,
+                    needsPermissionHelp: failure.needsPermissionSettings
+                )
+            )
+        }
+        return items
+    }
+
+    private func hasPackageReceipt(bundleID: String?) async -> Bool {
+        guard let bundleID, !bundleID.isEmpty else { return false }
+        let canTouchReceipts = !AppQuitter.isRunningUnderTests || privilegedRunner != nil
+        guard canTouchReceipts else { return false }
+        do {
+            _ = try await commandRunner.run(command: "/usr/sbin/pkgutil", arguments: ["--pkg-info", bundleID])
+            return true
+        } catch {
+            return false
+        }
+    }
+
+    private func forgetPackageReceipt(
+        bundleID: String?,
+        pendingPrivileged: inout [String],
+        pendingPkgForget: inout [String]
+    ) async {
+        var commands = pendingPrivileged
+        pendingPrivileged.removeAll()
+        let shouldForget = !pendingPkgForget.isEmpty
+        pendingPkgForget.removeAll()
+
+        var pkgutilFailed = false
+        if shouldForget, let bundleID, !bundleID.isEmpty {
+            if commands.isEmpty {
+                do {
+                    _ = try await commandRunner.run(command: "/usr/sbin/pkgutil", arguments: ["--forget", bundleID])
+                    Logger.uninstaller.debug("pkgutil --forget \(bundleID, privacy: .public)")
+                } catch {
+                    pkgutilFailed = true
+                    Logger.uninstaller.warning("pkgutil --forget '\(bundleID, privacy: .public)': \(error.localizedDescription, privacy: .public)")
+                }
+            } else if let forget = LaunchdControl.pkgutilForgetCommand(bundleID: bundleID) {
+                commands.append(forget)
+            }
+        }
+
+        if pkgutilFailed, let bundleID, let forget = LaunchdControl.pkgutilForgetCommand(bundleID: bundleID) {
+            commands.append(forget)
+        }
+
+        guard !commands.isEmpty else { return }
+        guard let privilegedRunner else {
+            Logger.uninstaller.warning("Skipped privileged launchd/pkgutil cleanup (\(commands.count) command(s))")
+            return
+        }
+        do {
+            let command = PrivilegedTaskRunner.joinedAdminCommand(prefix: commands, body: "")
+            _ = try await privilegedRunner(command)
+        } catch {
+            Logger.uninstaller.warning("Privileged leftover cleanup failed: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     /// Mail message storage must never be offered as an app residual.

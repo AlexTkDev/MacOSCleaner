@@ -1,12 +1,21 @@
 import SwiftUI
 import Charts
+import AppKit
 
 struct DashboardView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var viewModel: DashboardViewModel
+    var navigateToCleanup: () -> Void = {}
+    var isCleanupRunning: Bool = false
 
-    init(viewModel: DashboardViewModel) {
+    init(
+        viewModel: DashboardViewModel,
+        navigateToCleanup: @escaping () -> Void = {},
+        isCleanupRunning: Bool = false
+    ) {
         self.viewModel = viewModel
+        self.navigateToCleanup = navigateToCleanup
+        self.isCleanupRunning = isCleanupRunning
     }
 
     init(journal: TransactionJournal) {
@@ -43,7 +52,7 @@ struct DashboardView: View {
                     recentOperationsSection
                 }
                 .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+                .padding(.bottom, 24)
                 .padding(.top, 8)
             }
         }
@@ -84,15 +93,28 @@ struct DashboardView: View {
                 items: viewModel.diskCategories,
                 totalUsed: viewModel.usedDiskSpace,
                 totalDisk: viewModel.totalDiskSpace,
+                availableDisk: viewModel.availableDiskSpace,
+                freeDiskBytes: viewModel.freeDiskSpace,
+                purgeableDisk: viewModel.purgeableDiskSpace,
+                volumeSubtitle: viewModel.volumeSubtitle,
                 isScanning: viewModel.isCategoriesLoading,
                 completedCategories: viewModel.completedCategoriesCount,
-                totalCategories: viewModel.totalScanCategoriesCount
+                totalCategories: viewModel.totalScanCategoriesCount,
+                isCleanupRunning: isCleanupRunning,
+                onManageStorage: openSystemStorageSettings,
+                onCleanPurgeable: navigateToCleanup
             )
             .frame(maxHeight: .infinity)
         }
-        .padding()
+        .padding(16)
+        .padding(.bottom, 10)
         .frame(maxHeight: .infinity)
         .glassCard()
+    }
+
+    private func openSystemStorageSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.settings.Storage") else { return }
+        NSWorkspace.shared.open(url)
     }
     
     private var statsCard: some View {
@@ -156,7 +178,7 @@ struct DashboardView: View {
                 .padding(.vertical, 24)
             } else {
                 let maxFreed = viewModel.recentRecords.map(\.freedBytes).max() ?? 0
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 12) {
                     ForEach(viewModel.recentRecords) { record in
                         CleanupCardView(
                             record: record,
@@ -164,6 +186,7 @@ struct DashboardView: View {
                             deletionModeKey: deletionModeKey(for: record),
                             onTap: { openWindow(id: "cleanup-history") }
                         )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             }

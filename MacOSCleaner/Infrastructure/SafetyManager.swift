@@ -1,6 +1,6 @@
 import Foundation
 
-public enum SafetyError: Error, Equatable, LocalizedError {
+public enum SafetyError: Error, Equatable, LocalizedError, Sendable {
     case pathNormalizationFailed
     case symlinkEscapeAttempted
     case protectedPath(String)
@@ -203,6 +203,7 @@ public struct SafetyManager: Sendable {
 
         var defaultExceptions: [String] = [
             "/Library/Application Support",
+            "/Library/Developer/CommandLineTools",
             "/Library/LaunchAgents",
             "/Library/LaunchDaemons",
             "/Library/Receipts",
@@ -503,6 +504,10 @@ public struct SafetyManager: Sendable {
                         }
                     }
                 }
+            }
+
+            if Self.isVirtualizationUserDataResidual(p, homeVariants: homeVariants, policy: policy) {
+                continue
             }
 
             // Custom exceptions never override immutable system / shared roots themselves.
@@ -1058,6 +1063,34 @@ public struct SafetyManager: Sendable {
             }
         }
         return false
+    }
+
+    /// Allows deleting VM/container user data under Documents, Desktop, or /Users/Shared
+    /// only when uninstalling the owning virtualization app.
+    public static func isVirtualizationUserDataResidual(
+        _ path: String,
+        homeVariants: [String],
+        policy: DeletionPolicy
+    ) -> Bool {
+        guard case .uninstallApp(let rawBundleID) = policy,
+              let bundleID = rawBundleID?.lowercased(),
+              !bundleID.isEmpty else {
+            return false
+        }
+
+        let lowerPath = NormalizedPath.lowercaseKey(path)
+        let allowedRoots = homeVariants.flatMap { h -> [String] in
+            let lowerHome = NormalizedPath.lowercaseKey(h)
+            return ["\(lowerHome)/documents", "\(lowerHome)/desktop"]
+        } + ["/users/shared"]
+        guard allowedRoots.contains(where: { lowerPath.hasPrefix($0 + "/") }) else {
+            return false
+        }
+
+        guard let profile = VirtualizationAppProfile.matching(bundleID: bundleID) else {
+            return false
+        }
+        return profile.matchesUserDataPath(lowerPath)
     }
 
     /// Regenerable build/cache dirs under common project roots.

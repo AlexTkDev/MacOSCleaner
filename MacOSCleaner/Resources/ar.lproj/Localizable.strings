@@ -321,16 +321,16 @@
 "cleanup_rescan" = "إعادة الفحص";
 "cleanup_cleaning" = "جارٍ التنظيف…";
 "cleanup_ready" = "جاهز للتنظيف";
-"cleanup_ready_sub" = "افحص النظام للعثور على ذاكرات مؤقتة وملفات مؤقتة يمكن إزالتها بأمان.";
-"cleanup_base_section_title" = "التنظيف الأساسي (افتراضي)";
+"cleanup_ready_sub" = "افحص النظام للعثور على ذاكرات مؤقتة وسجلات وملفات مؤقتة يمكن إزالتها بأمان";
+"cleanup_base_section_title" = "التنظيف الأساسي · افتراضي";
 "cleanup_base_system_cache" = "ذاكرة النظام المؤقتة";
 "cleanup_base_app_logs" = "سجلات التطبيقات";
 "cleanup_base_browser_cache" = "ذاكرة المتصفح المؤقتة";
-"cleanup_base_trash" = "سلة المهملات (إذا فُعّلت في الإعدادات)";
+"cleanup_base_trash" = "سلة المهملات";
 "cleanup_badge_password" = "كلمة السر";
-"cleanup_additional_options" = "خيارات تنظيف إضافية";
+"cleanup_additional_options" = "خيارات إضافية";
 "cleanup_option_ds_store" = "تنظيف ملفات .DS_Store";
-"cleanup_option_ds_store_sub" = "يزيل ملفات البيانات الوصفية التي ينشئها النظام في المجلدات.";
+"cleanup_option_ds_store_sub" = "يزيل ملفات بيانات macOS الوصفية من المجلدات";
 "cleanup_option_maven" = "تنظيف مستودع Maven ‏(~/.m2/repository)";
 "cleanup_option_maven_sub" = "يزيل اعتماديات Maven المنزّلة. تُعاد تنزيلها عند البناء التالي.";
 "cleanup_option_modcache" = "تنظيف ذاكرة وحدات Go المؤقتة (GOMODCACHE)";
@@ -437,10 +437,10 @@
 "uninstaller_tab_apps" = "التطبيقات";
 "uninstaller_tab_leftovers" = "البقايا";
 "uninstaller_leftovers_hero_title" = "فحص الملفات المتبقية";
-"uninstaller_leftovers_hero_subtitle" = "اعثر على ذاكرات التخزين المؤقت والتفضيلات وملفات الدعم المتبقية من التطبيقات المُزالة وأزلها.";
+"uninstaller_leftovers_hero_subtitle" = "اعثر على ذاكرات التخزين المؤقت والتفضيلات وملفات الدعم المتبقية من التطبيقات المحذوفة وأزلها";
 "uninstaller_start_leftover_scan" = "فحص البقايا";
 "uninstaller_scanning_leftovers" = "جارٍ فحص الملفات المتبقية…";
-"uninstaller_no_leftovers_title" = "لم يُعثر على بقايا";
+"uninstaller_no_leftovers_title" = "لم يتم العثور على ملفات متبقية";
 "uninstaller_no_leftovers_subtitle" = "نظامك خالٍ من بقايا التطبيقات اليتيمة.";
 "uninstaller_leftovers_found_count" = "تم العثور على %lld عنصرًا متبقيًا";
 "uninstaller_filter_all" = "الكل";
@@ -453,6 +453,8 @@
 "uninstaller_evidence_why_flagged" = "لماذا وُسم هذا؟";
 "uninstaller_leftovers_cleaned_notification" = "تم تنظيف %lld عنصرًا متبقيًا (تم تحرير %@)";
 "orphaned_cleanup_failed_count" = "فشل حذف %lld من العناصر المتبقية.";
+"orphaned_cleanup_requires_admin" = "\"%@\" موجود في موقع نظام ويتطلب صلاحيات المسؤول.";
+"uninstaller_orphan_group_items" = "%lld عناصر";
 
 /* Processes View */
 "menu_processes" = "العمليات";
@@ -809,7 +811,7 @@
 "uninstaller_ai_failed" = "الذكاء الاصطناعي غير متاح أو تعذر إنشاء الوصف.";
 
 "cleanup_option_tm_snapshots" = "لقطات Time Machine";
-"cleanup_option_tm_snapshots_sub" = "يحذف لقطات APFS المحلية بأمان لتحرير المساحة القابلة للإزالة (يتطلب كلمة السر).";
+"cleanup_option_tm_snapshots_sub" = "يحذف لقطات APFS المحلية لتفريغ المساحة القابلة للإخلاء";
 
 /* New Settings Redesign */
 "settings_category_overview" = "نظرة عامة";
@@ -1215,6 +1217,8 @@
 "uninstaller_orphan_cat_containers" = "الحاويات";
 "uninstaller_orphan_cat_developer" = "المطور";
 "uninstaller_orphan_cat_launch_agents" = "وكلاء التشغيل";
+"uninstaller_orphan_cat_cookies" = "ملفات تعريف الارتباط";
+"uninstaller_orphan_cat_receipts" = "الإيصالات";
 "uninstaller_orphan_cat_other" = "أخرى";
 "uninstaller_evidence_score" = "النتيجة: %lld";
 
@@ -1248,3 +1252,176 @@
 "disk_analyzer_error_in_use" = "الملف قيد الاستخدام حاليًا بواسطة macOS أو عملية أخرى.";
 "disk_analyzer_error_protected_path" = "محمي بموجب قواعد الأمان (%@).";
 "disk_analyzer_error_permission_denied" = "لا توجد أذونات كافية لتعديل هذا العنصر.";
+
+/* Uninstaller deletion errors & App Management (3.2.0) */
+"trash_error_application_running" = "التطبيق قيد التشغيل حالياً: %@";
+"trash_error_disk_image_mounted" = "صورة القرص محمّلة حالياً: %@";
+"trash_error_item_in_use" = "العنصر قيد الاستخدام حالياً: %@";
+"trash_error_permission_denied" = "الأذونات غير كافية لـ: %@";
+"trash_error_app_management_required" = "مطلوب إذن إدارة التطبيقات لتعديل %@.";
+"trash_error_protected_path" = "مسار محمي: %@";
+"trash_error_item_not_found" = "العنصر غير موجود: %@";
+"trash_error_admin_cancelled" = "تم إلغاء تفويض المسؤول.";
+"uninstaller_permission_hint" = "حظر macOS هذا التغيير. اسمح لهذا التطبيق في إدارة التطبيقات، وامنح الوصول الكامل إلى القرص إذا لزم الأمر، ثم حاول مرة أخرى.";
+"uninstaller_open_app_management" = "فتح إدارة التطبيقات";
+"uninstaller_open_full_disk_access" = "فتح الوصول الكامل إلى القرص";
+"privacy_tcc_service_app_management" = "إدارة التطبيقات";
+
+/* FDA matrix and scan exclusions (3.2.0) */
+"fda_matrix_title" = "المناطق المحمية";
+"fda_scope_safari" = "Safari";
+"fda_scope_mail" = "البريد";
+"fda_scope_messages" = "الرسائل";
+"fda_scope_iosBackups" = "نسخ iPhone الاحتياطية";
+"fda_scope_appContainers" = "حاويات التطبيقات";
+"fda_scope_systemTCC" = "قاعدة خصوصية النظام";
+"settings_scan_exclusions_title" = "استثناءات الفحص (المجلدات والأقسام)";
+"settings_scan_exclusions_sub" = "تخطَّ المجلدات المحددة ومناطق FDA الجزئي والأقراص الخارجية أثناء الفحص والفهرسة";
+"settings_scan_exclusions_add" = "إضافة مجلد أو قرص…";
+"settings_scan_exclusions_presets" = "إعدادات FDA الجزئي المسبقة";
+"settings_scan_exclusions_empty" = "لا توجد مجلدات أو أقراص مستثناة.";
+"settings_scan_exclusions_remove" = "إزالة الاستثناء";
+"disk_analyzer_skipped_exclusions" = "تم تخطي %lld مجلد أو قرص مستثنى.";
+"cleanup_ios_backup_encrypted" = "مشفّر";
+"cleanup_large_file_unused_days" = "لم يُفتح منذ %lld يومًا";
+"cleanup_large_file_unused_months" = "لم يُفتح منذ %lld شهرًا";
+"cleanup_large_threshold_label" = "حد الملفات الكبيرة";
+"cleanup_large_threshold_sub" = "إظهار الملفات بهذا الحجم أو أكبر في الملفات الكبيرة والقديمة";
+"cleanup_large_threshold_50" = "50 م.ب";
+"cleanup_large_threshold_100" = "100 م.ب";
+"cleanup_large_threshold_500" = "500 م.ب";
+"dashboard_available" = "المتاح";
+"dashboard_disk_breakdown" = "فارغ %@ · قابل للإزالة %@";
+"dashboard_purgeable_help" = "قابل للإزالة: لقطات Time Machine وذاكرات النظام المؤقتة. المتاح = الفارغ + القابل للإزالة.";
+"fda_banner_open" = "فتح الوصول الكامل إلى القرص";
+"disk_analyzer_inaccessible_folders" = "مجلدات تم تخطيها بسبب الأذونات";
+"disk_analyzer_inaccessible_count" = "تم تخطي %lld مجلد بدون إذن";
+"disk_analyzer_hidden_space" = "مساحة غير مفحوصة: %@";
+"duplicate_badge_clone" = "APFS Clone";
+"duplicate_badge_hardlink" = "Hardlink";
+"duplicate_clone_help" = "هذا الملف يشارك كتل APFS مع نسخة أخرى. حذف نسخة واحدة يحرر البايتات الفريدة فقط حتى تُحذف كل النسخ.";
+"duplicate_hardlink_help" = "هذا المسار اسم آخر لنفس inode. حذف رابط واحد يحرر 0 بايت حتى تُحذف كل الروابط.";
+"dashboard_purgeable" = "قابل للإزالة";
+"uninstaller_sort_size" = "الحجم";
+"uninstaller_sort_last_used" = "آخر استخدام";
+"uninstaller_sort_name" = "الاسم";
+"uninstaller_filter_unused" = "غير مستخدم %lld شهر";
+"uninstaller_filter_intel" = "Intel / Rosetta";
+"uninstaller_reset_data" = "إعادة تعيين البيانات…";
+"uninstaller_reset_confirm_title" = "إعادة تعيين بيانات التطبيق؟";
+"uninstaller_reset_confirm_trash" = "هل تريد إنهاء %1$@ ونقل %2$lld من الملفات المرتبطة المحددة (ذاكرات التخزين المؤقت والتفضيلات والحاويات) إلى سلة المهملات؟ سيبقى التطبيق مثبتًا.";
+"uninstaller_reset_confirm_perm" = "هل تريد إنهاء %1$@ وحذف %2$lld من الملفات المرتبطة المحددة (ذاكرات التخزين المؤقت والتفضيلات والحاويات) نهائيًا؟ سيبقى التطبيق مثبتًا.";
+"dashboard_manage_storage" = "إدارة التخزين";
+"dashboard_manage_storage_help" = "فتح إعدادات تخزين macOS";
+"dashboard_clean" = "تنظيف";
+"dashboard_clean_help" = "فتح التنظيف لاستعادة الذاكرات المؤقتة واللقطات";
+"dashboard_reclaimable" = "قابل للاسترداد";
+"dashboard_total_free" = "إجمالي الفارغ";
+"dashboard_free_help" = "المساحة الفارغة فعليًا. المتاح = الفارغ + القابل للإزالة.";
+"dashboard_available_help" = "المتاح = الفارغ + القابل للإزالة. كما في Finder.";
+"dashboard_deleted_format" = "تم حذف %@";
+"dashboard_deleted_of_format" = "تم حذف %1$@ (%2$lld%% من %3$@)";
+"dashboard_scope_cache" = "ذاكرة التخزين المؤقت";
+"dashboard_scope_total" = "الإجمالي";
+"dashboard_breakdown_line" = "• %1$@ %2$@";
+
+/* Disk Analyzer idle redesign */
+"disk_analyzer_idle_title" = "تحليل مساحة القرص";
+"disk_analyzer_idle_subtitle" = "أسقط أي مجلد هنا أو اختر موقعًا أدناه لفحص الملفات والمجلدات الكبيرة";
+"disk_analyzer_scan_home" = "فحص المجلد الرئيسي";
+"disk_analyzer_quick_locations" = "مواقع سريعة";
+"disk_analyzer_fda_disabled" = "الوصول الكامل إلى القرص معطّل.";
+"disk_analyzer_fda_skipped" = "سيتم تخطي مجلدات النظام والتطبيقات المحمية.";
+"disk_analyzer_open_settings" = "فتح الإعدادات";
+"disk_analyzer_home_directory" = "المجلد الرئيسي";
+"disk_analyzer_applications" = "التطبيقات";
+"disk_analyzer_volume_used" = "%@ مستخدم · /";
+"disk_analyzer_volume_fallback" = "Macintosh HD";
+"disk_analyzer_new_analysis" = "تحليل جديد";
+"disk_analyzer_location_unavailable" = "هذا المجلد غير متاح.";
+
+/* Duplicate Finder redesign */
+"duplicate_idle_title" = "العثور على الملفات المكررة";
+"duplicate_idle_subtitle" = "أسقط مجلدًا هنا أو اختر موقعًا أدناه لاكتشاف الملفات المتطابقة واستعادة المساحة";
+"duplicate_folder_pictures" = "الصور";
+"duplicate_rescan" = "إعادة الفحص";
+"duplicate_choose_another" = "اختيار مجلد آخر...";
+"duplicate_new_search" = "بحث جديد";
+"duplicate_empty_scanned" = "تم فحص %@";
+"duplicate_fda_skipped_results" = "تم تخطي بعض المجلدات المحمية.";
+"duplicate_groups_header_one" = "مجموعة واحدة";
+"duplicate_groups_header_few" = "%ld مجموعات";
+"duplicate_groups_header_other" = "%ld مجموعات";
+"duplicate_files_selected_none" = "لم يتم تحديد ملفات";
+"duplicate_files_selected_one" = "تم تحديد ملف واحد";
+"duplicate_files_selected_few" = "تم تحديد %ld ملفات";
+"duplicate_files_selected_other" = "تم تحديد %ld ملفات";
+"duplicate_select_copies_hint" = "حدد النسخ لنقلها إلى سلة المهملات";
+"duplicate_reclaimable" = "%@ قابل للاستعادة";
+"duplicate_reclaimable_clone_one" = "%@ قابل للاستعادة (نسخة APFS)";
+"duplicate_reclaimable_clone_other" = "%@ قابل للاستعادة (نسخ APFS)";
+"duplicate_clone_shared_blocks" = "نسخ APFS تتشارك كتل القرص (%@ قابل للاستعادة)";
+"duplicate_copies_header" = "النسخ (%ld)";
+"duplicate_copies_selected" = "تم تحديد %ld";
+"duplicate_clear_selection" = "مسح";
+"duplicate_clear_filter" = "مسح عامل التصفية";
+"duplicate_filter_empty_title" = "لا توجد مكررات مطابقة";
+"duplicate_copy_size_one" = "نسخة واحدة · %@";
+"duplicate_copy_size_few" = "%ld نسخ · %@";
+"duplicate_copy_size_other" = "%ld نسخ · %@";
+
+/* Uninstaller Reset Data explanation */
+"uninstaller_reset_data_caption" = "يزيل ذاكرات التخزين المؤقت والتفضيلات والحاويات المحددة. يبقى التطبيق مثبتًا.";
+"uninstaller_reset_data_help_trash" = "يزيل الملفات المرتبطة المحددة (ذاكرات التخزين المؤقت والتفضيلات والحاويات وما شابه) ويُبقي التطبيق مثبتًا. يُنهى التطبيق أولًا. تذهب الملفات إلى سلة المهملات ما لم يكن الحذف النهائي مفعّلًا في الإعدادات.";
+"uninstaller_reset_data_help_perm" = "يزيل الملفات المرتبطة المحددة (ذاكرات التخزين المؤقت والتفضيلات والحاويات وما شابه) ويُبقي التطبيق مثبتًا. يُنهى التطبيق أولًا. تُحذف الملفات نهائيًا لأن هذا الإعداد مفعّل.";
+
+/* Cleanup idle redesign */
+"cleanup_base_system_cache_sub" = "ذاكرات النظام والتطبيقات المؤقتة";
+"cleanup_base_app_logs_sub" = "سجلات التشخيص";
+"cleanup_base_browser_cache_sub" = "بيانات المتصفح";
+"cleanup_base_trash_enabled" = "مفعّل في الإعدادات";
+"cleanup_base_trash_disabled" = "معطّل في الإعدادات";
+"cleanup_base_trash_help" = "التغيير في الإعدادات";
+"cleanup_categories_count_one" = "فئة واحدة";
+"cleanup_categories_count_few" = "%ld فئات";
+"cleanup_categories_count_other" = "%ld فئات";
+"cleanup_categories_active_of" = "%lld من %lld نشط";
+
+/* Uninstaller redesign */
+"uninstaller_filter_unused_short" = "غير مستخدم %lld شهر";
+"uninstaller_filter_intel_short" = "Intel";
+"uninstaller_drop_title" = "أسقط ملف .app هنا للفحص";
+"uninstaller_drop_subtitle" = "أو اختر تطبيقًا من القائمة على اليسار";
+"uninstaller_choose_app" = "اختيار .app...";
+"uninstaller_discovering_related" = "جارٍ اكتشاف الملفات المرتبطة…";
+"uninstaller_tier_selected_summary" = "تم تحديد %lld من %lld · %@";
+"uninstaller_reveal_in_finder" = "إظهار في Finder";
+"uninstaller_open_cleanup_chevron" = "فتح Smart Cleanup >";
+"uninstaller_badge_permanent" = "دائم · بدون سلة المهملات";
+"uninstaller_badge_reversible" = "قابل للتراجع · إلى سلة المهملات";
+"uninstaller_reclaim_amount" = "%@ قابل للاستعادة";
+"uninstaller_footer_bundle_only" = "حزمة التطبيق فقط";
+"uninstaller_footer_app_only" = "التطبيق %@ فقط";
+"uninstaller_footer_app_plus_related" = "التطبيق %@ + %lld عناصر مرتبطة";
+"uninstaller_button_uninstall_short" = "إلغاء التثبيت";
+"uninstaller_explain" = "شرح";
+"uninstaller_manage_privacy" = "إدارة >";
+"uninstaller_item_count_one" = "عنصر واحد";
+"uninstaller_item_count_few" = "%ld عناصر";
+"uninstaller_item_count_other" = "%ld عناصر";
+"uninstaller_items_selected_none" = "لم يتم تحديد عناصر";
+"uninstaller_items_selected_one" = "تم تحديد عنصر واحد";
+"uninstaller_items_selected_few" = "تم تحديد %ld عناصر";
+"uninstaller_items_selected_other" = "تم تحديد %ld عناصر";
+"uninstaller_apps_count_one" = "تطبيق واحد";
+"uninstaller_apps_count_few" = "%ld تطبيقات";
+"uninstaller_apps_count_other" = "%ld تطبيقات";
+"uninstaller_confidence_levels" = "مستويات الثقة";
+"uninstaller_confidence_guaranteed_sub" = "ملفات تطبيقات يتيمة مؤكدة";
+"uninstaller_confidence_likely_sub" = "بيانات مطابقة لتطبيقات محذوفة";
+"uninstaller_confidence_possible_sub" = "راجع بعناية قبل الحذف";
+"uninstaller_leftovers_search" = "ابحث في البقايا بالاسم أو bundle ID أو المسار...";
+"uninstaller_rescan" = "إعادة الفحص";
+"uninstaller_sort_confidence" = "الثقة";
+"uninstaller_bypasses_trash" = "بدون سلة المهملات";
+"uninstaller_clean_selected" = "تنظيف المحدد";

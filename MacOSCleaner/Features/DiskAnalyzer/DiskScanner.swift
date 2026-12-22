@@ -1,6 +1,18 @@
 import Foundation
 import OSLog
 
+public struct DiskScanReport: Sendable {
+    public let rootItem: DiskItem
+    public let inaccessibleURLs: [URL]
+    public let userExcludedCount: Int
+
+    public init(rootItem: DiskItem, inaccessibleURLs: [URL], userExcludedCount: Int) {
+        self.rootItem = rootItem
+        self.inaccessibleURLs = inaccessibleURLs
+        self.userExcludedCount = userExcludedCount
+    }
+}
+
 public actor DiskScanner {
     private let logger = Logger(subsystem: "input.MacOSCleaner", category: "DiskScanner")
     
@@ -12,24 +24,28 @@ public actor DiskScanner {
     public init() {}
     
     /// Scans a directory and returns its hierarchical tree rooted at `directoryURL`.
+    public private(set) var lastSkippedExclusionCount = 0
+
     public func scan(
         directoryURL: URL,
         onProgress: @Sendable @escaping (String) -> Void
-    ) async throws -> DiskItem {
+    ) async throws -> DiskScanReport {
         let policy = ScanResourcePolicy.current
         let rootURL = directoryURL.standardizedFileURL
-        return await ScanActivity.run(policy: policy, reason: "Scanning disk space at \(directoryURL.lastPathComponent)") {
+        let result = await ScanActivity.run(policy: policy, reason: "Scanning disk space at \(directoryURL.lastPathComponent)") {
             await BlockingIO.run(qos: policy.dispatchQoS) { cancelFlag in
                 Self.scanSynchronously(rootURL: rootURL, cancelFlag: cancelFlag, onProgress: onProgress)
             }
         }
+        lastSkippedExclusionCount = result.userExcludedCount
+        return result
     }
 
     private nonisolated static func scanSynchronously(
         rootURL: URL,
         cancelFlag: CancellationFlag,
         onProgress: @Sendable (String) -> Void
-    ) -> DiskItem {
+    ) -> DiskScanReport {
         let fm = FileManager.default
         let keys: [URLResourceKey] = [
             .isDirectoryKey,
@@ -47,20 +63,38 @@ public actor DiskScanner {
         var seenHardlinkIDs = Set<HardlinkKey>()
         var seenFileURLs = Set<URL>()
 
+        let issues = ScanIssueBox()
         guard let enumerator = fm.enumerator(
             at: rootURL,
             includingPropertiesForKeys: keys,
             options: [.skipsHiddenFiles],
-            errorHandler: { _, _ in true }
+            errorHandler: { url, error in
+                if Self.isPermissionError(error) {
+                    issues.addInaccessible(url)
+                }
+                return true
+            }
         ) else {
-            return rootNode.toDiskItem()
+            if Self.isPermissionDenied(rootURL) {
+                issues.addInaccessible(rootURL)
+            }
+            return DiskScanReport(rootItem: rootNode.toDiskItem(), inaccessibleURLs: issues.collapsed(), userExcludedCount: 0)
         }
 
         var count = 0
+        var skippedExclusions = 0
 
         while let fileURL = enumerator.nextObject() as? URL {
             if cancelFlag.isCancelled { break }
             let standardURL = fileURL.standardizedFileURL
+
+            if UserScanExclusions.isExcluded(standardURL) {
+                skippedExclusions += 1
+                if (try? standardURL.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+                    enumerator.skipDescendants()
+                }
+                continue
+            }
 
             if FileManager.shouldExclude(url: standardURL) {
                 if (try? standardURL.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
@@ -153,7 +187,34 @@ public actor DiskScanner {
             }
         }
 
-        return rootNode.toDiskItem()
+        return DiskScanReport(
+            rootItem: rootNode.toDiskItem(),
+            inaccessibleURLs: issues.collapsed(),
+            userExcludedCount: skippedExclusions
+        )
+    }
+
+    static func isPermissionError(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSCocoaErrorDomain, nsError.code == NSFileReadNoPermissionError {
+            return true
+        }
+        if nsError.domain == NSPOSIXErrorDomain, nsError.code == Int(EPERM) || nsError.code == Int(EACCES) {
+            return true
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? Error {
+            return isPermissionError(underlying)
+        }
+        return false
+    }
+
+    private static func isPermissionDenied(_ url: URL) -> Bool {
+        do {
+            _ = try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil)
+            return false
+        } catch {
+            return isPermissionError(error)
+        }
     }
 
     private nonisolated static func getOrCreateDirectoryNode(
@@ -275,6 +336,32 @@ public actor DiskScanner {
         guard lstat(url.path, &st) == 0 else { return size }
         let key = HardlinkKey(dev: st.st_dev, ino: st.st_ino)
         return seenHardlinkIDs.insert(key).inserted ? size : 0
+    }
+}
+
+private final class ScanIssueBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var inaccessible: [URL] = []
+
+    func addInaccessible(_ url: URL) {
+        lock.lock()
+        inaccessible.append(url.standardizedFileURL)
+        lock.unlock()
+    }
+
+    func collapsed() -> [URL] {
+        lock.lock()
+        let urls = inaccessible
+        lock.unlock()
+        let sorted = urls.sorted { $0.path.count < $1.path.count }
+        var kept: [URL] = []
+        for url in sorted {
+            if kept.contains(where: { url.path == $0.path || url.path.hasPrefix($0.path + "/") }) {
+                continue
+            }
+            kept.append(url)
+        }
+        return kept
     }
 }
 

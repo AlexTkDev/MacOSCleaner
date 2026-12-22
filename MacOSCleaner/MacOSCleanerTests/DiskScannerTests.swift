@@ -36,7 +36,7 @@ final class DiskScannerTests: XCTestCase {
         try Data(repeating: 0x43, count: 50000).write(to: file4)
         
         let scanner = DiskScanner()
-        let root = try await scanner.scan(directoryURL: tempDir) { _ in }
+        let root = try await scanner.scan(directoryURL: tempDir) { _ in }.rootItem
         
         XCTAssertEqual(root.url.standardizedFileURL, tempDir.standardizedFileURL)
         XCTAssertTrue(root.isDirectory)
@@ -70,7 +70,7 @@ final class DiskScannerTests: XCTestCase {
         try Data(repeating: 0xAA, count: 30000).write(to: binary)
         
         let scanner = DiskScanner()
-        let root = try await scanner.scan(directoryURL: tempDir) { _ in }
+        let root = try await scanner.scan(directoryURL: tempDir) { _ in }.rootItem
         
         let children = root.children ?? []
         XCTAssertEqual(children.count, 1)
@@ -199,7 +199,7 @@ final class DiskScannerTests: XCTestCase {
         try FileManager.default.linkItem(at: archiveOriginal, to: archiveHardlink)
 
         let scanner = DiskScanner()
-        let root = try await scanner.scan(directoryURL: tempDir) { _ in }
+        let root = try await scanner.scan(directoryURL: tempDir) { _ in }.rootItem
 
         let apps = root.allDescendantFiles(matching: .apps)
         XCTAssertEqual(apps.map(\.name), ["Runner.app"])
@@ -428,5 +428,76 @@ final class DiskScannerTests: XCTestCase {
         let permError = NSError(domain: NSPOSIXErrorDomain, code: Int(EACCES))
         XCTAssertEqual(DiskAnalyzerViewModel.failureReason(for: busyError, url: dmgURL), .itemInUse)
         XCTAssertEqual(DiskAnalyzerViewModel.failureReason(for: permError, url: dmgURL), .permissionDenied)
+    }
+
+    func testDiskScanner_recordsInaccessibleFoldersAndUserExclusions() async throws {
+        let locked = tempDir.appendingPathComponent("Locked", isDirectory: true)
+        let nested = locked.appendingPathComponent("Nested", isDirectory: true)
+        let excluded = tempDir.appendingPathComponent("Excluded", isDirectory: true)
+        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: excluded, withIntermediateDirectories: true)
+        try Data(repeating: 0x11, count: 1024).write(to: nested.appendingPathComponent("secret.bin"))
+        try Data(repeating: 0x22, count: 1024).write(to: excluded.appendingPathComponent("skip.bin"))
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path)
+        }
+
+        UserScanExclusions.replace([excluded.path])
+        defer { UserScanExclusions.replace([]) }
+
+        let scanner = DiskScanner()
+        let report = try await scanner.scan(directoryURL: tempDir) { _ in }
+        XCTAssertGreaterThanOrEqual(report.userExcludedCount, 1)
+        XCTAssertTrue(
+            report.inaccessibleURLs.contains { $0.standardizedFileURL.path == locked.standardizedFileURL.path },
+            "Locked folder must be reported as inaccessible"
+        )
+        XCTAssertFalse(
+            report.inaccessibleURLs.contains { $0.path.contains("/Locked/Nested") },
+            "Nested inaccessible paths must collapse to the top locked parent"
+        )
+        XCTAssertFalse((report.rootItem.children ?? []).contains { $0.name == "Excluded" })
+    }
+
+    func testResolvedScanDirectory_prefersFirstFolderAndUsesParentForFiles() throws {
+        let folder = tempDir.appendingPathComponent("DropFolder", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let file = tempDir.appendingPathComponent("note.txt")
+        try "hello".write(to: file, atomically: true, encoding: .utf8)
+        let missing = tempDir.appendingPathComponent("missing-folder", isDirectory: true)
+
+        XCTAssertEqual(
+            DiskAnalyzerViewModel.resolvedScanDirectory(from: [missing, folder, file])?.standardizedFileURL,
+            folder.standardizedFileURL
+        )
+        XCTAssertEqual(
+            DiskAnalyzerViewModel.resolvedScanDirectory(from: [file])?.standardizedFileURL,
+            tempDir.standardizedFileURL
+        )
+        XCTAssertNil(DiskAnalyzerViewModel.resolvedScanDirectory(from: [missing]))
+    }
+
+    @MainActor
+    func testDiskAnalyzerViewModel_resetAndUnavailableLocation() {
+        let viewModel = DiskAnalyzerViewModel()
+        XCTAssertTrue(viewModel.isIdle)
+
+        viewModel.startScanIfAvailable(for: tempDir.appendingPathComponent("no-such-dir", isDirectory: true))
+        XCTAssertTrue(viewModel.isIdle)
+        XCTAssertEqual(viewModel.locationErrorMessage, "disk_analyzer_location_unavailable".localized)
+
+        viewModel.startScan(for: tempDir)
+        XCTAssertFalse(viewModel.isIdle)
+        viewModel.resetToIdle()
+        XCTAssertTrue(viewModel.isIdle)
+        XCTAssertNil(viewModel.rootURL)
+        XCTAssertNil(viewModel.locationErrorMessage)
+    }
+
+    func testLoadVolumeSummary_readsRootVolume() {
+        let summary = DiskAnalyzerViewModel.loadVolumeSummary()
+        XCTAssertTrue(summary.isLoaded)
+        XCTAssertGreaterThan(summary.usedBytes, 0)
     }
 }

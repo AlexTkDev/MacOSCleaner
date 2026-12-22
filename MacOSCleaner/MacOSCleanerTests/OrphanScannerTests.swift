@@ -18,13 +18,58 @@ final class OrphanScannerTests: XCTestCase {
         mockRunner = MockCommandRunner()
         plistCache = PlistContentCache()
         codesignCache = CodesignCache()
-        scanner = OrphanScanner(
+        scanner = try makeScanner()
+    }
+
+    private func makeScanner(
+        installedApps: [(name: String, bundleID: String)] = [],
+        cellarDirectories: [URL]? = nil
+    ) throws -> OrphanScanner {
+        let appsDir = fileSystemContext.allowedRoots[0].appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: appsDir, withIntermediateDirectories: true)
+        for app in installedApps {
+            try writeAppBundle(named: app.name, bundleID: app.bundleID, in: appsDir)
+        }
+        let cellar = cellarDirectories ?? [
+            fileSystemContext.allowedRoots[0].appendingPathComponent("EmptyCellar", isDirectory: true)
+        ]
+        for dir in cellar {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        let discovery = AppDiscovery(
+            commandRunner: CommandRunner(),
+            homebrewCellarDirectories: cellar,
+            searchDirectories: [appsDir]
+        )
+        return OrphanScanner(
             safetyManager: safetyManager,
             commandRunner: CommandRunner(),
             fileSystemContext: fileSystemContext,
             codesignCache: codesignCache,
-            plistCache: plistCache
+            plistCache: plistCache,
+            appDiscovery: discovery,
+            homebrewCellarDirectories: cellar
         )
+    }
+
+    @discardableResult
+    private func writeAppBundle(named name: String, bundleID: String, in directory: URL) throws -> URL {
+        let appURL = directory.appendingPathComponent("\(name).app", isDirectory: true)
+        let contents = appURL.appendingPathComponent("Contents", isDirectory: true)
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let plist: [String: Any] = [
+            "CFBundleIdentifier": bundleID,
+            "CFBundleName": name,
+            "CFBundleExecutable": name,
+        ]
+        let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try data.write(to: contents.appendingPathComponent("Info.plist"))
+        return appURL
+    }
+
+    private func writePayload(at url: URL, bytes: Int = 8192) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(repeating: 0xAB, count: bytes).write(to: url)
     }
 
     override func tearDownWithError() throws {
@@ -103,14 +148,7 @@ final class OrphanScannerTests: XCTestCase {
         )
         try plistData.write(to: plistURL)
 
-        let customScanner = OrphanScanner(
-            safetyManager: safetyManager,
-            commandRunner: CommandRunner(),
-            fileSystemContext: fileSystemContext,
-            codesignCache: codesignCache,
-            plistCache: plistCache,
-            homebrewCellarDirectories: [cellar]
-        )
+        let customScanner = try makeScanner(cellarDirectories: [cellar])
 
         let orphans = try await customScanner.scanOrphans()
         XCTAssertFalse(
@@ -141,14 +179,7 @@ final class OrphanScannerTests: XCTestCase {
         )
         try plistData.write(to: plistURL)
 
-        let customScanner = OrphanScanner(
-            safetyManager: safetyManager,
-            commandRunner: CommandRunner(),
-            fileSystemContext: fileSystemContext,
-            codesignCache: codesignCache,
-            plistCache: plistCache,
-            homebrewCellarDirectories: [emptyCellar]
-        )
+        let customScanner = try makeScanner(cellarDirectories: [emptyCellar])
 
         let orphans = try await customScanner.scanOrphans()
         XCTAssertFalse(
@@ -175,14 +206,7 @@ final class OrphanScannerTests: XCTestCase {
         )
         try plistData.write(to: plistURL)
 
-        let customScanner = OrphanScanner(
-            safetyManager: safetyManager,
-            commandRunner: CommandRunner(),
-            fileSystemContext: fileSystemContext,
-            codesignCache: codesignCache,
-            plistCache: plistCache,
-            homebrewCellarDirectories: [emptyCellar]
-        )
+        let customScanner = try makeScanner(cellarDirectories: [emptyCellar])
 
         let orphans = try await customScanner.scanOrphans()
         let found = try XCTUnwrap(orphans.first { $0.url.lastPathComponent == "homebrew.mxcl.removedtool.plist" })
@@ -215,6 +239,30 @@ final class OrphanScannerTests: XCTestCase {
         let cacheFolder = OrphanScanner.extractBundleIDAndName(from: URL(fileURLWithPath: "/Users/test/Library/Caches/com.example.MyApp"))
         XCTAssertEqual(cacheFolder.bundleID, "com.example.MyApp")
         XCTAssertEqual(cacheFolder.name, "MyApp")
+
+        let zoom = OrphanScanner.extractBundleIDAndName(from: URL(fileURLWithPath: "/Users/test/Library/Caches/us.zoom.xos"))
+        XCTAssertEqual(zoom.bundleID, "us.zoom.xos")
+        XCTAssertEqual(zoom.name, "Zoom")
+
+        let arc = OrphanScanner.extractBundleIDAndName(from: URL(fileURLWithPath: "/Users/test/Library/HTTPStorages/company.thebrowser.Browser"))
+        XCTAssertEqual(arc.bundleID, "company.thebrowser.Browser")
+        XCTAssertEqual(arc.name, "Browser")
+
+        let byHost = OrphanScanner.extractBundleIDAndName(
+            from: URL(fileURLWithPath: "/Users/test/Library/Preferences/ByHost/us.zoom.xos.A1B2C3D4-E5F6-7890-ABCD-EF1234567890.plist")
+        )
+        XCTAssertEqual(byHost.bundleID, "us.zoom.xos")
+        XCTAssertEqual(byHost.name, "Zoom")
+
+        let sfl = OrphanScanner.extractBundleIDAndName(
+            from: URL(fileURLWithPath: "/Users/test/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.example.widget.sfl3")
+        )
+        XCTAssertEqual(sfl.bundleID, "com.example.widget")
+
+        let cookies = OrphanScanner.extractBundleIDAndName(
+            from: URL(fileURLWithPath: "/Users/test/Library/Cookies/com.example.widget.binarycookies")
+        )
+        XCTAssertEqual(cookies.bundleID, "com.example.widget")
     }
 
     func testOrphanItem_localizedCategory_spanish() {
@@ -257,6 +305,202 @@ final class OrphanScannerTests: XCTestCase {
         XCTAssertFalse(paths.contains("io.sentry"))
         XCTAssertFalse(paths.contains("com.plausiblelabs.crashreporter.data"))
         XCTAssertTrue(paths.contains("com.unknown.deletedtool"))
+    }
+
+    func testScanOrphans_megaVendorSiblingLeftoversAreNotHidden() async throws {
+        let scanner = try makeScanner(installedApps: [("Google Chrome", "com.google.Chrome")])
+        let prefs = testRoot.appendingPathComponent("Library/Preferences/com.google.GoogleEarthPro.plist")
+        try writePayload(at: prefs, bytes: 256)
+        let support = testRoot.appendingPathComponent("Library/Application Support/Google/Google Earth", isDirectory: true)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        try writePayload(at: support.appendingPathComponent("data.bin"))
+
+        let orphans = try await scanner.scanOrphans()
+        XCTAssertTrue(
+            orphans.contains { $0.bundleID == "com.google.GoogleEarthPro" || $0.url.lastPathComponent == "com.google.GoogleEarthPro.plist" },
+            "Uninstalled Google Earth leftovers must remain visible when Chrome is installed"
+        )
+        XCTAssertFalse(
+            orphans.contains { $0.url.lastPathComponent == "Google" },
+            "Vendor hub Google must not be offered while sibling products remain"
+        )
+    }
+
+    func testScanOrphans_githubPrefixDoesNotHideSiblingOrphans() async throws {
+        let scanner = try makeScanner(installedApps: [("Foo", "io.github.foo.App")])
+        let leftover = testRoot.appendingPathComponent("Library/Preferences/io.github.bar.Other.plist")
+        try writePayload(at: leftover, bytes: 256)
+
+        let orphans = try await scanner.scanOrphans()
+        XCTAssertTrue(orphans.contains { $0.bundleID == "io.github.bar.Other" })
+    }
+
+    func testScanOrphans_genericNameTokensDoNotClaimForeignLeftovers() async throws {
+        let scanner = try makeScanner(installedApps: [
+            ("Telegram Desktop", "com.tdesktop.Telegram"),
+            ("Visual Studio Code", "com.microsoft.VSCode"),
+        ])
+        let desktop = testRoot.appendingPathComponent("Library/Application Support/Claude Desktop", isDirectory: true)
+        try FileManager.default.createDirectory(at: desktop, withIntermediateDirectories: true)
+        try writePayload(at: desktop.appendingPathComponent("data.bin"))
+        let studio = testRoot.appendingPathComponent("Library/Application Support/OBS Studio", isDirectory: true)
+        try FileManager.default.createDirectory(at: studio, withIntermediateDirectories: true)
+        try writePayload(at: studio.appendingPathComponent("data.bin"))
+
+        let orphans = try await scanner.scanOrphans()
+        XCTAssertTrue(orphans.contains { $0.url.lastPathComponent == "Claude Desktop" })
+        XCTAssertTrue(orphans.contains { $0.url.lastPathComponent == "OBS Studio" })
+    }
+
+    func testScanOrphans_brokenLaunchAgentIsOrphanLiveAgentIsNot() async throws {
+        let liveBin = fileSystemContext.allowedRoots[0].appendingPathComponent("bin/live-agent")
+        try FileManager.default.createDirectory(at: liveBin.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("#!/bin/sh\n".utf8).write(to: liveBin)
+
+        let agents = testRoot.appendingPathComponent("Library/LaunchAgents", isDirectory: true)
+        try FileManager.default.createDirectory(at: agents, withIntermediateDirectories: true)
+
+        let livePlist = agents.appendingPathComponent("com.example.liveagent.plist")
+        try PropertyListSerialization.data(
+            fromPropertyList: ["Label": "com.example.liveagent", "Program": liveBin.path],
+            format: .xml,
+            options: 0
+        ).write(to: livePlist)
+
+        let missingApp = "/Applications/DeletedOrphanApp.app/Contents/MacOS/DeletedOrphanApp"
+        let brokenPlist = agents.appendingPathComponent("com.example.deletedagent.plist")
+        try PropertyListSerialization.data(
+            fromPropertyList: ["Label": "com.example.deletedagent", "Program": missingApp],
+            format: .xml,
+            options: 0
+        ).write(to: brokenPlist)
+
+        let orphans = try await scanner.scanOrphans()
+        XCTAssertFalse(orphans.contains { $0.url.lastPathComponent == "com.example.liveagent.plist" })
+        let broken = try XCTUnwrap(orphans.first { $0.url.lastPathComponent == "com.example.deletedagent.plist" })
+        XCTAssertGreaterThanOrEqual(broken.confidence, .veryLikely)
+        XCTAssertTrue(broken.isSelected)
+    }
+
+    func testScanOrphans_linksNamedSupportFolderToOrphanBundle() async throws {
+        let prefs = testRoot.appendingPathComponent("Library/Preferences/com.vendor.Widget.plist")
+        try writePayload(at: prefs, bytes: 256)
+        let support = testRoot.appendingPathComponent("Library/Application Support/Widget", isDirectory: true)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        try writePayload(at: support.appendingPathComponent("data.bin"))
+
+        let orphans = try await scanner.scanOrphans()
+        let named = try XCTUnwrap(orphans.first { $0.url.lastPathComponent == "Widget" })
+        XCTAssertEqual(named.bundleID, "com.vendor.Widget")
+        XCTAssertGreaterThanOrEqual(named.confidence, .veryLikely)
+        XCTAssertTrue(named.isSelected)
+    }
+
+    func testScanOrphans_possibleNamedFolderIsUnselectedByDefault() async throws {
+        let support = testRoot.appendingPathComponent("Library/Application Support/Figma", isDirectory: true)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        try writePayload(at: support.appendingPathComponent("data.bin"))
+
+        let orphans = try await scanner.scanOrphans()
+        let named = try XCTUnwrap(orphans.first { $0.url.lastPathComponent == "Figma" })
+        XCTAssertEqual(named.confidence, .possible)
+        XCTAssertFalse(named.isSelected)
+    }
+
+    func testOrphanGroup_groupsByBundleIDAndSumsSize() {
+        let a = OrphanItem(
+            url: URL(fileURLWithPath: "/tmp/a/Library/Preferences/com.example.widget.plist"),
+            name: "Widget",
+            bundleID: "com.example.widget",
+            sizeBytes: 100,
+            category: "Preferences",
+            confidence: .veryLikely,
+            isSelected: true
+        )
+        let b = OrphanItem(
+            url: URL(fileURLWithPath: "/tmp/a/Library/Application Support/Widget"),
+            name: "Widget",
+            bundleID: "com.example.widget",
+            sizeBytes: 50,
+            category: "Application Support",
+            confidence: .possible,
+            isSelected: false
+        )
+        let groups = OrphanGroup.grouping([a, b])
+        XCTAssertEqual(groups.count, 1)
+        XCTAssertEqual(groups[0].totalSizeBytes, 150)
+        XCTAssertEqual(groups[0].maxConfidence, .veryLikely)
+        XCTAssertFalse(groups[0].allSelected)
+    }
+
+    func testExtractBundleIDAndName_rejectsNonReverseDNSVersionedPlist() {
+        let result = OrphanScanner.extractBundleIDAndName(from: URL(fileURLWithPath: "/tmp/Notes 1.2.plist"))
+        XCTAssertNil(result.bundleID)
+    }
+
+    func testScanOrphans_ignoresUnlinkedDotAndXDGDirs() async throws {
+        let aws = testRoot.appendingPathComponent(".aws", isDirectory: true)
+        try FileManager.default.createDirectory(at: aws, withIntermediateDirectories: true)
+        try writePayload(at: aws.appendingPathComponent("credentials"))
+
+        let nvim = testRoot.appendingPathComponent(".config/nvim", isDirectory: true)
+        try FileManager.default.createDirectory(at: nvim, withIntermediateDirectories: true)
+        try writePayload(at: nvim.appendingPathComponent("init.lua"))
+
+        let orphans = try await scanner.scanOrphans()
+        XCTAssertFalse(orphans.contains { $0.url.lastPathComponent == ".aws" })
+        XCTAssertFalse(orphans.contains { $0.url.lastPathComponent == "nvim" })
+    }
+
+    func testScanOrphans_doesNotFlagCLIReceiptWithoutMissingAppOrCluster() async throws {
+        let receiptsDir = testRoot.appendingPathComponent("receipts", isDirectory: true)
+        try FileManager.default.createDirectory(at: receiptsDir, withIntermediateDirectories: true)
+        let receipt = receiptsDir.appendingPathComponent("org.nodejs.node.pkg.plist")
+        try PropertyListSerialization.data(
+            fromPropertyList: [
+                "PackageIdentifier": "org.nodejs.node.pkg",
+                "InstallPrefixPath": "/usr/local",
+            ],
+            format: .xml,
+            options: 0
+        ).write(to: receipt)
+
+        let emptyApps = fileSystemContext.allowedRoots[0].appendingPathComponent("EmptyApps", isDirectory: true)
+        try FileManager.default.createDirectory(at: emptyApps, withIntermediateDirectories: true)
+        let localScanner = OrphanScanner(
+            safetyManager: safetyManager,
+            commandRunner: CommandRunner(),
+            fileSystemContext: fileSystemContext,
+            codesignCache: codesignCache,
+            plistCache: plistCache,
+            appDiscovery: AppDiscovery(
+                commandRunner: CommandRunner(),
+                homebrewCellarDirectories: [],
+                searchDirectories: [emptyApps]
+            ),
+            homebrewCellarDirectories: [],
+            darwinCacheDirectories: [],
+            receiptsDirectory: receiptsDir
+        )
+
+        let orphans = try await localScanner.scanOrphans()
+        XCTAssertFalse(orphans.contains { $0.url.lastPathComponent == "org.nodejs.node.pkg.plist" })
+    }
+
+    func testScanOrphans_respectsUserScanExclusionsInSecondPass() async throws {
+        let defaults = UserDefaults.standard
+        let previous = UserScanExclusions.paths()
+        defer { UserScanExclusions.replace(previous, defaults: defaults) }
+
+        let prefs = testRoot.appendingPathComponent("Library/Preferences/com.vendor.Widget.plist")
+        try writePayload(at: prefs, bytes: 256)
+        let support = testRoot.appendingPathComponent("Library/Application Support/Widget", isDirectory: true)
+        try FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+        try writePayload(at: support.appendingPathComponent("data.bin"))
+
+        UserScanExclusions.replace([support.path], defaults: defaults)
+        let orphans = try await scanner.scanOrphans()
+        XCTAssertFalse(orphans.contains { $0.url.standardizedFileURL.path == support.standardizedFileURL.path })
     }
 }
 

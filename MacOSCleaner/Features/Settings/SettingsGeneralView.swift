@@ -14,6 +14,7 @@ struct SettingsGeneralView: View {
     @State private var notificationStatus: UNAuthorizationStatus = .notDetermined
     @State private var maintenanceService = SystemMaintenanceService()
     @State private var touchIDCommandCopied = false
+    @State private var copyHintTask: Task<Void, Never>?
     @State private var maintenanceAlertMessage: String? = nil
     @State private var showMaintenanceAlert = false
 
@@ -33,6 +34,10 @@ struct SettingsGeneralView: View {
         .onAppear {
             updateNotificationStatus()
             maintenanceService.refreshTouchIDStatus()
+        }
+        .onDisappear {
+            copyHintTask?.cancel()
+            copyHintTask = nil
         }
         .sheet(isPresented: $showInstructionSheet) {
             PermissionsView(permissionsManager: permissionsManager)
@@ -188,6 +193,10 @@ struct SettingsGeneralView: View {
                         }
                     }
 
+                    if case .partial = permissionsManager.accessStatus {
+                        fdaScopeMatrix
+                    }
+
                     if !permissionsManager.hasFullDiskAccess {
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "info.circle")
@@ -228,6 +237,30 @@ struct SettingsGeneralView: View {
             showInstructionSheet = true
         }
         .rowButtonStyle()
+    }
+
+    private var fdaScopeMatrix: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("fda_matrix_title".localized)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            ForEach(FDAScope.allCases) { scope in
+                let granted = permissionsManager.grantedScopes.contains(scope)
+                let denied = permissionsManager.deniedScopes.contains(scope)
+                if granted || denied {
+                    HStack {
+                        Image(systemName: granted ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .foregroundStyle(granted ? Color.green : Color.orange)
+                        Text(scope.localizationKey.localized)
+                            .font(.caption)
+                        Spacer()
+                        Text(granted ? "status_granted".localized : "status_required".localized)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+        }
     }
 
     private var notificationsCard: some View {
@@ -327,7 +360,10 @@ struct SettingsGeneralView: View {
                                             NSPasteboard.general.clearContents()
                                             NSPasteboard.general.setString(cmd, forType: .string)
                                             touchIDCommandCopied = true
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                                            copyHintTask?.cancel()
+                                            copyHintTask = Task {
+                                                try? await Task.sleep(for: .seconds(2))
+                                                guard !Task.isCancelled else { return }
                                                 touchIDCommandCopied = false
                                             }
                                         } label: {

@@ -6,9 +6,16 @@ public struct DiskRingsChartView: View {
     let items: [DiskCategoryItem]
     let totalUsed: Int64
     let totalDisk: Int64
+    let availableDisk: Int64
+    let freeDiskBytes: Int64
+    let purgeableDisk: Int64
+    let volumeSubtitle: String
     let isScanning: Bool
     let completedCategories: Int
     let totalCategories: Int
+    let isCleanupRunning: Bool
+    let onManageStorage: () -> Void
+    let onCleanPurgeable: () -> Void
 
     @State private var hoveredID: String? = nil
     @State private var selectedID: String? = nil
@@ -18,16 +25,30 @@ public struct DiskRingsChartView: View {
         items: [DiskCategoryItem],
         totalUsed: Int64,
         totalDisk: Int64,
+        availableDisk: Int64 = 0,
+        freeDiskBytes: Int64 = 0,
+        purgeableDisk: Int64 = 0,
+        volumeSubtitle: String = "",
         isScanning: Bool = false,
         completedCategories: Int = 0,
-        totalCategories: Int = 0
+        totalCategories: Int = 0,
+        isCleanupRunning: Bool = false,
+        onManageStorage: @escaping () -> Void = {},
+        onCleanPurgeable: @escaping () -> Void = {}
     ) {
         self.items = items
         self.totalUsed = totalUsed
         self.totalDisk = totalDisk
+        self.availableDisk = availableDisk
+        self.freeDiskBytes = freeDiskBytes
+        self.purgeableDisk = purgeableDisk
+        self.volumeSubtitle = volumeSubtitle
         self.isScanning = isScanning
         self.completedCategories = completedCategories
         self.totalCategories = totalCategories
+        self.isCleanupRunning = isCleanupRunning
+        self.onManageStorage = onManageStorage
+        self.onCleanPurgeable = onCleanPurgeable
     }
 
     private var displayItems: [DiskCategoryItem] {
@@ -38,8 +59,8 @@ public struct DiskRingsChartView: View {
         return items.filter { $0.bytes > 0 }.sorted { $0.bytes > $1.bytes }
     }
 
-    private var freeDisk: Int64 {
-        max(0, totalDisk - totalUsed)
+    private var displayedAvailable: Int64 {
+        availableDisk > 0 ? availableDisk : max(0, totalDisk - totalUsed)
     }
 
     private var usedPercent: Int {
@@ -67,25 +88,31 @@ public struct DiskRingsChartView: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             cardHeader
+            metricsRow
+            Divider()
+                .opacity(0.35)
 
-            Spacer(minLength: 0)
+            GeometryReader { geo in
+                let legendWidth: CGFloat = 250
+                let spacing: CGFloat = 20
+                let ringSize = min(270, geo.size.height, max(160, geo.size.width - legendWidth - spacing))
 
-            HStack(alignment: .center, spacing: 24) {
-                legendGrid
-                    .frame(width: 250)
+                HStack(alignment: .center, spacing: spacing) {
+                    legendGrid
+                        .frame(width: legendWidth)
 
-                Spacer()
+                    Spacer(minLength: 8)
 
-                ringsChart
-                    .frame(width: 270, height: 270)
-
-                Spacer()
+                    ringsChart
+                        .frame(width: ringSize, height: ringSize)
+                        .clipped()
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
             }
-
-            Spacer(minLength: 0)
         }
+        .padding(.bottom, 4)
         .frame(maxHeight: .infinity)
     }
 
@@ -93,60 +120,77 @@ public struct DiskRingsChartView: View {
 
     private var cardHeader: some View {
         HStack(alignment: .center, spacing: 10) {
-            HStack(spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
                 Image(systemName: "internaldrive.fill")
                     .font(.title3)
                     .foregroundColor(.accentColor)
 
-                Text("dashboard_disk_usage".localized)
-                    .font(.headline)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 8) {
+                        Text("dashboard_disk_usage".localized)
+                            .font(.headline)
 
-                if isScanning {
-                    scanningBadge
-                        .transition(.opacity)
+                        if isScanning {
+                            scanningBadge
+                                .transition(.opacity)
+                        }
+                    }
+
+                    if !volumeSubtitle.isEmpty {
+                        Text(volumeSubtitle)
+                            .font(.caption)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: isScanning)
 
-            Spacer()
+            Spacer(minLength: 8)
 
-            HStack(spacing: 12) {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("dashboard_free".localized)
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                    Text(totalDisk > 0 ? freeDisk.formattedByteCount() : "—")
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .monospacedDigit()
-                        .foregroundColor(.primary)
-                }
-
-                Divider()
-                    .frame(height: 20)
-
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("dashboard_total".localized)
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                    Text(totalDisk > 0 ? totalDisk.formattedByteCount() : "—")
-                        .font(.subheadline)
-                        .fontWeight(.semibold)
-                        .monospacedDigit()
-                        .foregroundColor(.primary)
+            Button(action: onManageStorage) {
+                HStack(spacing: 4) {
+                    Text("dashboard_manage_storage".localized)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.white.opacity(0.06))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-            )
+            .rowButtonStyle()
+            .controlSize(.small)
+            .help("dashboard_manage_storage_help".localized)
         }
+    }
+
+    private var metricsRow: some View {
+        DiskMetricsRow(
+            usedValue: formattedMetric(totalUsed),
+            usedPercent: formattedPercent(totalUsed),
+            freeValue: formattedMetric(freeDiskBytes),
+            freePercent: formattedPercent(freeDiskBytes),
+            purgeableValue: formattedMetric(purgeableDisk),
+            purgeableSubtitle: "\(formattedPercent(purgeableDisk)) · \("dashboard_reclaimable".localized)",
+            availableValue: formattedMetric(displayedAvailable),
+            availableSubtitle: "\(formattedPercent(displayedAvailable)) \("dashboard_total_free".localized)",
+            purgeableBytes: purgeableDisk,
+            isCleanupRunning: isCleanupRunning,
+            onCleanPurgeable: onCleanPurgeable
+        )
+    }
+
+    private func formattedMetric(_ bytes: Int64) -> String {
+        totalDisk > 0 ? bytes.formattedByteCount() : "—"
+    }
+
+    private func formattedPercent(_ bytes: Int64) -> String {
+        let value = DiskSpaceMetrics.percent(of: bytes, total: totalDisk)
+        let number = value.formatted(
+            .number
+                .precision(.fractionLength(1))
+                .locale(LanguageManager.shared.currentLocale)
+        )
+        return "\(number)%"
     }
 
     private var scanningBadge: some View {
@@ -489,6 +533,280 @@ public struct DiskRingsChartView: View {
                 .clipShape(Capsule())
             }
             .frame(height: 2)
+        }
+    }
+}
+
+// MARK: - Disk Metrics Row
+
+private struct DiskMetricsRow: View {
+    let usedValue: String
+    let usedPercent: String
+    let freeValue: String
+    let freePercent: String
+    let purgeableValue: String
+    let purgeableSubtitle: String
+    let availableValue: String
+    let availableSubtitle: String
+    let purgeableBytes: Int64
+    let isCleanupRunning: Bool
+    let onCleanPurgeable: () -> Void
+
+    @State private var isCleanHovered = false
+
+    var body: some View {
+        // Ideal width of the 4-across row is the content width; fall back to 2×2 when it does not fit.
+        ViewThatFits(in: .horizontal) {
+            DiskMetricsWideLayout(spacing: 8) {
+                usedCard(expands: true)
+                freeCard(expands: true)
+                purgeableCard(expands: true)
+                availableCard(expands: true)
+            }
+
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 8),
+                    GridItem(.flexible(), spacing: 8),
+                ],
+                spacing: 8
+            ) {
+                usedCard(expands: true)
+                freeCard(expands: true)
+                purgeableCard(expands: true)
+                availableCard(expands: true)
+            }
+        }
+    }
+
+    private func usedCard(expands: Bool) -> some View {
+        DiskMetricCard(
+            color: .accentColor,
+            title: "dashboard_used".localized,
+            value: usedValue,
+            subtitle: usedPercent,
+            expands: expands
+        )
+    }
+
+    private func freeCard(expands: Bool) -> some View {
+        DiskMetricCard(
+            color: .green,
+            title: "dashboard_free".localized,
+            value: freeValue,
+            subtitle: freePercent,
+            helpText: "dashboard_free_help".localized,
+            expands: expands
+        )
+    }
+
+    private func purgeableCard(expands: Bool) -> some View {
+        DiskMetricCard(
+            color: .orange,
+            title: "dashboard_purgeable".localized,
+            value: purgeableValue,
+            subtitle: purgeableSubtitle,
+            helpText: "dashboard_purgeable_help".localized,
+            expands: expands
+        ) {
+            cleanControl
+        }
+    }
+
+    private func availableCard(expands: Bool) -> some View {
+        DiskMetricCard(
+            color: .teal,
+            title: "dashboard_available".localized,
+            value: availableValue,
+            subtitle: availableSubtitle,
+            helpText: "dashboard_available_help".localized,
+            expands: expands
+        )
+    }
+
+    private var canCleanPurgeable: Bool {
+        purgeableBytes > 0 && !isCleanupRunning
+    }
+
+    @ViewBuilder
+    private var cleanControl: some View {
+        if isCleanupRunning {
+            ProgressView()
+                .controlSize(.small)
+                .frame(width: 44, height: 22)
+        } else {
+            Button(action: onCleanPurgeable) {
+                Text("dashboard_clean".localized)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Color.primary.opacity(isCleanHovered && canCleanPurgeable ? 0.12 : 0.06))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(Color.primary.opacity(0.12), lineWidth: 1)
+                    )
+            }
+            .buttonStyle(.plain)
+            .disabled(!canCleanPurgeable)
+            .opacity(canCleanPurgeable ? 1 : 0.45)
+            .onHover { isCleanHovered = $0 }
+            .help("dashboard_clean_help".localized)
+        }
+    }
+}
+
+// MARK: - Disk Metric Card
+
+private struct DiskMetricCard<Trailing: View>: View {
+    let color: Color
+    let title: String
+    let value: String
+    let subtitle: String
+    var helpText: String? = nil
+    var hasTrailing: Bool = true
+    var expands: Bool = true
+    @ViewBuilder var trailing: () -> Trailing
+
+    init(
+        color: Color,
+        title: String,
+        value: String,
+        subtitle: String,
+        helpText: String? = nil,
+        hasTrailing: Bool = true,
+        expands: Bool = true,
+        @ViewBuilder trailing: @escaping () -> Trailing
+    ) {
+        self.color = color
+        self.title = title
+        self.value = value
+        self.subtitle = subtitle
+        self.helpText = helpText
+        self.hasTrailing = hasTrailing
+        self.expands = expands
+        self.trailing = trailing
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(color)
+                        .frame(width: 7, height: 7)
+
+                    Text("\(title):")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+
+                    Text(value)
+                        .font(.caption.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+
+                Text(subtitle)
+                    .font(.caption2)
+                    .foregroundColor(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.leading, 12)
+            }
+
+            if hasTrailing {
+                Spacer(minLength: 8)
+                trailing()
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: expands ? .infinity : nil, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color.primary.opacity(0.06))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.09), lineWidth: 0.5)
+        )
+        .modifier(OptionalHelpModifier(text: helpText))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(title), \(value), \(subtitle)")
+    }
+}
+
+private struct OptionalHelpModifier: ViewModifier {
+    let text: String?
+
+    func body(content: Content) -> some View {
+        if let text, !text.isEmpty {
+            content.help(text)
+        } else {
+            content
+        }
+    }
+}
+
+private extension DiskMetricCard where Trailing == EmptyView {
+    init(
+        color: Color,
+        title: String,
+        value: String,
+        subtitle: String,
+        helpText: String? = nil,
+        expands: Bool = true
+    ) {
+        self.init(
+            color: color,
+            title: title,
+            value: value,
+            subtitle: subtitle,
+            helpText: helpText,
+            hasTrailing: false,
+            expands: expands,
+            trailing: { EmptyView() }
+        )
+    }
+}
+
+/// Reports content width as the ideal size so `ViewThatFits` can reject a clipped 4-across row.
+private struct DiskMetricsWideLayout: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
+        let contentWidth = ideal.map(\.width).reduce(0, +) + spacing * CGFloat(max(subviews.count - 1, 0))
+        let height = ideal.map(\.height).max() ?? 0
+        guard let proposed = proposal.width else {
+            return CGSize(width: contentWidth, height: height)
+        }
+        return CGSize(width: max(proposed, contentWidth), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
+        let contentWidth = ideal.map(\.width).reduce(0, +) + spacing * CGFloat(max(subviews.count - 1, 0))
+        let extra = max(0, bounds.width - contentWidth)
+        let extraEach = subviews.isEmpty ? 0 : extra / CGFloat(subviews.count)
+        var x = bounds.minX
+        for (index, subview) in subviews.enumerated() {
+            let width = ideal[index].width + extraEach
+            subview.place(
+                at: CGPoint(x: x, y: bounds.minY),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(width: width, height: bounds.height)
+            )
+            x += width + spacing
         }
     }
 }

@@ -73,6 +73,10 @@ extension CleanupCategory {
         return scannerLabel
     }
 
+    public static func from(previewLabel label: String) -> CleanupCategory? {
+        CleanupCategory.allCases.first { $0.previewLabels.contains(label) }
+    }
+
     public var previewLabels: Set<String> {
         var labels: Set<String> = [localizedTitle, rawValue]
 
@@ -174,5 +178,17 @@ extension CleanupCategory {
         }
 
         return labels
+    }
+
+    /// Scope label stored on new history records: cache-only runs vs mixed totals.
+    public static func historyScopeName(for categories: [CleanupCategory]) -> String {
+        let cacheCategories: Set<CleanupCategory> = [
+            .appCaches, .browserCaches, .systemCaches, .appContainers,
+            .dotfileCaches, .dynamicCacheDiscovery, .chromeExtraCaches, .userLogs,
+        ]
+        guard !categories.isEmpty, categories.allSatisfy({ cacheCategories.contains($0) }) else {
+            return "total"
+        }
+        return "cache"
     }
 }

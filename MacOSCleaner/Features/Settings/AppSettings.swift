@@ -102,6 +102,22 @@ public enum RefreshInterval: String, CaseIterable, Identifiable {
     }
 }
 
+public enum LargeFileSizeThreshold: Int64, CaseIterable, Identifiable, Sendable {
+    case mb50 = 52_428_800
+    case mb100 = 104_857_600
+    case mb500 = 524_288_000
+
+    public var id: Int64 { rawValue }
+
+    public var localizedName: String {
+        switch self {
+        case .mb50: return "cleanup_large_threshold_50".localized
+        case .mb100: return "cleanup_large_threshold_100".localized
+        case .mb500: return "cleanup_large_threshold_500".localized
+        }
+    }
+}
+
 public enum ScanMode: String, CaseIterable, Identifiable, Sendable {
     case safe
     case balanced
@@ -156,6 +172,8 @@ public enum ProjectArtifactsAgeLimit: Int, CaseIterable, Identifiable, Sendable 
 
 public enum SettingsNavigationTarget: Equatable, Sendable {
     case cleanupScanPerformance
+    case cleanupTrash
+    case uninstallerScanMode
 }
 
 @MainActor
@@ -191,6 +209,8 @@ public final class AppSettings {
         static let enableEmptyTrashCommand = "settings_cmd_empty_trash"
         static let customSiriCommands = "settings_custom_siri_commands"
         static let isDebugMode = "settings_isDebugMode"
+        static let userExcludedPaths = UserScanExclusions.defaultsKey
+        static let largeFileSizeThreshold = "settings_largeFileSizeThreshold"
     }
 
     private let defaults: UserDefaults
@@ -199,6 +219,30 @@ public final class AppSettings {
 
     /// Transient navigation request (not persisted) used to jump directly to a settings section.
     public var pendingSettingsNavigation: SettingsNavigationTarget? = nil
+
+    public var userExcludedPaths: [String] = [] {
+        didSet {
+            let normalized = UserScanExclusions.normalize(userExcludedPaths)
+            if normalized != userExcludedPaths {
+                userExcludedPaths = normalized
+                return
+            }
+            UserScanExclusions.replace(normalized, defaults: defaults)
+        }
+    }
+
+    public func addUserExcludedPath(_ path: String) {
+        userExcludedPaths = UserScanExclusions.normalize(userExcludedPaths + [path])
+    }
+
+    public func removeUserExcludedPath(_ path: String) {
+        let key = UserScanExclusions.normalizeOne(path)
+        userExcludedPaths.removeAll { $0 == key }
+    }
+
+    public var largeFileSizeThreshold: LargeFileSizeThreshold = .mb100 {
+        didSet { defaults.set(largeFileSizeThreshold.rawValue, forKey: Keys.largeFileSizeThreshold) }
+    }
 
     public var recommendedResourceMode: ScanResourceMode {
         ScanResourceMode.recommended(for: hardwareProfile)
@@ -477,6 +521,14 @@ public final class AppSettings {
         if self.showNotifications {
             NotificationManager.shared.requestAuthorization()
         }
+
+        self.userExcludedPaths = UserScanExclusions.normalize(defaults.stringArray(forKey: Keys.userExcludedPaths) ?? [])
+        UserScanExclusions.replace(self.userExcludedPaths, defaults: defaults)
+        if let stored = defaults.object(forKey: Keys.largeFileSizeThreshold) as? Int64
+            ?? (defaults.object(forKey: Keys.largeFileSizeThreshold) as? Int).map(Int64.init),
+           let threshold = LargeFileSizeThreshold(rawValue: stored) {
+            self.largeFileSizeThreshold = threshold
+        }
     }
 
     // MARK: - Reset
@@ -496,6 +548,8 @@ public final class AppSettings {
             Keys.enableCleanCategoryCommand, Keys.enableScheduledCleanupCommand,
             Keys.enableEmptyTrashCommand,
             Keys.customSiriCommands,
+            Keys.userExcludedPaths,
+            Keys.largeFileSizeThreshold,
             "settings_emptyTrashImmediately",
             "settings_startupVendorPrefixes"
         ]
@@ -531,6 +585,8 @@ public final class AppSettings {
         enableScheduledCleanupCommand = true
         enableEmptyTrashCommand = true
         customSiriCommands = CustomSiriCommand.makeDefaultCommands()
+        userExcludedPaths = []
+        largeFileSizeThreshold = .mb100
 
         LanguageManager.shared.setLanguage(.english)
     }

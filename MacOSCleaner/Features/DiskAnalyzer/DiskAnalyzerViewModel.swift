@@ -3,6 +3,36 @@ import SwiftUI
 import Observation
 import OSLog
 
+public struct DiskAnalyzerVolumeSummary: Equatable, Sendable {
+    public var name: String
+    public var usedBytes: Int64
+    public var isLoaded: Bool
+
+    public static let placeholder = DiskAnalyzerVolumeSummary(name: "", usedBytes: 0, isLoaded: false)
+}
+
+public struct DiskAnalyzerQuickLocation: Identifiable, Sendable, Hashable {
+    public enum Kind: String, Sendable, Hashable {
+        case volume
+        case home
+        case downloads
+        case applications
+    }
+
+    public let kind: Kind
+    public var id: Kind { kind }
+    public let title: String
+    public let subtitle: String
+    public let url: URL
+
+    public init(kind: Kind, title: String, subtitle: String, url: URL) {
+        self.kind = kind
+        self.title = title
+        self.subtitle = subtitle
+        self.url = url
+    }
+}
+
 public struct DiskDeletionFeedback: Identifiable, Equatable, Sendable {
     public enum FailureReason: Equatable, Sendable {
         case applicationRunning
@@ -80,10 +110,17 @@ public final class DiskAnalyzerViewModel {
     public var selectedCategory: FileCategory = .all
     public var searchQuery: String = ""
     public var lastUpdatedAt: Date?
+    public var skippedExclusionCount = 0
+    public var inaccessibleURLs: [URL] = []
+    public var hiddenUnscannedBytes: Int64 = 0
     public var deletionFeedback: DiskDeletionFeedback?
+    public var locationErrorMessage: String?
+    public var volumeSummary = DiskAnalyzerVolumeSummary.placeholder
 
     private var scanTask: Task<Void, Never>?
     private var feedbackDismissTask: Task<Void, Never>?
+    private var scanGeneration = 0
+    private var scopedScanURL: URL?
 
     public init(
         scanner: DiskScanner = DiskScanner(),
@@ -121,31 +158,75 @@ public final class DiskAnalyzerViewModel {
     public var canNavigateUp: Bool {
         pathTrail.count > 1
     }
-    
-    public func selectFolderAndScan() {
+
+    public var isIdle: Bool {
+        rootURL == nil && !isScanning
+    }
+
+    public nonisolated static var homeDirectoryURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+    }
+
+    public nonisolated static var downloadsDirectoryURL: URL {
+        FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
+            ?? homeDirectoryURL.appendingPathComponent("Downloads", isDirectory: true)
+    }
+
+    public nonisolated static var applicationsDirectoryURL: URL {
+        URL(fileURLWithPath: "/Applications", isDirectory: true)
+    }
+
+    public nonisolated static var volumeRootURL: URL {
+        URL(fileURLWithPath: "/", isDirectory: true)
+    }
+
+    public func selectFolderAndScan(startingAt directoryURL: URL? = nil) {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
-        panel.directoryURL = URL(fileURLWithPath: "/")
+        panel.directoryURL = directoryURL ?? Self.volumeRootURL
         panel.message = "disk_analyzer_select_folder".localized
         panel.prompt = "disk_analyzer_scan".localized
-        
+
         if panel.runModal() == .OK, let url = panel.url {
-            startScan(for: url)
+            startScanIfAvailable(for: url)
         }
     }
-    
+
+    public func startScanIfAvailable(for url: URL) {
+        guard Self.isExistingDirectory(url) else {
+            locationErrorMessage = "disk_analyzer_location_unavailable".localized
+            return
+        }
+        locationErrorMessage = nil
+        startScan(for: url)
+    }
+
+    @discardableResult
+    public func handleDroppedURLs(_ urls: [URL]) -> Bool {
+        guard let directory = Self.resolvedScanDirectory(from: urls) else { return false }
+        startScanIfAvailable(for: directory)
+        return rootURL != nil
+    }
+
     public func startScan(for url: URL) {
         scanTask?.cancel()
+        scanGeneration += 1
+        let generation = scanGeneration
+        beginScopedAccess(to: url)
 
         rootURL = url
         isScanning = true
         currentScanningName = ""
+        skippedExclusionCount = 0
+        inaccessibleURLs = []
+        hiddenUnscannedBytes = 0
         rootItem = nil
         pathTrail = []
         selectedItem = nil
         quickLookURL = nil
+        locationErrorMessage = nil
         dismissDeletionFeedback()
 
         let policy = ScanResourcePolicyCenter.shared.currentPolicy()
@@ -156,31 +237,125 @@ public final class DiskAnalyzerViewModel {
             guard let self else { return }
             await ScanResourcePolicy.$active.withValue(policy) {
                 do {
-                    let scannedRoot = try await scanner.scan(directoryURL: url) { folderName in
+                    let report = try await scanner.scan(directoryURL: url) { folderName in
                         Task { @MainActor in
+                            guard self.scanGeneration == generation else { return }
                             self.currentScanningName = folderName
                         }
                     }
+                    let hidden = Self.hiddenUnscannedBytes(rootURL: url, scannedBytes: report.rootItem.size)
 
                     guard !Task.isCancelled else { return }
                     await MainActor.run {
-                        self.rootItem = scannedRoot
-                        self.pathTrail = [scannedRoot]
+                        guard self.scanGeneration == generation else { return }
+                        self.rootItem = report.rootItem
+                        self.pathTrail = [report.rootItem]
                         self.lastUpdatedAt = Date()
+                        self.skippedExclusionCount = report.userExcludedCount
+                        self.inaccessibleURLs = report.inaccessibleURLs
+                        self.hiddenUnscannedBytes = hidden
                         self.isScanning = false
+                        self.endScopedAccess()
                     }
                 } catch is CancellationError {
                     await MainActor.run {
+                        guard self.scanGeneration == generation else { return }
                         self.isScanning = false
+                        self.endScopedAccess()
                     }
                 } catch {
                     logger.error("Scan failed: \(error.localizedDescription)")
                     await MainActor.run {
+                        guard self.scanGeneration == generation else { return }
                         self.isScanning = false
+                        self.endScopedAccess()
                     }
                 }
             }
         }
+    }
+
+    public func cancelScan() {
+        scanGeneration += 1
+        scanTask?.cancel()
+        scanTask = nil
+        isScanning = false
+        currentScanningName = ""
+        if rootItem == nil {
+            resetToIdle()
+        } else {
+            endScopedAccess()
+        }
+    }
+
+    public func resetToIdle() {
+        scanGeneration += 1
+        scanTask?.cancel()
+        scanTask = nil
+        endScopedAccess()
+        isScanning = false
+        currentScanningName = ""
+        rootURL = nil
+        rootItem = nil
+        pathTrail = []
+        selectedItem = nil
+        quickLookURL = nil
+        selectedCategory = .all
+        searchQuery = ""
+        skippedExclusionCount = 0
+        inaccessibleURLs = []
+        hiddenUnscannedBytes = 0
+        locationErrorMessage = nil
+        dismissDeletionFeedback()
+    }
+
+    public func refreshVolumeSummary() async {
+        let summary = await BlockingIO.run(qos: .utility) { _ in
+            Self.loadVolumeSummary()
+        }
+        volumeSummary = summary
+    }
+
+    public func makeQuickLocations() -> [DiskAnalyzerQuickLocation] {
+        let volumeName = volumeSummary.name.isEmpty
+            ? "disk_analyzer_volume_fallback".localized
+            : volumeSummary.name
+        let volumeSubtitle: String
+        if volumeSummary.isLoaded {
+            volumeSubtitle = String(
+                format: "disk_analyzer_volume_used".localized,
+                volumeSummary.usedBytes.formattedByteCount()
+            )
+        } else {
+            volumeSubtitle = "/"
+        }
+
+        return [
+            DiskAnalyzerQuickLocation(
+                kind: .volume,
+                title: volumeName,
+                subtitle: volumeSubtitle,
+                url: Self.volumeRootURL
+            ),
+            DiskAnalyzerQuickLocation(
+                kind: .home,
+                title: "disk_analyzer_home_directory".localized,
+                subtitle: Self.homeDirectoryURL.path,
+                url: Self.homeDirectoryURL
+            ),
+            DiskAnalyzerQuickLocation(
+                kind: .downloads,
+                title: "duplicate_folder_downloads".localized,
+                subtitle: "~/Downloads",
+                url: Self.downloadsDirectoryURL
+            ),
+            DiskAnalyzerQuickLocation(
+                kind: .applications,
+                title: "disk_analyzer_applications".localized,
+                subtitle: Self.applicationsDirectoryURL.path,
+                url: Self.applicationsDirectoryURL
+            ),
+        ]
     }
     
     public func drillDown(into item: DiskItem) {
@@ -258,8 +433,12 @@ public final class DiskAnalyzerViewModel {
             return .diskImageMounted
         case .itemInUse:
             return .itemInUse
-        case .permissionDenied:
+        case .permissionDenied, .appManagementRequired, .adminCancelled:
             return .permissionDenied
+        case .protectedPath(let path):
+            return .protectedPath(path)
+        case .itemNotFound(let name):
+            return .unknown(TrashError.itemNotFound(name).localizedDescription)
         case .trashOperationFailed(let message):
             return .unknown(message)
         }
@@ -315,6 +494,92 @@ public final class DiskAnalyzerViewModel {
         if let quickLook = quickLookURL, isRemovedOrDescendant(quickLook) {
             quickLookURL = nil
         }
+    }
+
+    public var showsScanCoverageNotice: Bool {
+        guard let rootURL, !isScanning else { return false }
+        guard Self.isHomeOrVolumeRoot(rootURL) else { return false }
+        return !inaccessibleURLs.isEmpty || skippedExclusionCount > 0 || hiddenUnscannedBytes > 0
+    }
+
+    nonisolated static func isHomeOrVolumeRoot(_ url: URL) -> Bool {
+        let path = url.standardizedFileURL.path
+        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+        if path == home { return true }
+        if path == "/" || path == "/System/Volumes/Data" { return true }
+        if path.hasPrefix("/Volumes/") {
+            let rest = String(path.dropFirst("/Volumes/".count))
+            return !rest.isEmpty && !rest.contains("/")
+        }
+        return false
+    }
+
+    nonisolated static func isVolumeRoot(_ url: URL) -> Bool {
+        let path = url.standardizedFileURL.path
+        if path == "/" || path == "/System/Volumes/Data" { return true }
+        if path.hasPrefix("/Volumes/") {
+            let rest = String(path.dropFirst("/Volumes/".count))
+            return !rest.isEmpty && !rest.contains("/")
+        }
+        return false
+    }
+
+    nonisolated static func hiddenUnscannedBytes(rootURL: URL, scannedBytes: Int64) -> Int64 {
+        guard isVolumeRoot(rootURL) else { return 0 }
+        guard let values = try? rootURL.resourceValues(forKeys: [
+            .volumeTotalCapacityKey,
+            .volumeAvailableCapacityForImportantUsageKey,
+            .volumeAvailableCapacityKey,
+        ]) else { return 0 }
+        let metrics = DiskSpaceMetrics.make(
+            total: Int64(values.volumeTotalCapacity ?? 0),
+            availableCapacity: Int64(values.volumeAvailableCapacity ?? 0),
+            importantUsage: values.volumeAvailableCapacityForImportantUsage
+        )
+        let used = max(0, metrics.total - metrics.available)
+        return max(0, used - scannedBytes)
+    }
+
+    nonisolated static func loadVolumeSummary() -> DiskAnalyzerVolumeSummary {
+        let url = volumeRootURL
+        let values = try? url.resourceValues(forKeys: [
+            .volumeNameKey,
+            .volumeTotalCapacityKey,
+            .volumeAvailableCapacityKey,
+            .volumeAvailableCapacityForImportantUsageKey,
+        ])
+        let rawName = values?.volumeName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let metrics = DiskSpaceMetrics.make(
+            total: Int64(values?.volumeTotalCapacity ?? 0),
+            availableCapacity: Int64(values?.volumeAvailableCapacity ?? 0),
+            importantUsage: values?.volumeAvailableCapacityForImportantUsage
+        )
+        return DiskAnalyzerVolumeSummary(
+            name: rawName,
+            usedBytes: max(0, metrics.total - metrics.available),
+            isLoaded: metrics.total > 0
+        )
+    }
+
+    nonisolated static func isExistingDirectory(_ url: URL) -> Bool {
+        FolderScanURL.isExistingDirectory(url)
+    }
+
+    /// First dropped directory wins. A file resolves to its parent folder.
+    nonisolated static func resolvedScanDirectory(from urls: [URL]) -> URL? {
+        FolderScanURL.resolvedScanDirectory(from: urls)
+    }
+
+    private func beginScopedAccess(to url: URL) {
+        endScopedAccess()
+        if url.startAccessingSecurityScopedResource() {
+            scopedScanURL = url
+        }
+    }
+
+    private func endScopedAccess() {
+        scopedScanURL?.stopAccessingSecurityScopedResource()
+        scopedScanURL = nil
     }
 }
 

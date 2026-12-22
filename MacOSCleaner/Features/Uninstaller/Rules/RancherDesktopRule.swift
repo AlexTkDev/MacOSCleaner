@@ -36,6 +36,10 @@ public struct RancherDesktopRule: ApplicationRule {
         if path.contains("/launchdaemons/io.rancher.desktop") {
             evidence.append(ArtifactEvidence(source: .bundleID, weight: 70))
         }
+        let isExternalUserRoot = path.contains("/documents/") || path.contains("/desktop/") || path.contains("/users/shared/")
+        if isExternalUserRoot && (path.contains("rancher-desktop") || path.contains("rancher desktop")) {
+            evidence.append(ArtifactEvidence(source: .rule, weight: 85))
+        }
 
         return evidence
     }

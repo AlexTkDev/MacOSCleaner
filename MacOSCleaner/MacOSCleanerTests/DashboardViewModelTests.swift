@@ -49,7 +49,42 @@ final class DashboardViewModelTests: XCTestCase {
         await viewModel.refresh()
         XCTAssertGreaterThan(viewModel.totalDiskSpace, 0)
         XCTAssertGreaterThan(viewModel.freeDiskSpace, 0)
+        XCTAssertGreaterThanOrEqual(viewModel.availableDiskSpace, viewModel.freeDiskSpace)
+        XCTAssertEqual(viewModel.purgeableDiskSpace, max(0, viewModel.availableDiskSpace - viewModel.freeDiskSpace))
         XCTAssertGreaterThanOrEqual(viewModel.usedDiskSpace, 0)
+        XCTAssertFalse(viewModel.volumeName.isEmpty)
+        XCTAssertFalse(viewModel.volumeSubtitle.isEmpty)
+        XCTAssertTrue(viewModel.volumeSubtitle.contains(viewModel.volumeName))
+    }
+
+    func testDiskMetrics_availableFreePurgeableAndNegativeDeltaGuard() {
+        let metrics = DiskSpaceMetrics.make(total: 500, availableCapacity: 80, importantUsage: 120)
+        XCTAssertEqual(metrics.available, 120)
+        XCTAssertEqual(metrics.free, 80)
+        XCTAssertEqual(metrics.purgeable, 40)
+
+        let inverted = DiskSpaceMetrics.make(total: 500, availableCapacity: 90, importantUsage: 40)
+        XCTAssertEqual(inverted.purgeable, 0)
+
+        let missingImportant = DiskSpaceMetrics.make(total: 500, availableCapacity: 70, importantUsage: nil)
+        XCTAssertEqual(missingImportant.available, 70)
+        XCTAssertEqual(missingImportant.purgeable, 0)
+    }
+
+    func testDiskPercent_guardsZeroTotalAndMatchesUsedShare() {
+        XCTAssertEqual(DiskSpaceMetrics.percent(of: 312, total: 0), 0)
+        XCTAssertEqual(DiskSpaceMetrics.percent(of: 312, total: 494), (312.0 / 494.0) * 100, accuracy: 0.0001)
+        XCTAssertEqual(DiskSpaceMetrics.percent(of: -10, total: 100), 0)
+    }
+
+    func testVolumeSubtitle_joinsNameTotalAndFormat() {
+        let info = DiskVolumeInfo(name: "Macintosh HD", formatDescription: "APFS")
+        let subtitle = info.subtitle(totalBytes: 1_000_000_000)
+        XCTAssertTrue(subtitle.hasPrefix("Macintosh HD · "))
+        XCTAssertTrue(subtitle.hasSuffix(" · APFS"))
+
+        let unnamed = DiskVolumeInfo(name: "", formatDescription: "APFS")
+        XCTAssertEqual(unnamed.subtitle(totalBytes: 0), "APFS")
     }
     
     func testDiskCategoriesData() async {

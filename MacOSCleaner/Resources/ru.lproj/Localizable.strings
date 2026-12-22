@@ -320,16 +320,16 @@
 "cleanup_rescan" = "Повторить сканирование";
 "cleanup_cleaning" = "Очистка...";
 "cleanup_ready" = "Готов к очистке";
-"cleanup_ready_sub" = "Просканируйте систему для поиска безопасных к удалению файлов кэша и временных файлов.";
-"cleanup_base_section_title" = "БАЗОВАЯ ОЧИСТКА (ПО УМОЛЧАНИЮ)";
+"cleanup_ready_sub" = "Просканируйте систему, чтобы найти безопасные для удаления кэши, журналы и временные файлы";
+"cleanup_base_section_title" = "БАЗОВАЯ ОЧИСТКА · ПО УМОЛЧАНИЮ";
 "cleanup_base_system_cache" = "Системный кэш";
 "cleanup_base_app_logs" = "Логи приложений";
 "cleanup_base_browser_cache" = "Кэш браузеров";
-"cleanup_base_trash" = "Корзина (если включено в настройках)";
+"cleanup_base_trash" = "Корзина";
 "cleanup_badge_password" = "Пароль";
-"cleanup_additional_options" = "Дополнительные параметры";
+"cleanup_additional_options" = "ДОПОЛНИТЕЛЬНЫЕ ПАРАМЕТРЫ";
 "cleanup_option_ds_store" = "Удалить файлы .DS_Store";
-"cleanup_option_ds_store_sub" = "Удаляет сгенерированные системой файлы метаданных из каталогов.";
+"cleanup_option_ds_store_sub" = "Удаляет служебные файлы метаданных macOS из папок";
 "cleanup_option_maven" = "Очистить репозиторий Maven (~/.m2/repository)";
 "cleanup_option_maven_sub" = "Удаляет скачанные зависимости Maven. Повторно скачиваются при следующей сборке.";
 "cleanup_option_modcache" = "Очистить кэш модулей Go (GOMODCACHE)";
@@ -438,10 +438,10 @@
 "uninstaller_tab_apps" = "Приложения";
 "uninstaller_tab_leftovers" = "Остатки";
 "uninstaller_leftovers_hero_title" = "Поиск остаточных файлов";
-"uninstaller_leftovers_hero_subtitle" = "Поиск и удаление остаточных кэшей, настроек и служебных файлов от ранее удалённых приложений.";
+"uninstaller_leftovers_hero_subtitle" = "Найдите и удалите остатки кэшей, настроек и служебных файлов удалённых приложений";
 "uninstaller_start_leftover_scan" = "Найти остатки";
 "uninstaller_scanning_leftovers" = "Поиск остаточных файлов...";
-"uninstaller_no_leftovers_title" = "Остатков не найдено";
+"uninstaller_no_leftovers_title" = "Остатки файлов не найдены";
 "uninstaller_no_leftovers_subtitle" = "В системе нет осиротевших остаточных файлов приложений.";
 "uninstaller_leftovers_found_count" = "Найдено остатков: %lld";
 "uninstaller_filter_all" = "Все";
@@ -454,6 +454,8 @@
 "uninstaller_evidence_why_flagged" = "Почему этот файл найден?";
 "uninstaller_leftovers_cleaned_notification" = "Удалено %lld остаточных файлов (освобождено %@)";
 "orphaned_cleanup_failed_count" = "Не удалось удалить остаточные файлы (%lld).";
+"orphaned_cleanup_requires_admin" = "«%@» находится в системном расположении и требует прав администратора.";
+"uninstaller_orphan_group_items" = "%lld элементов";
 
 /* Processes View */
 "menu_processes" = "Процессы";
@@ -806,7 +808,7 @@
 "uninstaller_ai_failed" = "ИИ недоступен или не удалось создать описание.";
 
 "cleanup_option_tm_snapshots" = "Time Machine Снапшоты";
-"cleanup_option_tm_snapshots_sub" = "Безопасное удаление локальных APFS снапшотов для освобождения места (требуется пароль).";
+"cleanup_option_tm_snapshots_sub" = "Удаляет локальные снимки APFS, чтобы освободить очищаемое место";
 
 /* New Settings Redesign */
 "settings_category_overview" = "Обзор";
@@ -1214,6 +1216,8 @@
 "uninstaller_orphan_cat_containers" = "Контейнеры";
 "uninstaller_orphan_cat_developer" = "Разработчик";
 "uninstaller_orphan_cat_launch_agents" = "Агенты запуска";
+"uninstaller_orphan_cat_cookies" = "Cookie";
+"uninstaller_orphan_cat_receipts" = "Квитанции";
 "uninstaller_orphan_cat_other" = "Другое";
 "uninstaller_evidence_score" = "Оценка: %lld";
 
@@ -1247,3 +1251,176 @@
 "disk_analyzer_error_in_use" = "Файл сейчас используется macOS или другим процессом.";
 "disk_analyzer_error_protected_path" = "Путь защищён правилами безопасности (%@).";
 "disk_analyzer_error_permission_denied" = "Недостаточно прав для изменения этого элемента.";
+
+/* Uninstaller deletion errors & App Management (3.2.0) */
+"trash_error_application_running" = "Приложение сейчас запущено: %@";
+"trash_error_disk_image_mounted" = "Образ диска сейчас смонтирован: %@";
+"trash_error_item_in_use" = "Элемент сейчас используется: %@";
+"trash_error_permission_denied" = "Недостаточно прав для: %@";
+"trash_error_app_management_required" = "Для изменения %@ нужно разрешение «Управление приложениями».";
+"trash_error_protected_path" = "Защищённый путь: %@";
+"trash_error_item_not_found" = "Элемент не существует: %@";
+"trash_error_admin_cancelled" = "Авторизация администратора отменена.";
+"uninstaller_permission_hint" = "macOS заблокировала это изменение. Разрешите приложение в разделе «Управление приложениями» и при необходимости выдайте «Полный доступ к диску», затем повторите попытку.";
+"uninstaller_open_app_management" = "Открыть «Управление приложениями»";
+"uninstaller_open_full_disk_access" = "Открыть «Полный доступ к диску»";
+"privacy_tcc_service_app_management" = "Управление приложениями";
+
+/* FDA matrix and scan exclusions (3.2.0) */
+"fda_matrix_title" = "Защищённые области";
+"fda_scope_safari" = "Safari";
+"fda_scope_mail" = "Почта";
+"fda_scope_messages" = "Сообщения";
+"fda_scope_iosBackups" = "Резервные копии iPhone";
+"fda_scope_appContainers" = "Контейнеры приложений";
+"fda_scope_systemTCC" = "Системная база конфиденциальности";
+"settings_scan_exclusions_title" = "Исключения сканирования (папки и разделы)";
+"settings_scan_exclusions_sub" = "Пропускать выбранные папки, области Partial FDA и внешние тома при сканировании и индексации";
+"settings_scan_exclusions_add" = "Добавить папку или том…";
+"settings_scan_exclusions_presets" = "Пресеты Partial FDA";
+"settings_scan_exclusions_empty" = "Папки и тома не исключены.";
+"settings_scan_exclusions_remove" = "Удалить исключение";
+"disk_analyzer_skipped_exclusions" = "Пропущено исключённых папок или томов: %lld.";
+"cleanup_ios_backup_encrypted" = "Зашифрован";
+"cleanup_large_file_unused_days" = "Не открывался %lld дн.";
+"cleanup_large_file_unused_months" = "Не открывался %lld мес.";
+"cleanup_large_threshold_label" = "Порог крупных файлов";
+"cleanup_large_threshold_sub" = "Показывать файлы не меньше этого размера в «Крупные и старые файлы»";
+"cleanup_large_threshold_50" = "50 МБ";
+"cleanup_large_threshold_100" = "100 МБ";
+"cleanup_large_threshold_500" = "500 МБ";
+"dashboard_available" = "Доступно";
+"dashboard_disk_breakdown" = "Свободно %@ · Очищаемое %@";
+"dashboard_purgeable_help" = "Очищаемое: снимки Time Machine и системные кэши. Доступно = Свободно + Очищаемое.";
+"fda_banner_open" = "Открыть Полный доступ к диску";
+"disk_analyzer_inaccessible_folders" = "Папки, пропущенные из‑за прав доступа";
+"disk_analyzer_inaccessible_count" = "Пропущено папок без доступа: %lld";
+"disk_analyzer_hidden_space" = "Непросканировано: %@";
+"duplicate_badge_clone" = "APFS Clone";
+"duplicate_badge_hardlink" = "Hardlink";
+"duplicate_clone_help" = "Файл делит блоки APFS с другой копией. Удаление одного клона освобождает только уникальные байты, пока не удалены все клоны.";
+"duplicate_hardlink_help" = "Этот путь — ещё одно имя того же inode. Удаление одной ссылки освобождает 0 Б, пока не удалены все ссылки.";
+"dashboard_purgeable" = "Очищаемое";
+"uninstaller_sort_size" = "Размер";
+"uninstaller_sort_last_used" = "Давность";
+"uninstaller_sort_name" = "Имя";
+"uninstaller_filter_unused" = "Не использовалось %lld мес.";
+"uninstaller_filter_intel" = "Intel / Rosetta";
+"uninstaller_reset_data" = "Сбросить данные…";
+"uninstaller_reset_confirm_title" = "Сбросить данные приложения?";
+"uninstaller_reset_confirm_trash" = "Закрыть «%1$@» и переместить %2$lld выбранных связанных файлов (кэш, настройки, контейнеры) в Корзину? Само приложение останется установленным.";
+"uninstaller_reset_confirm_perm" = "Закрыть «%1$@» и безвозвратно удалить %2$lld выбранных связанных файлов (кэш, настройки, контейнеры)? Само приложение останется установленным.";
+"dashboard_manage_storage" = "Управление хранилищем";
+"dashboard_manage_storage_help" = "Открыть настройки хранилища macOS";
+"dashboard_clean" = "Очистить";
+"dashboard_clean_help" = "Открыть очистку, чтобы освободить кэши и снимки";
+"dashboard_reclaimable" = "Можно освободить";
+"dashboard_total_free" = "всего свободно";
+"dashboard_free_help" = "Физически свободное место. Доступно = Свободно + Очищаемое.";
+"dashboard_available_help" = "Доступно = Свободно + Очищаемое. Как в Finder.";
+"dashboard_deleted_format" = "%@ удалено";
+"dashboard_deleted_of_format" = "%1$@ удалено (%2$lld%% от %3$@)";
+"dashboard_scope_cache" = "кэша";
+"dashboard_scope_total" = "всего";
+"dashboard_breakdown_line" = "• %1$@ %2$@";
+
+/* Disk Analyzer idle redesign */
+"disk_analyzer_idle_title" = "Анализ места на диске";
+"disk_analyzer_idle_subtitle" = "Перетащите папку сюда или выберите расположение ниже, чтобы найти крупные файлы и папки";
+"disk_analyzer_scan_home" = "Сканировать домашнюю папку";
+"disk_analyzer_quick_locations" = "Быстрый выбор";
+"disk_analyzer_fda_disabled" = "Полный доступ к диску отключён.";
+"disk_analyzer_fda_skipped" = "Защищённые системные папки и папки приложений будут пропущены.";
+"disk_analyzer_open_settings" = "Открыть настройки";
+"disk_analyzer_home_directory" = "Домашняя папка";
+"disk_analyzer_applications" = "Программы";
+"disk_analyzer_volume_used" = "%@ занято · /";
+"disk_analyzer_volume_fallback" = "Macintosh HD";
+"disk_analyzer_new_analysis" = "Новый анализ";
+"disk_analyzer_location_unavailable" = "Эта папка недоступна.";
+
+/* Duplicate Finder redesign */
+"duplicate_idle_title" = "Найти дубликаты файлов";
+"duplicate_idle_subtitle" = "Перетащите папку сюда или выберите расположение ниже, чтобы найти одинаковые файлы и освободить место";
+"duplicate_folder_pictures" = "Изображения";
+"duplicate_rescan" = "Пересканировать";
+"duplicate_choose_another" = "Выбрать другую папку...";
+"duplicate_new_search" = "Новый поиск";
+"duplicate_empty_scanned" = "Просканировано: %@";
+"duplicate_fda_skipped_results" = "Некоторые защищённые папки были пропущены.";
+"duplicate_groups_header_one" = "1 ГРУППА";
+"duplicate_groups_header_few" = "%ld ГРУППЫ";
+"duplicate_groups_header_other" = "%ld ГРУПП";
+"duplicate_files_selected_none" = "Файлы не выбраны";
+"duplicate_files_selected_one" = "Выбран 1 файл";
+"duplicate_files_selected_few" = "Выбрано %ld файла";
+"duplicate_files_selected_other" = "Выбрано %ld файлов";
+"duplicate_select_copies_hint" = "Выберите копии для перемещения в Корзину";
+"duplicate_reclaimable" = "%@ можно освободить";
+"duplicate_reclaimable_clone_one" = "%@ можно освободить (клон APFS)";
+"duplicate_reclaimable_clone_other" = "%@ можно освободить (клоны APFS)";
+"duplicate_clone_shared_blocks" = "Клоны APFS делят блоки диска (%@ можно освободить)";
+"duplicate_copies_header" = "КОПИИ (%ld)";
+"duplicate_copies_selected" = "Выбрано: %ld";
+"duplicate_clear_selection" = "Сбросить";
+"duplicate_clear_filter" = "Сбросить фильтр";
+"duplicate_filter_empty_title" = "Нет совпадающих дубликатов";
+"duplicate_copy_size_one" = "1 копия · %@";
+"duplicate_copy_size_few" = "%ld копии · %@";
+"duplicate_copy_size_other" = "%ld копий · %@";
+
+/* Uninstaller Reset Data explanation */
+"uninstaller_reset_data_caption" = "Удаляет выбранные кэш, настройки и контейнеры. Само приложение остаётся установленным.";
+"uninstaller_reset_data_help_trash" = "Снимает выбранные связанные файлы приложения (кэш, настройки, контейнеры и т.п.) и оставляет само приложение установленным. Перед этим приложение закрывается. Файлы идут в Корзину, если в настройках не включено безвозвратное удаление.";
+"uninstaller_reset_data_help_perm" = "Снимает выбранные связанные файлы приложения (кэш, настройки, контейнеры и т.п.) и оставляет само приложение установленным. Перед этим приложение закрывается. Файлы удаляются безвозвратно, потому что эта настройка включена.";
+
+/* Cleanup idle redesign */
+"cleanup_base_system_cache_sub" = "Системные кэши и кэши приложений";
+"cleanup_base_app_logs_sub" = "Диагностические журналы";
+"cleanup_base_browser_cache_sub" = "Данные браузеров";
+"cleanup_base_trash_enabled" = "Включено в Настройках";
+"cleanup_base_trash_disabled" = "Выключено в Настройках";
+"cleanup_base_trash_help" = "Изменить в Настройках";
+"cleanup_categories_count_one" = "1 категория";
+"cleanup_categories_count_few" = "%ld категории";
+"cleanup_categories_count_other" = "%ld категорий";
+"cleanup_categories_active_of" = "%lld из %lld активно";
+
+/* Uninstaller redesign */
+"uninstaller_filter_unused_short" = "Не исп. %lld мес.";
+"uninstaller_filter_intel_short" = "Intel";
+"uninstaller_drop_title" = "Перетащите .app сюда для сканирования";
+"uninstaller_drop_subtitle" = "Или выберите приложение в списке слева";
+"uninstaller_choose_app" = "Выбрать .app...";
+"uninstaller_discovering_related" = "Поиск связанных файлов…";
+"uninstaller_tier_selected_summary" = "Выбрано %lld из %lld · %@";
+"uninstaller_reveal_in_finder" = "Показать в Finder";
+"uninstaller_open_cleanup_chevron" = "Открыть Smart Cleanup >";
+"uninstaller_badge_permanent" = "Безвозвратно · без Корзины";
+"uninstaller_badge_reversible" = "Обратимо · в Корзину";
+"uninstaller_reclaim_amount" = "%@ можно освободить";
+"uninstaller_footer_bundle_only" = "Только бандл приложения";
+"uninstaller_footer_app_only" = "Только приложение %@";
+"uninstaller_footer_app_plus_related" = "Приложение %@ + %lld связанных";
+"uninstaller_button_uninstall_short" = "Удалить";
+"uninstaller_explain" = "Объяснить";
+"uninstaller_manage_privacy" = "Управлять >";
+"uninstaller_item_count_one" = "1 элемент";
+"uninstaller_item_count_few" = "%ld элемента";
+"uninstaller_item_count_other" = "%ld элементов";
+"uninstaller_items_selected_none" = "Ничего не выбрано";
+"uninstaller_items_selected_one" = "Выбран 1 элемент";
+"uninstaller_items_selected_few" = "Выбрано %ld элемента";
+"uninstaller_items_selected_other" = "Выбрано %ld элементов";
+"uninstaller_apps_count_one" = "1 приложение";
+"uninstaller_apps_count_few" = "%ld приложения";
+"uninstaller_apps_count_other" = "%ld приложений";
+"uninstaller_confidence_levels" = "УРОВНИ УВЕРЕННОСТИ";
+"uninstaller_confidence_guaranteed_sub" = "Подтверждённые файлы удалённых приложений";
+"uninstaller_confidence_likely_sub" = "Совпавшие данные удалённых приложений";
+"uninstaller_confidence_possible_sub" = "Проверьте перед удалением";
+"uninstaller_leftovers_search" = "Поиск остатков по имени, bundle ID или пути...";
+"uninstaller_rescan" = "Пересканировать";
+"uninstaller_sort_confidence" = "Уверенность";
+"uninstaller_bypasses_trash" = "Без Корзины";
+"uninstaller_clean_selected" = "Очистить выбранное";

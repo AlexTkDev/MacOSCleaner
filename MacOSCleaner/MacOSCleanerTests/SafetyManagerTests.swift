@@ -415,6 +415,46 @@ final class SafetyManagerTests: XCTestCase {
         XCTAssertThrowsError(try safetyManager.validate(url: url))
     }
 
+    func testVirtualizationUserDataAllowedOnlyForOwningAppUninstall() {
+        let cases: [(bundleID: String, ownPath: String, foreignPath: String)] = [
+            ("dev.kdrag0n.MacVirt", "\(home)/Documents/my_project/Orbstack_files", "\(home)/Documents/Win11.pvm"),
+            ("dev.orbstack.OrbStack", "\(home)/Documents/my_project/Orbstack_files", "\(home)/Documents/Ubuntu.utm"),
+            ("com.docker.docker", "\(home)/Documents/VMs/Docker.raw", "\(home)/Documents/Orbstack_files"),
+            ("com.parallels.desktop.console", "\(home)/Documents/Win11.pvm", "\(home)/Documents/Ubuntu.utm"),
+            ("com.vmware.fusion", "\(home)/Documents/Linux.vmwarevm", "\(home)/Documents/Win11.pvm"),
+            ("org.virtualbox.app.VirtualBox", "\(home)/Documents/VirtualBox VMs", "\(home)/Documents/Linux.vmwarevm"),
+            ("com.utmapp.UTM", "\(home)/Documents/Ubuntu.utm", "\(home)/Documents/Win11.pvm"),
+            ("io.rancher.desktop", "\(home)/Documents/rancher-desktop", "\(home)/Documents/podman-machine"),
+            ("io.podman_desktop.PodmanDesktop", "\(home)/Documents/podman-machine", "\(home)/Documents/rancher-desktop"),
+        ]
+        for entry in cases {
+            XCTAssertNoThrow(
+                try safetyManager.validate(url: URL(fileURLWithPath: entry.ownPath), policy: .uninstallApp(bundleID: entry.bundleID)),
+                "\(entry.bundleID) should allow \(entry.ownPath)"
+            )
+            XCTAssertThrowsError(
+                try safetyManager.validate(url: URL(fileURLWithPath: entry.foreignPath), policy: .uninstallApp(bundleID: entry.bundleID)),
+                "\(entry.bundleID) must NOT allow foreign VM path \(entry.foreignPath)"
+            )
+            XCTAssertThrowsError(
+                try safetyManager.validate(url: URL(fileURLWithPath: entry.ownPath), policy: .cleanup),
+                "cleanup must still protect \(entry.ownPath)"
+            )
+        }
+        XCTAssertThrowsError(
+            try safetyManager.validate(
+                url: URL(fileURLWithPath: "\(home)/Documents/my_project/docker/Dockerfile"),
+                policy: .uninstallApp(bundleID: "com.docker.docker")
+            )
+        )
+        XCTAssertThrowsError(
+            try safetyManager.validate(
+                url: URL(fileURLWithPath: "\(home)/Documents/my_project/source.swift"),
+                policy: .uninstallApp(bundleID: "dev.kdrag0n.MacVirt")
+            )
+        )
+    }
+
     func testNonVMDataUnderDocumentsStillProtected() {
         let path = "\(home)/Documents/my_project/source.swift"
         let url = URL(fileURLWithPath: path)
@@ -643,6 +683,26 @@ final class SafetyManagerTests: XCTestCase {
         for path in paths {
             let url = URL(fileURLWithPath: path)
             XCTAssertThrowsError(try safetyManager.validate(url: url, policy: .cleanup), "Config path \(path) must be protected under cleanup")
+        }
+    }
+
+    func testCommandLineToolsAllowedUnderUninstall() throws {
+        let manager = SafetyManager()
+        XCTAssertNoThrow(
+            try manager.validate(
+                url: URL(fileURLWithPath: "/Library/Developer/CommandLineTools"),
+                policy: .uninstallApp(bundleID: "com.apple.dt.Xcode")
+            )
+        )
+        XCTAssertThrowsError(
+            try manager.validate(url: URL(fileURLWithPath: "/Library/Developer"), policy: .uninstall)
+        ) { error in
+            XCTAssertEqual(error as? SafetyError, SafetyError.protectedPath("/Library"))
+        }
+        XCTAssertThrowsError(
+            try manager.validate(url: URL(fileURLWithPath: "/Users/Shared/SomeApp"), policy: .uninstall)
+        ) { error in
+            XCTAssertEqual(error as? SafetyError, SafetyError.protectedPath("/Users/Shared"))
         }
     }
 

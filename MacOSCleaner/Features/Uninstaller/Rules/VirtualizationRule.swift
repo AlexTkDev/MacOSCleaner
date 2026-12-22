@@ -5,10 +5,12 @@ public struct VirtualizationRule: ApplicationRule {
     public let supportedBundleIDs: Set<String> = [
         "org.virtualbox.app.VirtualBox",
         "com.utmapp.UTM",
+        "io.podman_desktop.PodmanDesktop",
+        "com.canonical.multipass",
     ]
     public let supportedTeamIDs: Set<String> = []
     public let supportedAppNames: Set<String> = [
-        "VirtualBox", "UTM",
+        "VirtualBox", "UTM", "Podman Desktop", "Multipass",
     ]
 
     public init() {}
@@ -45,6 +47,21 @@ public struct VirtualizationRule: ApplicationRule {
         }
         if path.contains("/.config/qemu") {
             evidence.append(ArtifactEvidence(source: .rule, weight: 50))
+        }
+
+        let isExternalUserRoot = path.contains("/documents/") || path.contains("/desktop/") || path.contains("/users/shared/")
+        if isExternalUserRoot && (path.contains(".utm") || path.contains("utm vms") || path.contains("utm_vms") || path.contains("utm-vms")) {
+            evidence.append(ArtifactEvidence(source: .rule, weight: 85))
+        }
+        if isExternalUserRoot && (path.contains("virtualbox") || path.contains(".vbox") || path.contains(".vdi")) {
+            evidence.append(ArtifactEvidence(source: .rule, weight: 85))
+        }
+        if path.contains("/.local/share/containers/podman") || path.contains("/.config/containers")
+            || (isExternalUserRoot && (path.contains("podman-desktop") || path.contains("podman desktop") || path.contains("podman-machine"))) {
+            evidence.append(ArtifactEvidence(source: .rule, weight: 85))
+        }
+        if isExternalUserRoot && path.contains("multipass") {
+            evidence.append(ArtifactEvidence(source: .rule, weight: 85))
         }
 
         return evidence
