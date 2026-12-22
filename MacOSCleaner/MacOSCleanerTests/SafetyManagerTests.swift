@@ -420,11 +420,14 @@ final class SafetyManagerTests: XCTestCase {
             ("dev.kdrag0n.MacVirt", "\(home)/Documents/my_project/Orbstack_files", "\(home)/Documents/Win11.pvm"),
             ("dev.orbstack.OrbStack", "\(home)/Documents/my_project/Orbstack_files", "\(home)/Documents/Ubuntu.utm"),
             ("com.docker.docker", "\(home)/Documents/VMs/Docker.raw", "\(home)/Documents/Orbstack_files"),
+            ("com.electron.docker-frontend", "\(home)/Documents/VMs/Docker.raw", "\(home)/Documents/Orbstack_files"),
             ("com.parallels.desktop.console", "\(home)/Documents/Win11.pvm", "\(home)/Documents/Ubuntu.utm"),
             ("com.vmware.fusion", "\(home)/Documents/Linux.vmwarevm", "\(home)/Documents/Win11.pvm"),
             ("org.virtualbox.app.VirtualBox", "\(home)/Documents/VirtualBox VMs", "\(home)/Documents/Linux.vmwarevm"),
             ("com.utmapp.UTM", "\(home)/Documents/Ubuntu.utm", "\(home)/Documents/Win11.pvm"),
+            ("io.rancherdesktop.app", "\(home)/Documents/rancher-desktop", "\(home)/Documents/podman-machine"),
             ("io.rancher.desktop", "\(home)/Documents/rancher-desktop", "\(home)/Documents/podman-machine"),
+            ("io.podmandesktop.PodmanDesktop", "\(home)/Documents/podman-machine", "\(home)/Documents/rancher-desktop"),
             ("io.podman_desktop.PodmanDesktop", "\(home)/Documents/podman-machine", "\(home)/Documents/rancher-desktop"),
         ]
         for entry in cases {
@@ -725,6 +728,54 @@ final class SafetyManagerTests: XCTestCase {
             }
             XCTAssertFalse(error.localizedDescription.contains("ошибка 0"))
             XCTAssertTrue(error.localizedDescription.contains("FavoriteItems.sfl4"))
+        }
+    }
+
+    func testAIProjectDirsAndConfigsProtectedDuringCleanup() {
+        let blocked = [
+            "\(home)/Projects/app/.cursor",
+            "\(home)/Projects/app/.claude/settings.json",
+            "\(home)/Projects/app/.codex",
+            "\(home)/Projects/app/.gemini",
+            "\(home)/Projects/app/.opencode",
+            "\(home)/Projects/app/.junie",
+            "\(home)/Projects/app/.goose",
+            "\(home)/Projects/app/.kiro",
+            "\(home)/Projects/app/.trae",
+            "\(home)/Projects/app/.windsurf",
+            "\(home)/Projects/app/CLAUDE.md",
+            "\(home)/Projects/app/AGENTS.md",
+            "\(home)/Projects/app/GEMINI.md",
+            "\(home)/Projects/app/.cursorrules",
+            "\(home)/Projects/app/.windsurfrules",
+            "\(home)/Library/Application Support/Claude/claude_desktop_config.json",
+            "\(home)/.cursor/mcp.json",
+            "\(home)/.cache/huggingface/token",
+            "\(home)/.codex/auth.json",
+            "\(home)/.codex/config.toml",
+            "\(home)/.local/share/opencode/opencode.db",
+            "\(home)/.ollama/id_ed25519",
+            "\(home)/.config/github-copilot/hosts.json",
+            "\(home)/Library/Application Support/Cursor/User/workspaceStorage",
+            "\(home)/Library/Application Support/Antigravity/User/settings.json",
+            "\(home)/Library/Application Support/Zed/threads/thread.db",
+        ]
+        for path in blocked {
+            XCTAssertThrowsError(
+                try safetyManager.validate(url: URL(fileURLWithPath: path), policy: .cleanup),
+                "cleanup must protect \(path)"
+            )
+        }
+
+        let allowed = [
+            "\(home)/.claude/logs",
+            "\(home)/Library/Application Support/Cursor/CachedData",
+        ]
+        for path in allowed {
+            XCTAssertNoThrow(
+                try safetyManager.validate(url: URL(fileURLWithPath: path), policy: .cleanup),
+                "cleanup should allow safe AI/IDE cache \(path)"
+            )
         }
     }
 }

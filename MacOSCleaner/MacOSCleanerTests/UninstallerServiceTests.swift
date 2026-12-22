@@ -1065,8 +1065,10 @@ final class UninstallerServiceTests: XCTestCase {
             Case(name: "Parallels Desktop", bundleID: "com.parallels.desktop.console", expected: [parallelsHome.deletingLastPathComponent(), parallelsDocs], forbidden: [orbDocs, utmPkg]),
             Case(name: "VMware Fusion", bundleID: "com.vmware.fusion", expected: [vmwareHome, vmwareDocs], forbidden: [parallelsDocs, orbDocs]),
             Case(name: "VirtualBox", bundleID: "org.virtualbox.app.VirtualBox", expected: [vboxHome, vboxDocs], forbidden: [vmwareDocs, utmPkg]),
-            Case(name: "Podman Desktop", bundleID: "io.podman_desktop.PodmanDesktop", expected: [podmanDocs], forbidden: [rancherDocs, dockerRaw]),
-            Case(name: "Rancher Desktop", bundleID: "io.rancher.desktop", expected: [rancherDocs], forbidden: [podmanDocs, dockerRaw]),
+            Case(name: "Podman Desktop", bundleID: "io.podmandesktop.PodmanDesktop", expected: [podmanDocs], forbidden: [rancherDocs, dockerRaw]),
+            Case(name: "Podman Desktop Legacy", bundleID: "io.podman_desktop.PodmanDesktop", expected: [podmanDocs], forbidden: [rancherDocs, dockerRaw]),
+            Case(name: "Rancher Desktop", bundleID: "io.rancherdesktop.app", expected: [rancherDocs], forbidden: [podmanDocs, dockerRaw]),
+            Case(name: "Rancher Desktop Legacy", bundleID: "io.rancher.desktop", expected: [rancherDocs], forbidden: [podmanDocs, dockerRaw]),
         ]
 
         let safety = SafetyManager(homeDirectory: ctx.homePath, fileSystemContext: ctx)

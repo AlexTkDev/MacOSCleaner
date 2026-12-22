@@ -5,6 +5,7 @@ public struct DockerRule: ApplicationRule {
     public let supportedBundleIDs: Set<String> = [
         "com.docker.docker",
         "com.electron.dockerdesktop",
+        "com.electron.docker-frontend",
         "com.docker.orbstack",
         "dev.orbstack",
         "dev.orbstack.OrbStack",

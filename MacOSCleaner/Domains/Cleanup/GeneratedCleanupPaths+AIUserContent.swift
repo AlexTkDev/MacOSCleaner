@@ -7,14 +7,16 @@ extension GeneratedCleanupPaths {
         var templates = Set<String>()
         for app in registry.values {
             for entry in app.paths where entry.purpose == .userContent {
-                if Self.isAIRelatedTemplate(entry.template) {
+                if Self.isAIRelatedTemplate(entry.template)
+                    || (app.category == .dotfileCaches && entry.template.lowercased().hasSuffix("/models")) {
                     templates.insert(entry.template)
                 }
             }
         }
         for app in toolchains.values {
             for entry in app.paths where entry.purpose == .userContent {
-                if Self.isAIRelatedTemplate(entry.template) {
+                if Self.isAIRelatedTemplate(entry.template)
+                    || (app.category == .dotfileCaches && entry.template.lowercased().hasSuffix("/models")) {
                     templates.insert(entry.template)
                 }
             }

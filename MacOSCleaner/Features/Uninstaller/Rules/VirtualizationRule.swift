@@ -5,6 +5,7 @@ public struct VirtualizationRule: ApplicationRule {
     public let supportedBundleIDs: Set<String> = [
         "org.virtualbox.app.VirtualBox",
         "com.utmapp.UTM",
+        "io.podmandesktop.PodmanDesktop",
         "io.podman_desktop.PodmanDesktop",
         "com.canonical.multipass",
     ]
@@ -55,6 +56,15 @@ public struct VirtualizationRule: ApplicationRule {
         }
         if isExternalUserRoot && (path.contains("virtualbox") || path.contains(".vbox") || path.contains(".vdi")) {
             evidence.append(ArtifactEvidence(source: .rule, weight: 85))
+        }
+        if path.contains("io.podmandesktop.podmandesktop") {
+            evidence.append(ArtifactEvidence(source: .bundleID, weight: 80))
+        }
+        if path.contains("/application support/podman desktop") || path.contains("/logs/podman desktop") {
+            evidence.append(ArtifactEvidence(source: .appName, weight: 70))
+        }
+        if path.contains("/.cache/containers") {
+            evidence.append(ArtifactEvidence(source: .rule, weight: 60))
         }
         if path.contains("/.local/share/containers/podman") || path.contains("/.config/containers")
             || (isExternalUserRoot && (path.contains("podman-desktop") || path.contains("podman desktop") || path.contains("podman-machine"))) {

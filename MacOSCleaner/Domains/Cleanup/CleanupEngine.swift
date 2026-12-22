@@ -3414,6 +3414,13 @@ extension CleanupEngine {
             for path in CleanupPathExpander.expand(resolved, home: home, fileManager: fm) {
                 try Task.checkCancellation()
                 guard seen.insert(path).inserted else { continue }
+                // Skip symlinks (e.g. models shared between Hugging Face and LM Studio/MLX) to avoid breaking the target app.
+                let url = URL(fileURLWithPath: path)
+                if (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true {
+                    skipped += 1
+                    progress?(.log("  skip symlink: \(shortPath(path))"))
+                    continue
+                }
                 let size = await getDirectorySize(path)
                 guard size > 0 else {
                     skipped += 1

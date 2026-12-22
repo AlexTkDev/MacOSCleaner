@@ -869,6 +869,23 @@ public struct SafetyManager: Sendable {
         return (st.st_mode & S_IFMT) == S_IFLNK
     }
 
+    /// True when `lowerPath` falls under a home-relative cache entry loaded from the cleanup catalog.
+    private func isRegisteredCleanupCachePath(_ lowerPath: String) -> Bool {
+        let categories: [CleanupCategory] = [.ideCaches, .dotfileCaches, .languageCaches, .appCaches]
+        let lowerHomes = homeVariants.map { NormalizedPath.lowercaseKey($0) }
+        for category in categories {
+            for item in EmbeddedCleanupPaths.paths(for: category) where item.path.hasPrefix("~/") {
+                let relative = String(item.path.dropFirst(2)).lowercased()
+                for lowerHome in lowerHomes {
+                    if NormalizedPath.isEqualOrDescendant(lowerPath, of: "\(lowerHome)/\(relative)") {
+                        return true
+                    }
+                }
+            }
+        }
+        return false
+    }
+
     private func cleanupProtectedPath(_ path: String, lowerPath: String) -> String? {
         // Protect Mail wholesale during cleanup (never touch attachments or mailbox databases)
         for h in homeVariants {
@@ -883,6 +900,17 @@ public struct SafetyManager: Sendable {
             || lowerPath.contains("/.idea/") || lowerPath.hasSuffix("/.idea")
             || lowerPath.contains("/.zed/") || lowerPath.hasSuffix("/.zed") {
             return path
+        }
+
+        // Project and home AI-agent config directories: block during cleanup except registered home cache subpaths.
+        let protectedAIDirs = [
+            ".cursor", ".windsurf", ".claude", ".codex", ".gemini",
+            ".opencode", ".junie", ".goose", ".kiro", ".trae",
+        ]
+        if protectedAIDirs.contains(where: { lowerPath.contains("/\($0)/") || lowerPath.hasSuffix("/\($0)") }) {
+            if !isRegisteredCleanupCachePath(lowerPath) {
+                return path
+            }
         }
 
         // Shared file lists (Finder sidebar favorites, etc.)
@@ -903,23 +931,29 @@ public struct SafetyManager: Sendable {
             }
         }
 
-        // IDE user configuration (VS Code, Cursor, Windsurf, Zed, etc.)
+        // IDE user configuration (VS Code, Cursor, Windsurf, Antigravity, Trae, Kiro, VSCodium, Zed, etc.)
         let protectedIDEParents = [
             "/application support/code/user/",
             "/application support/code - insiders/user/",
             "/application support/cursor/user/",
             "/application support/windsurf/user/",
+            "/application support/antigravity/user/",
+            "/application support/trae/user/",
+            "/application support/kiro/user/",
+            "/application support/vscodium/user/",
             "/application support/ai.opencode.desktop/user/",
             "/.config/zed/",
             "/application support/dev.zed.zed/",
+            "/application support/zed/threads/",
+            "/application support/zed/db/",
+            "/application support/zed/extensions/",
         ]
         if protectedIDEParents.contains(where: { lowerPath.contains($0) }) {
-            // Under User/, only workspaceStorage and explicit AI extension caches are cleanable;
-            // settings, keybindings, snippets remain protected.
-            let isWorkspaceStorage = lowerPath.contains("/user/workspacestorage/") || lowerPath.hasSuffix("/user/workspacestorage")
+            // Under User/, only explicit AI extension caches are cleanable during cleanup;
+            // workspaceStorage (may contain AI chat state.vscdb), settings, keybindings, snippets stay protected.
             let isExtensionCache = lowerPath.contains("/user/globalstorage/saoudrizwan.claude-dev/cache")
                 || lowerPath.contains("/user/globalstorage/rooveterinaryinc.roo-cline/cache")
-            if !isWorkspaceStorage && !isExtensionCache {
+            if !isExtensionCache {
                 return path
             }
         }
@@ -932,8 +966,20 @@ public struct SafetyManager: Sendable {
             ".env", "credentials", "credentials.toml",
             ".npmrc", ".yarnrc", ".pypirc",
             "gradle.properties", "settings.xml", ".claude.json",
+            "claude_desktop_config.json", "mcp.json", "mcp_config.json",
+            "claude.md", "agents.md", "gemini.md", ".cursorrules", ".windsurfrules",
+            "opencode.db", "id_ed25519",
+            ".aider.conf.yml", ".aider.model.settings.yml", ".aider.model.metadata.json", ".aider.chat.history.md",
         ]
         if protectedConfigFiles.contains(fileName) || fileName.hasPrefix(".env.") {
+            return path
+        }
+
+        // Context-scoped AI tokens, credentials, and agent state databases
+        if lowerPath.hasSuffix("/huggingface/token")
+            || ((lowerPath.contains("/.codex/") || lowerPath.contains("/opencode/")) && fileName == "auth.json")
+            || (lowerPath.contains("/.codex/") && fileName == "config.toml")
+            || (lowerPath.contains("/github-copilot/") && (fileName == "hosts.json" || fileName == "apps.json")) {
             return path
         }
 

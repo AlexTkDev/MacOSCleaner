@@ -22,7 +22,7 @@ public struct VirtualizationAppProfile: Sendable {
         ),
         VirtualizationAppProfile(
             id: "docker",
-            bundleIDMatchers: ["com.docker.docker", "com.electron.dockerdesktop"],
+            bundleIDMatchers: ["com.docker.docker", "com.electron.dockerdesktop", "com.electron.docker-frontend"],
             appNameMatchers: ["docker desktop", "docker"],
             homeVMDirectories: [".docker"],
             // Deliberately avoid bare "docker" so project source folders like ~/Documents/app/docker stay untouched.
@@ -68,7 +68,7 @@ public struct VirtualizationAppProfile: Sendable {
         ),
         VirtualizationAppProfile(
             id: "rancher",
-            bundleIDMatchers: ["io.rancher.desktop"],
+            bundleIDMatchers: ["io.rancherdesktop.app", "io.rancher.desktop"],
             appNameMatchers: ["rancher desktop"],
             homeVMDirectories: [".rd", ".local/share/rancher-desktop"],
             userDataDirTokens: ["rancher-desktop", "rancher desktop"],
@@ -77,7 +77,7 @@ public struct VirtualizationAppProfile: Sendable {
         ),
         VirtualizationAppProfile(
             id: "podman",
-            bundleIDMatchers: ["io.podman_desktop.", "io.podman."],
+            bundleIDMatchers: ["io.podmandesktop.", "io.podman_desktop.", "io.podman."],
             appNameMatchers: ["podman desktop", "podman"],
             homeVMDirectories: [".local/share/containers/podman"],
             userDataDirTokens: ["podman-desktop", "podman desktop", "podman-machine"],

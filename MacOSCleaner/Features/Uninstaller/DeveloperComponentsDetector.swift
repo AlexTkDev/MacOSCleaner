@@ -84,12 +84,12 @@ public enum DeveloperComponentsDetector {
         DeveloperPathEntry(
             titleKey: "developer.docker", fallbackTitle: "Docker Containers & Images",
             category: .docker, relativeHomePath: "Library/Containers/com.docker.docker", isSelected: false,
-            matchesApp: { name, id in name.contains("docker") || id == "com.docker.docker" }
+            matchesApp: { name, id in name.contains("docker") || id == "com.docker.docker" || id == "com.electron.dockerdesktop" || id == "com.electron.docker-frontend" }
         ),
         DeveloperPathEntry(
             titleKey: "developer.docker_user", fallbackTitle: "Docker Engine Data",
             category: .docker, relativeHomePath: ".docker", isSelected: false,
-            matchesApp: { name, id in name.contains("docker") || id == "com.docker.docker" }
+            matchesApp: { name, id in name.contains("docker") || id == "com.docker.docker" || id == "com.electron.dockerdesktop" || id == "com.electron.docker-frontend" }
         ),
         DeveloperPathEntry(
             titleKey: "developer.orbstack_data", fallbackTitle: "OrbStack Machines & Data",
@@ -99,12 +99,12 @@ public enum DeveloperComponentsDetector {
         DeveloperPathEntry(
             titleKey: "developer.rancher_data", fallbackTitle: "Rancher Desktop Data",
             category: .docker, relativeHomePath: ".rd", isSelected: false,
-            matchesApp: { name, id in name.contains("rancher desktop") || id == "io.rancher.desktop" }
+            matchesApp: { name, id in name.contains("rancher desktop") || id == "io.rancher.desktop" || id == "io.rancherdesktop.app" }
         ),
         DeveloperPathEntry(
             titleKey: "developer.rancher_share", fallbackTitle: "Rancher Desktop VMs",
             category: .docker, relativeHomePath: ".local/share/rancher-desktop", isSelected: false,
-            matchesApp: { name, id in name.contains("rancher desktop") || id == "io.rancher.desktop" }
+            matchesApp: { name, id in name.contains("rancher desktop") || id == "io.rancher.desktop" || id == "io.rancherdesktop.app" }
         ),
         DeveloperPathEntry(
             titleKey: "developer.podman_data", fallbackTitle: "Podman Machines & Images",
