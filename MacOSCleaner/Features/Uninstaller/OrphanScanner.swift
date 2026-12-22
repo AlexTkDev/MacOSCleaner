@@ -128,6 +128,8 @@ public actor OrphanScanner {
     private let plistCache: PlistContentCache
     private let ruleRegistry: ApplicationRuleRegistry
     private let homebrewCellarDirectories: [URL]
+    private let homebrewCaskroomDirectories: [URL]
+    private let homebrewAPIFileURL: URL?
     private let darwinCacheDirectories: [URL]
     private let receiptsDirectory: URL
     private let fileManager = FileManager.default
@@ -141,6 +143,8 @@ public actor OrphanScanner {
         ruleRegistry: ApplicationRuleRegistry = .shared,
         appDiscovery: AppDiscovery? = nil,
         homebrewCellarDirectories: [URL] = AppDiscovery.defaultHomebrewCellarDirectories,
+        homebrewCaskroomDirectories: [URL] = AppDiscovery.defaultHomebrewCaskroomDirectories,
+        homebrewAPIFileURL: URL? = nil,
         darwinCacheDirectories: [URL]? = nil,
         receiptsDirectory: URL? = nil
     ) {
@@ -155,6 +159,8 @@ public actor OrphanScanner {
         self.plistCache = plistCache
         self.ruleRegistry = ruleRegistry
         self.homebrewCellarDirectories = homebrewCellarDirectories
+        self.homebrewCaskroomDirectories = homebrewCaskroomDirectories
+        self.homebrewAPIFileURL = homebrewAPIFileURL
         if let darwinCacheDirectories {
             self.darwinCacheDirectories = darwinCacheDirectories
         } else if let cacheURL = DarwinUserDirectories.current().cacheURL {
@@ -323,6 +329,63 @@ public actor OrphanScanner {
             probe: probe
         )
         pending.append(contentsOf: catalogLinked)
+
+        let home = fileSystemContext.homePath
+        let apiURL = homebrewAPIFileURL ?? HomebrewCaskCatalog.defaultAPIFileURL(home: home)
+        let caskIndex = HomebrewCaskCatalog.loadIndex(apiFileURL: apiURL, fileManager: fileManager)
+        let orphanedCasks = HomebrewCaskCatalog.findOrphanedCaskrooms(
+            in: homebrewCaskroomDirectories,
+            installedAppURLs: installedURLs,
+            searchDirectories: appDiscovery.searchDirectories,
+            caskIndex: caskIndex,
+            fileManager: fileManager
+        )
+        var existingKeys = Set(pending.map { NormalizedPath.key($0.url) })
+        for orphanCask in orphanedCasks {
+            let bundleID = "homebrew.cask.\(orphanCask.token)"
+            if !UserScanExclusions.isExcluded(orphanCask.caskURL),
+               (try? safetyManager.validate(url: orphanCask.caskURL, policy: .uninstall)) != nil,
+               existingKeys.insert(NormalizedPath.key(orphanCask.caskURL)).inserted {
+                pending.append(PendingOrphan(
+                    url: orphanCask.caskURL,
+                    name: "\(orphanCask.token) (Homebrew Cask)",
+                    bundleID: bundleID,
+                    category: "Receipts",
+                    evidence: [.packageReceipt],
+                    confidence: .guaranteed,
+                    score: 95
+                ))
+            }
+
+            let zapURLs = HomebrewCaskCatalog.safeExistingZapURLs(
+                forTemplates: orphanCask.zapTrashTemplates,
+                home: home,
+                policy: .uninstall,
+                safetyManager: safetyManager,
+                fileManager: fileManager
+            )
+            for zapURL in zapURLs {
+                guard existingKeys.insert(NormalizedPath.key(zapURL)).inserted else { continue }
+                let owned = await checkOwnership(
+                    file: zapURL,
+                    identities: identities,
+                    ownership: ownership,
+                    probe: probe,
+                    installedHomebrewFormulae: installedHomebrewFormulae,
+                    commandExistsCache: &commandExistsCache
+                )
+                guard !owned else { continue }
+                pending.append(PendingOrphan(
+                    url: zapURL,
+                    name: orphanCask.token,
+                    bundleID: bundleID,
+                    category: Self.category(for: zapURL),
+                    evidence: [.packageReceipt, .knownCatalog],
+                    confidence: .veryLikely,
+                    score: 80
+                ))
+            }
+        }
 
         var seen = Set<String>()
         pending = pending.filter { seen.insert(NormalizedPath.key($0.url)).inserted }

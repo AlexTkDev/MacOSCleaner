@@ -20,6 +20,16 @@ public actor AppDiscovery {
     private let customSearchDirectories: [URL]?
     private let customExternalVolumesRoot: URL?
 
+    public nonisolated var searchDirectories: [URL] {
+        if let customSearchDirectories {
+            return customSearchDirectories
+        }
+        return [
+            NormalizedPath.url("/Applications", isDirectory: true),
+            NormalizedPath.url("\(NSHomeDirectory())/Applications", isDirectory: true),
+        ]
+    }
+
     public init(
         fileManager: FileManager = .default,
         commandRunner: CommandRunner = CommandRunner(),

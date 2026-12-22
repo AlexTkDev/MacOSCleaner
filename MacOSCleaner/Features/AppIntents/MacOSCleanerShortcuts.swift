@@ -57,5 +57,15 @@ public struct MacOSCleanerShortcuts: AppShortcutsProvider {
             shortTitle: "Empty Trash",
             systemImageName: "trash"
         )
+        AppShortcut(
+            intent: CleanOrphanedAIAgentsIntent(),
+            phrases: [
+                "Reclaim AI memory in \(.applicationName)",
+                "Clean orphaned MCP servers with \(.applicationName)",
+                "Очисти зависшие MCP серверы в \(.applicationName)"
+            ],
+            shortTitle: "Clean AI Orphans",
+            systemImageName: "sparkles"
+        )
     }
 }

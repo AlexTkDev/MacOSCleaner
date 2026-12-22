@@ -1498,6 +1498,25 @@ extension CleanupEngine {
                 }
             }
 
+            let previewsDir = "\(home)/Library/Developer/Xcode/UserData/Previews/Simulator Devices"
+            if fm.fileExists(atPath: previewsDir) {
+                let deletePreviews = "command://simctl/delete-previews"
+                let previewSize = await getDirectorySize(previewsDir)
+                if dryRun, previewSize > 0 {
+                    emitFileItem(
+                        CleanupFileItem(path: deletePreviews, sizeBytes: previewSize, modificationDate: nil, isDirectory: false),
+                        category: "iOS Simulators",
+                        parentName: nil,
+                        isSelected: false,
+                        isCommandBacked: true,
+                        progress: progress
+                    )
+                } else if !dryRun, previewSize > 0, !skipsUnselected(deletePreviews, dryRun: dryRun) {
+                    progress?(.log("  Running: xcrun simctl --set previews delete all"))
+                    _ = try? await commandRunner.run(command: "/usr/bin/xcrun", arguments: ["simctl", "--set", "previews", "delete", "all"])
+                }
+            }
+
             let runtimesResult = try? await commandRunner.run(command: "/bin/bash", arguments: ["-c", "xcrun simctl list runtimes 2>/dev/null | grep '^iOS' | awk '{print $NF}' | sort -V"])
             if let output = runtimesResult?.stdout {
                 let runtimeIDs = output.split(separator: "\n").map { String($0) }.filter { !$0.isEmpty }

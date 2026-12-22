@@ -1421,3 +1421,19 @@
 "uninstaller_sort_confidence" = "Впевненість";
 "uninstaller_bypasses_trash" = "Без Кошика";
 "uninstaller_clean_selected" = "Очистити вибране";
+
+/* AI & MCP process diagnostics */
+"settings_ai_idle_title" = "Поріг простою AI-агентів";
+"settings_ai_idle_sub" = "Позначати інтерактивних CLI-агентів як неактивних за відсутності вводу в терміналі";
+"settings_ai_idle_hours" = "%d год";
+"settings_ai_idle_never" = "Ніколи";
+"processes_ai_orphans_pill_format" = "AI/MCP сироти (%d · %@)";
+"processes_ai_back_to_all" = "Усі процеси";
+"processes_ai_clean_orphans_format" = "Очистити сиріт (%d)";
+"processes_ai_graceful_quit" = "Мʼяко закрити";
+"processes_ai_badge_orphaned_mcp" = "Осиротілий MCP";
+"processes_ai_badge_orphaned_worker" = "Осиротілий воркер";
+"processes_ai_badge_idle_agent" = "Простоює";
+"processes_ai_badge_active" = "Активний";
+"processes_ai_children_format" = "Дочірні процеси (%d)";
+"processes_ai_reclaimed_format" = "Завершено процесів AI/MCP: %d · звільнено %@";

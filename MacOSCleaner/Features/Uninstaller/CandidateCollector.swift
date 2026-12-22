@@ -259,7 +259,9 @@ public actor CandidateCollector {
         // (siblings stay candidates — deep scan preselects them for uninstall).
         let homebrewSiblings = collectHomebrewSiblingApps(identity: identity)
         candidates.formUnion(homebrewSiblings)
-        candidates.formUnion(collectHomebrewCaskResiduals(identity: identity))
+        let caskResiduals = collectHomebrewCaskResiduals(identity: identity)
+        candidates.formUnion(caskResiduals)
+        candidates.formUnion(collectHomebrewCaskZapTrash(identity: identity, caskURLs: caskResiduals, home: home))
         candidates.formUnion(await collectLaunchdProgramMatches(identity: identity))
 
         // 4. Home residuals (dotdirs in ~) — always collected
@@ -760,6 +762,28 @@ public actor CandidateCollector {
             return true
         }
         return caskContainsBundleID(tokenDir, bundleID: bundleID, depth: 0)
+    }
+
+    private func collectHomebrewCaskZapTrash(identity: AppIdentity, caskURLs: Set<URL>, home: String) -> Set<URL> {
+        let apiURL = HomebrewCaskCatalog.defaultAPIFileURL(home: home)
+        let tokenHint = caskURLs.first?.lastPathComponent
+        let entries = HomebrewCaskCatalog.entries(
+            matchingAppName: identity.bundleURL.lastPathComponent,
+            tokenHint: tokenHint,
+            apiFileURL: apiURL,
+            fileManager: fileManager
+        )
+        guard !entries.isEmpty else { return [] }
+        let templates = entries.flatMap(\.zapTrashTemplates)
+        guard !templates.isEmpty else { return [] }
+        let safeURLs = HomebrewCaskCatalog.safeExistingZapURLs(
+            forTemplates: templates,
+            home: home,
+            policy: .uninstallApp(bundleID: identity.bundleID),
+            safetyManager: safetyManager,
+            fileManager: fileManager
+        )
+        return Set(safeURLs)
     }
 
     private func caskContainsBundleID(_ directory: URL, bundleID: String, depth: Int) -> Bool {

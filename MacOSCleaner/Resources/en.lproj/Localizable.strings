@@ -1425,3 +1425,19 @@
 "uninstaller_sort_confidence" = "Confidence";
 "uninstaller_bypasses_trash" = "Bypasses Trash";
 "uninstaller_clean_selected" = "Clean Selected";
+
+/* AI & MCP process diagnostics */
+"settings_ai_idle_title" = "Idle AI Agent Threshold";
+"settings_ai_idle_sub" = "Flag interactive CLI AI agents as idle when their terminal has no input for this duration";
+"settings_ai_idle_hours" = "%d hr";
+"settings_ai_idle_never" = "Never";
+"processes_ai_orphans_pill_format" = "AI & MCP Orphans (%d · %@)";
+"processes_ai_back_to_all" = "All Processes";
+"processes_ai_clean_orphans_format" = "Clean Orphans (%d)";
+"processes_ai_graceful_quit" = "Graceful Quit";
+"processes_ai_badge_orphaned_mcp" = "Orphaned MCP";
+"processes_ai_badge_orphaned_worker" = "Orphaned Worker";
+"processes_ai_badge_idle_agent" = "Idle Agent";
+"processes_ai_badge_active" = "Active";
+"processes_ai_children_format" = "Child processes (%d)";
+"processes_ai_reclaimed_format" = "Terminated %d AI/MCP process(es) · reclaimed %@";

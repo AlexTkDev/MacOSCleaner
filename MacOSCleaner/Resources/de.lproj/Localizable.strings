@@ -1389,3 +1389,19 @@
 "uninstaller_sort_confidence" = "Sicherheit";
 "uninstaller_bypasses_trash" = "Ohne Papierkorb";
 "uninstaller_clean_selected" = "Auswahl bereinigen";
+
+/* AI & MCP process diagnostics */
+"settings_ai_idle_title" = "Leerlauf-Schwelle für KI-Agenten";
+"settings_ai_idle_sub" = "Interaktive CLI-Agenten als inaktiv markieren, wenn im Terminal keine Eingabe erfolgt";
+"settings_ai_idle_hours" = "%d Std.";
+"settings_ai_idle_never" = "Nie";
+"processes_ai_orphans_pill_format" = "KI/MCP-Waisen (%d · %@)";
+"processes_ai_back_to_all" = "Alle Prozesse";
+"processes_ai_clean_orphans_format" = "Waisen bereinigen (%d)";
+"processes_ai_graceful_quit" = "Sanft beenden";
+"processes_ai_badge_orphaned_mcp" = "Verwaistes MCP";
+"processes_ai_badge_orphaned_worker" = "Verwaister Worker";
+"processes_ai_badge_idle_agent" = "Inaktiver Agent";
+"processes_ai_badge_active" = "Aktiv";
+"processes_ai_children_format" = "Unterprozesse (%d)";
+"processes_ai_reclaimed_format" = "%d KI/MCP-Prozess(e) beendet · %@ freigegeben";

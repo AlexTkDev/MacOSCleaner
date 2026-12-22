@@ -1424,3 +1424,19 @@
 "uninstaller_sort_confidence" = "Уверенность";
 "uninstaller_bypasses_trash" = "Без Корзины";
 "uninstaller_clean_selected" = "Очистить выбранное";
+
+/* AI & MCP process diagnostics */
+"settings_ai_idle_title" = "Порог простоя AI-агентов";
+"settings_ai_idle_sub" = "Помечать интерактивных CLI-агентов как неактивных, если в терминале нет ввода дольше указанного времени";
+"settings_ai_idle_hours" = "%d ч";
+"settings_ai_idle_never" = "Никогда";
+"processes_ai_orphans_pill_format" = "AI/MCP сироты (%d · %@)";
+"processes_ai_back_to_all" = "Все процессы";
+"processes_ai_clean_orphans_format" = "Очистить сирот (%d)";
+"processes_ai_graceful_quit" = "Мягко закрыть";
+"processes_ai_badge_orphaned_mcp" = "Осиротевший MCP";
+"processes_ai_badge_orphaned_worker" = "Осиротевший воркер";
+"processes_ai_badge_idle_agent" = "Простаивает";
+"processes_ai_badge_active" = "Активен";
+"processes_ai_children_format" = "Дочерние процессы (%d)";
+"processes_ai_reclaimed_format" = "Завершено процессов AI/MCP: %d · освобождено %@";

@@ -122,6 +122,11 @@ final class Stage3RegressionTests: XCTestCase {
             ("coverage", "tsconfig.json"),
             (".output", "package.json"),
             (".eggs", "setup.py"),
+            ("_build", "mix.exs"),
+            ("deps", "mix.exs"),
+            ("bin", "App.csproj"),
+            ("obj", "App.sln"),
+            (".godot", "project.godot"),
         ]
 
         for (dirName, marker) in universalPairs {

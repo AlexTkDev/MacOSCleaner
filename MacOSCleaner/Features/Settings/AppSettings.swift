@@ -193,6 +193,7 @@ public final class AppSettings {
         static let automaticallyCheckForUpdates = "settings_automaticallyCheckForUpdates"
         static let processRefreshInterval = "settings_processRefreshInterval"
         static let processSortOption = "settings_processSortOption"
+        static let aiProcessIdleThreshold = "settings_aiProcessIdleThreshold"
         static let uninstallerScanMode = "settings_uninstallerScanMode"
         static let projectArtifactsOlderThanDays = "settings_projectArtifactsOlderThanDays"
         static let scanResourceMode = "settings_scanResourceMode"
@@ -442,6 +443,12 @@ public final class AppSettings {
         }
     }
 
+    public var aiProcessIdleThreshold: AIProcessIdleThreshold {
+        didSet {
+            defaults.set(aiProcessIdleThreshold.rawValue, forKey: Keys.aiProcessIdleThreshold)
+        }
+    }
+
     // MARK: - Init
 
     public init(
@@ -485,6 +492,12 @@ public final class AppSettings {
         self.automaticallyCheckForUpdates = defaults.object(forKey: Keys.automaticallyCheckForUpdates) as? Bool ?? true
         self.processRefreshInterval = RefreshInterval(rawValue: defaults.string(forKey: Keys.processRefreshInterval) ?? "") ?? .manual
         self.processSortOption = ProcessSortOption(rawValue: defaults.string(forKey: Keys.processSortOption) ?? "") ?? .cpu
+        if let rawIdle = defaults.object(forKey: Keys.aiProcessIdleThreshold) as? Int,
+           let parsedIdle = AIProcessIdleThreshold(rawValue: rawIdle) {
+            self.aiProcessIdleThreshold = parsedIdle
+        } else {
+            self.aiProcessIdleThreshold = .hours4
+        }
         self.uninstallerScanMode = ScanMode(rawValue: defaults.string(forKey: Keys.uninstallerScanMode) ?? "") ?? .balanced
         self.enableAI = defaults.object(forKey: Keys.enableAI) as? Bool ?? true
         self.enableSiri = defaults.object(forKey: Keys.enableSiri) as? Bool ?? true
@@ -539,7 +552,7 @@ public final class AppSettings {
             Keys.autoScanOnStartup, Keys.emptyTrashDuringCleanup, Keys.bypassTrashOnUninstall,
             Keys.showRelatedFiles, Keys.removeFromDockOnUninstall, Keys.automaticallyCheckForUpdates,
             Keys.isDebugMode,
-            Keys.processRefreshInterval, Keys.processSortOption, Keys.uninstallerScanMode,
+            Keys.processRefreshInterval, Keys.processSortOption, Keys.aiProcessIdleThreshold, Keys.uninstallerScanMode,
             Keys.projectArtifactsOlderThanDays,
             Keys.scanResourceMode, Keys.scanResourceModeAutoAssigned, Keys.hasShownResourceModeBanner,
             Keys.hasShownStarHint,
@@ -575,6 +588,7 @@ public final class AppSettings {
         isDebugMode = false
         processRefreshInterval = .manual
         processSortOption = .cpu
+        aiProcessIdleThreshold = .hours4
         uninstallerScanMode = .balanced
         enableAI = true
         enableSiri = true
