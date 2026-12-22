@@ -1323,6 +1323,9 @@
 "dashboard_available_help" = "المتاح = الفارغ + القابل للإزالة. كما في Finder.";
 "dashboard_deleted_format" = "تم حذف %@";
 "dashboard_deleted_of_format" = "تم حذف %1$@ (%2$lld%% من %3$@)";
+"dashboard_bar_percent_of_scope" = "%1$lld%% من %2$@";
+"dashboard_bar_percent_of_scanned" = "%lld%% من المفحوص";
+"dashboard_bar_percent_of_used" = "%lld%% من المستخدم";
 "dashboard_scope_cache" = "ذاكرة التخزين المؤقت";
 "dashboard_scope_total" = "الإجمالي";
 "dashboard_breakdown_line" = "• %1$@ %2$@";

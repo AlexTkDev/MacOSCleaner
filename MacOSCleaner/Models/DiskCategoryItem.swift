@@ -8,6 +8,8 @@ public struct DiskCategoryItem: Identifiable, Sendable, Hashable {
     public let gradientColors: [Color]
     public let iconName: String
     public let isScanning: Bool
+    /// 0...1 fill while this category is still scanning.
+    public let scanProgress: Double
 
     public init(
         id: String = UUID().uuidString,
@@ -16,7 +18,8 @@ public struct DiskCategoryItem: Identifiable, Sendable, Hashable {
         color: Color,
         gradientColors: [Color] = [],
         iconName: String = "circle.fill",
-        isScanning: Bool = false
+        isScanning: Bool = false,
+        scanProgress: Double = 0
     ) {
         self.id = id
         self.label = label
@@ -25,6 +28,7 @@ public struct DiskCategoryItem: Identifiable, Sendable, Hashable {
         self.gradientColors = gradientColors.isEmpty ? [color.opacity(0.8), color] : gradientColors
         self.iconName = iconName
         self.isScanning = isScanning
+        self.scanProgress = min(1, max(0, scanProgress))
     }
 
     public var formattedValue: String {

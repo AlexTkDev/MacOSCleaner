@@ -1286,6 +1286,9 @@
 "dashboard_available_help" = "可用 = 空闲 + 可清除。与访达一致。";
 "dashboard_deleted_format" = "已删除 %@";
 "dashboard_deleted_of_format" = "已删除 %1$@（占%3$@的 %2$lld%%）";
+"dashboard_bar_percent_of_scope" = "占%2$@的 %1$lld%%";
+"dashboard_bar_percent_of_scanned" = "已扫描的 %lld%%";
+"dashboard_bar_percent_of_used" = "已用空间的 %lld%%";
 "dashboard_scope_cache" = "缓存";
 "dashboard_scope_total" = "总计";
 "dashboard_breakdown_line" = "• %1$@ %2$@";

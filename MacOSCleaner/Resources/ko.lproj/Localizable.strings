@@ -1323,6 +1323,9 @@
 "dashboard_available_help" = "사용 가능 = 여유 + 제거 가능. Finder와 같습니다.";
 "dashboard_deleted_format" = "%@ 삭제됨";
 "dashboard_deleted_of_format" = "%1$@ 삭제됨 (%3$@의 %2$lld%%)";
+"dashboard_bar_percent_of_scope" = "%2$@의 %1$lld%%";
+"dashboard_bar_percent_of_scanned" = "검사한 용량의 %lld%%";
+"dashboard_bar_percent_of_used" = "사용 중인 용량의 %lld%%";
 "dashboard_scope_cache" = "캐시";
 "dashboard_scope_total" = "전체";
 "dashboard_breakdown_line" = "• %1$@ %2$@";

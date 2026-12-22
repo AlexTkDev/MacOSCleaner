@@ -1286,6 +1286,9 @@
 "dashboard_available_help" = "利用可能 = 空き容量 + パージ可能。Finderと同じです。";
 "dashboard_deleted_format" = "%@ を削除";
 "dashboard_deleted_of_format" = "%1$@ を削除（%3$@の %2$lld%%）";
+"dashboard_bar_percent_of_scope" = "%2$@の %1$lld%%";
+"dashboard_bar_percent_of_scanned" = "スキャン済みの %lld%%";
+"dashboard_bar_percent_of_used" = "使用中の %lld%%";
 "dashboard_scope_cache" = "キャッシュ";
 "dashboard_scope_total" = "合計";
 "dashboard_breakdown_line" = "• %1$@ %2$@";

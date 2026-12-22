@@ -1286,6 +1286,9 @@
 "dashboard_available_help" = "Disponibile = Libero + Eliminabile. Come nel Finder.";
 "dashboard_deleted_format" = "%@ eliminato";
 "dashboard_deleted_of_format" = "%1$@ eliminato (%2$lld%% di %3$@)";
+"dashboard_bar_percent_of_scope" = "%1$lld%% di %2$@";
+"dashboard_bar_percent_of_scanned" = "%lld%% dei dati analizzati";
+"dashboard_bar_percent_of_used" = "%lld%% dello spazio usato";
 "dashboard_scope_cache" = "cache";
 "dashboard_scope_total" = "totale";
 "dashboard_breakdown_line" = "• %1$@ %2$@";

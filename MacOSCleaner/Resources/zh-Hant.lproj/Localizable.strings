@@ -1286,6 +1286,9 @@
 "dashboard_available_help" = "可用 = 可用空間 + 可清除。與 Finder 一致。";
 "dashboard_deleted_format" = "已刪除 %@";
 "dashboard_deleted_of_format" = "已刪除 %1$@（佔%3$@的 %2$lld%%）";
+"dashboard_bar_percent_of_scope" = "佔%2$@的 %1$lld%%";
+"dashboard_bar_percent_of_scanned" = "已掃描的 %lld%%";
+"dashboard_bar_percent_of_used" = "已用空間的 %lld%%";
 "dashboard_scope_cache" = "快取";
 "dashboard_scope_total" = "總計";
 "dashboard_breakdown_line" = "• %1$@ %2$@";

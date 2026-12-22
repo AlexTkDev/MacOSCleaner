@@ -121,15 +121,8 @@ public struct DiskRingsChartView: View {
                     .foregroundColor(.accentColor)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 8) {
-                        Text("dashboard_disk_usage".localized)
-                            .font(.headline)
-
-                        if isScanning {
-                            scanningBadge
-                                .transition(.opacity)
-                        }
-                    }
+                    Text("dashboard_disk_usage".localized)
+                        .font(.headline)
 
                     if !volumeSubtitle.isEmpty {
                         Text(volumeSubtitle)
@@ -140,9 +133,13 @@ public struct DiskRingsChartView: View {
                     }
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: isScanning)
 
             Spacer(minLength: 8)
+
+            if isScanning {
+                scanningBadge
+                    .transition(.opacity)
+            }
 
             Button(action: onManageStorage) {
                 HStack(spacing: 4) {
@@ -156,6 +153,7 @@ public struct DiskRingsChartView: View {
             .controlSize(.small)
             .help("dashboard_manage_storage_help".localized)
         }
+        .animation(.easeInOut(duration: 0.2), value: isScanning)
     }
 
     private var metricsRow: some View {
@@ -414,80 +412,74 @@ public struct DiskRingsChartView: View {
         let isDimmed = activeID != nil && !isHovered
         let pctString = formattedCategoryPercent(for: item.bytes)
 
-        return VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 8) {
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(LinearGradient(colors: item.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 24, height: 24)
-                    .overlay(
-                        Image(systemName: item.iconName)
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundColor(.white)
-                    )
+        return HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(LinearGradient(colors: item.gradientColors, startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: 24, height: 24)
+                .overlay(
+                    Image(systemName: item.iconName)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.white)
+                )
 
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Text(item.label)
-                            .font(.subheadline)
-                            .fontWeight(.semibold)
-                            .foregroundColor(.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Text(item.label)
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
 
-                        Spacer(minLength: 0)
+                    Spacer(minLength: 0)
 
-                        if item.isScanning {
-                            if reduceMotion {
-                                Circle()
-                                    .fill(item.color.opacity(0.75))
-                                    .frame(width: 7, height: 7)
-                            } else {
-                                ProgressView()
-                                    .controlSize(.mini)
-                                    .scaleEffect(0.65)
-                                    .frame(width: 14, height: 14)
-                            }
+                    if item.isScanning {
+                        if reduceMotion {
+                            Circle()
+                                .fill(item.color.opacity(0.75))
+                                .frame(width: 7, height: 7)
                         } else {
-                            Text(pctString)
-                                .font(.subheadline)
-                                .fontWeight(.bold)
-                                .monospacedDigit()
-                                .foregroundColor(isHovered ? item.color : .primary)
+                            ProgressView()
+                                .controlSize(.mini)
+                                .scaleEffect(0.65)
+                                .frame(width: 14, height: 14)
                         }
-                    }
-
-                    if item.isScanning && item.bytes == 0 {
-                        Text("disk_analyzer_scanning".localized)
-                            .font(.caption)
-                            .foregroundColor(.secondary.opacity(0.75))
-                            .lineLimit(1)
                     } else {
-                        Text(item.formattedValue)
-                            .font(.caption)
+                        Text(pctString)
+                            .font(.subheadline)
+                            .fontWeight(.bold)
                             .monospacedDigit()
-                            .foregroundColor(.secondary.opacity(0.95))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .foregroundColor(isHovered ? item.color : .primary)
                     }
                 }
-            }
 
-            if item.isScanning {
-                scanningBar(color: item.color)
+                if item.isScanning && item.bytes == 0 {
+                    Text("disk_analyzer_scanning".localized)
+                        .font(.caption)
+                        .foregroundColor(.secondary.opacity(0.75))
+                        .lineLimit(1)
+                } else {
+                    Text(item.formattedValue)
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundColor(.secondary.opacity(0.95))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .opacity(isDimmed ? 0.4 : 1.0)
         .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(isHovered ? item.color.opacity(0.22) : Color.white.opacity(0.06))
+            legendCardBackground(item: item, isHovered: isHovered)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 8, style: .continuous)
                 .stroke(isHovered ? item.color.opacity(0.65) : Color.white.opacity(0.09), lineWidth: 1)
         )
         .animation(.easeInOut(duration: 0.2), value: item.isScanning)
+        .animation(.easeOut(duration: 0.25), value: item.scanProgress)
         .contentShape(Rectangle())
         .onHover { isHover in
             withAnimation(.easeInOut(duration: 0.15)) {
@@ -501,34 +493,23 @@ public struct DiskRingsChartView: View {
         }
     }
 
-    private func scanningBar(color: Color) -> some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isScanning || reduceMotion)) { timeline in
-            GeometryReader { geo in
-                let width = max(1, geo.size.width)
-                let barWidth = width * 0.42
-                let phase = reduceMotion
-                    ? 0.3
-                    : (timeline.date.timeIntervalSince1970 * 0.75).truncatingRemainder(dividingBy: 1.0)
-                let offsetX = (width + barWidth) * CGFloat(phase) - barWidth
-
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(color.opacity(0.15))
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [color.opacity(0.15), color.opacity(0.85), color.opacity(0.15)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: reduceMotion ? width * 0.35 : barWidth)
-                        .offset(x: reduceMotion ? 0 : offsetX)
+    private func legendCardBackground(item: DiskCategoryItem, isHovered: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        return ZStack(alignment: .leading) {
+            shape.fill(isHovered ? item.color.opacity(0.22) : Color.white.opacity(0.06))
+            if item.isScanning {
+                GeometryReader { geo in
+                    shape
+                        .fill(item.color.opacity(isHovered ? 0.32 : 0.20))
+                        .frame(width: max(8, geo.size.width * scanningFillFraction(for: item)))
                 }
-                .clipShape(Capsule())
             }
-            .frame(height: 2)
         }
+        .clipShape(shape)
+    }
+
+    private func scanningFillFraction(for item: DiskCategoryItem) -> CGFloat {
+        CGFloat(min(1, max(0.04, item.scanProgress)))
     }
 }
 

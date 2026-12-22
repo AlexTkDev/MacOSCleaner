@@ -6,7 +6,7 @@ import SwiftUI
 
 public struct CleanupCardView: View {
     public let record: CleanupRecord
-    private let maxFreedBytes: Int64?
+    private let usedDiskBytes: Int64
     private let deletionModeKey: String?
     private let onTap: (() -> Void)?
 
@@ -44,8 +44,28 @@ public struct CleanupCardView: View {
         if let scannedBytes = record.scannedBytes, scannedBytes > 0 {
             return min(1.0, max(0.0, Double(record.freedBytes) / Double(scannedBytes)))
         }
-        guard let maxFreedBytes, maxFreedBytes > 0 else { return 1.0 }
-        return max(0.08, min(1.0, Double(record.freedBytes) / Double(maxFreedBytes)))
+        guard usedDiskBytes > 0 else { return 0 }
+        return min(1.0, max(0.0, Double(record.freedBytes) / Double(usedDiskBytes)))
+    }
+
+    private var barPercent: Int? {
+        if let percent = record.deletionPercent {
+            return percent
+        }
+        guard usedDiskBytes > 0 else { return nil }
+        let raw = (Double(max(0, record.freedBytes)) / Double(usedDiskBytes)) * 100
+        return min(100, max(0, Int(raw.rounded())))
+    }
+
+    private var barCaption: String? {
+        guard let percent = barPercent else { return nil }
+        if let scannedBytes = record.scannedBytes, scannedBytes > 0 {
+            if let scope = record.localizedScopeName {
+                return "dashboard_bar_percent_of_scope".localizedWithArgs(Int64(percent), scope)
+            }
+            return "dashboard_bar_percent_of_scanned".localizedWithArgs(Int64(percent))
+        }
+        return "dashboard_bar_percent_of_used".localizedWithArgs(Int64(percent))
     }
 
     private var visibleBreakdown: [OperationBreakdownItem] {
@@ -62,12 +82,12 @@ public struct CleanupCardView: View {
 
     public init(
         record: CleanupRecord,
-        maxFreedBytes: Int64? = nil,
+        usedDiskBytes: Int64 = 0,
         deletionModeKey: String? = nil,
         onTap: (() -> Void)? = nil
     ) {
         self.record = record
-        self.maxFreedBytes = maxFreedBytes
+        self.usedDiskBytes = usedDiskBytes
         self.deletionModeKey = deletionModeKey
         self.onTap = onTap
     }
@@ -193,16 +213,37 @@ public struct CleanupCardView: View {
 
     private func statusColumn(fixedWidth: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(record.deletedStatusText)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .fixedSize(horizontal: fixedWidth, vertical: false)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(record.deletedStatusText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .fixedSize(horizontal: fixedWidth, vertical: false)
+
+                Spacer(minLength: 4)
+
+                if let barCaption {
+                    Text(barCaption)
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.green.opacity(0.9))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+            }
 
             progressBar
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityBarLabel)
+    }
+
+    private var accessibilityBarLabel: String {
+        if let barCaption {
+            return "\(record.deletedStatusText), \(barCaption)"
+        }
+        return record.deletedStatusText
     }
 
     private var progressBar: some View {
@@ -222,6 +263,7 @@ public struct CleanupCardView: View {
                         )
                     )
                     .frame(width: max(record.freedBytes > 0 ? 6 : 0, proxy.size.width * barProgress))
+                    .help(barCaption ?? record.deletedStatusText)
             }
         }
         .frame(height: 5)
@@ -260,7 +302,7 @@ public struct CleanupCardView: View {
             trigger: .manual,
             category: .dev
         ),
-        maxFreedBytes: 25_000_000_000,
+        usedDiskBytes: 320_000_000_000,
         deletionModeKey: "history_mode_trash",
         onTap: {}
     )

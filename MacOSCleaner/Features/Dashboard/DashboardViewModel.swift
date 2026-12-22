@@ -6,6 +6,14 @@ private extension Logger {
     static let dashboard = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.macos-cleaner", category: "DashboardViewModel")
 }
 
+private struct CategoryScanEvent: Sendable {
+    let key: String
+    let bytes: Int64
+    let filesInCurrentPath: Int
+    let completedPaths: Int
+    let finished: Bool
+}
+
 @MainActor
 class DashboardViewModel: ObservableObject {
     @Published var totalDiskSpace: Int64 = 0
@@ -167,11 +175,16 @@ class DashboardViewModel: ObservableObject {
         sizes: [String: Int64],
         completedKeys: Set<String>,
         otherBytes: Int64,
-        isScanning: Bool
+        isScanning: Bool,
+        scanProgress: [String: Double] = [:]
     ) -> [DiskCategoryItem] {
-        specs.compactMap { spec in
+        let scannedCount = specs.filter { !$0.paths.isEmpty }.count
+        return specs.compactMap { spec in
             if spec.id == "other" {
                 if !isScanning && otherBytes <= 0 { return nil }
+                let otherProgress = scannedCount > 0
+                    ? Double(completedKeys.count) / Double(scannedCount)
+                    : 0
                 return DiskCategoryItem(
                     id: spec.id,
                     label: spec.labelKey.localized,
@@ -179,7 +192,8 @@ class DashboardViewModel: ObservableObject {
                     color: spec.color,
                     gradientColors: spec.gradientColors,
                     iconName: spec.iconName,
-                    isScanning: isScanning
+                    isScanning: isScanning,
+                    scanProgress: isScanning ? otherProgress : 1
                 )
             }
             let bytes = sizes[spec.id, default: 0]
@@ -192,9 +206,27 @@ class DashboardViewModel: ObservableObject {
                 color: spec.color,
                 gradientColors: spec.gradientColors,
                 iconName: spec.iconName,
-                isScanning: itemScanning
+                isScanning: itemScanning,
+                scanProgress: itemScanning ? scanProgress[spec.id, default: 0] : 1
             )
         }
+    }
+
+    /// Path completion plus a capped intra-path curve so a long folder walk still fills the tab.
+    nonisolated static func categoryScanProgress(
+        pathCount: Int,
+        completedPaths: Int,
+        filesInCurrentPath: Int,
+        finished: Bool
+    ) -> Double {
+        if finished { return 1 }
+        guard pathCount > 0 else { return 0 }
+        let slice = 1.0 / Double(pathCount)
+        let done = min(pathCount, max(0, completedPaths))
+        let intra = filesInCurrentPath > 0
+            ? min(0.92, 1 - exp(-Double(filesInCurrentPath) / 2500))
+            : 0
+        return min(0.99, Double(done) * slice + slice * intra)
     }
 
     private func fetchCategoryData() async {
@@ -206,19 +238,22 @@ class DashboardViewModel: ObservableObject {
         let scanSpecs = specs.filter { !$0.paths.isEmpty }
 
         var liveSizes: [String: Int64] = [:]
+        var liveProgress: [String: Double] = [:]
         var completedKeys = Set<String>()
         diskCategories = Self.buildCategoryItems(
             specs: specs,
             sizes: liveSizes,
             completedKeys: completedKeys,
             otherBytes: 0,
-            isScanning: true
+            isScanning: true,
+            scanProgress: liveProgress
         )
 
         let policy = ScanResourcePolicyCenter.shared.currentPolicy()
         let maxConcurrent = max(1, policy.maxParallelCategories)
+        let pathCounts = Dictionary(uniqueKeysWithValues: scanSpecs.map { ($0.id, $0.paths.count) })
 
-        let stream = AsyncStream<(key: String, bytes: Int64, finished: Bool)> { continuation in
+        let stream = AsyncStream<CategoryScanEvent> { continuation in
             let producer = Task.detached(priority: policy.taskPriority) {
                 await ScanResourcePolicy.$active.withValue(policy) {
                     await BoundedConcurrency.forEach(
@@ -227,16 +262,43 @@ class DashboardViewModel: ObservableObject {
                         priority: policy.taskPriority
                     ) { spec in
                         var completedPathBytes: Int64 = 0
+                        var completedPaths = 0
                         for path in spec.paths {
                             if Task.isCancelled { break }
                             let baseBytes = completedPathBytes
-                            let pathSize = await Self.calculatePathSize(path) { partial in
-                                continuation.yield((spec.id, baseBytes + partial, false))
+                            let pathsDone = completedPaths
+                            let pathSize = await Self.calculatePathSize(path) { partial, files in
+                                continuation.yield(
+                                    CategoryScanEvent(
+                                        key: spec.id,
+                                        bytes: baseBytes + partial,
+                                        filesInCurrentPath: files,
+                                        completedPaths: pathsDone,
+                                        finished: false
+                                    )
+                                )
                             }
                             completedPathBytes += pathSize
-                            continuation.yield((spec.id, completedPathBytes, false))
+                            completedPaths += 1
+                            continuation.yield(
+                                CategoryScanEvent(
+                                    key: spec.id,
+                                    bytes: completedPathBytes,
+                                    filesInCurrentPath: 0,
+                                    completedPaths: completedPaths,
+                                    finished: false
+                                )
+                            )
                         }
-                        continuation.yield((spec.id, completedPathBytes, true))
+                        continuation.yield(
+                            CategoryScanEvent(
+                                key: spec.id,
+                                bytes: completedPathBytes,
+                                filesInCurrentPath: 0,
+                                completedPaths: completedPaths,
+                                finished: true
+                            )
+                        )
                     }
                     continuation.finish()
                 }
@@ -251,6 +313,12 @@ class DashboardViewModel: ObservableObject {
 
         for await event in stream {
             liveSizes[event.key] = event.bytes
+            liveProgress[event.key] = Self.categoryScanProgress(
+                pathCount: pathCounts[event.key, default: 1],
+                completedPaths: event.completedPaths,
+                filesInCurrentPath: event.filesInCurrentPath,
+                finished: event.finished
+            )
             if event.finished {
                 completedKeys.insert(event.key)
                 completedCategoriesCount = completedKeys.count
@@ -263,7 +331,8 @@ class DashboardViewModel: ObservableObject {
                     sizes: liveSizes,
                     completedKeys: completedKeys,
                     otherBytes: 0,
-                    isScanning: true
+                    isScanning: true,
+                    scanProgress: liveProgress
                 )
             }
         }
@@ -287,7 +356,7 @@ class DashboardViewModel: ObservableObject {
 
     nonisolated static func calculatePathSize(
         _ path: String,
-        onProgress: (@Sendable (Int64) -> Void)?
+        onProgress: (@Sendable (Int64, Int) -> Void)?
     ) async -> Int64 {
         let qos = ScanResourcePolicy.current.dispatchQoS
         return await BlockingIO.run(qos: qos) { cancelFlag in
@@ -315,6 +384,7 @@ class DashboardViewModel: ObservableObject {
             ) else { return 0 }
 
             var totalSize: Int64 = 0
+            var filesVisited = 0
             let clock = ContinuousClock()
             var lastReport = clock.now
             var finished = false
@@ -357,12 +427,13 @@ class DashboardViewModel: ObservableObject {
                             continue
                         }
                         totalSize += Int64(values.fileSize ?? 0)
+                        filesVisited += 1
                     }
                 }
 
                 if let onProgress, clock.now - lastReport >= .milliseconds(220) {
                     lastReport = clock.now
-                    onProgress(totalSize)
+                    onProgress(totalSize, filesVisited)
                 }
             }
 

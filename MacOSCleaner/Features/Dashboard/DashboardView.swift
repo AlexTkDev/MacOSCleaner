@@ -23,39 +23,19 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            GlassEffectContainer {
-                HStack(spacing: 8) {
-                    Spacer()
-                    ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
-                    Button {
-                        Task { await viewModel.refresh() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .glassButtonStyle()
-                    .disabled(viewModel.isCategoriesLoading)
-                    .help("uninstaller_reload".localized)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 20) {
+                    diskUsageCard
+                    rightColumn
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .padding(.bottom, 6)
+                .fixedSize(horizontal: false, vertical: true)
+                
+                recentOperationsSection
             }
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .top, spacing: 20) {
-                        diskUsageCard
-                        rightColumn
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                    
-                    recentOperationsSection
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 16)
-                .padding(.top, 8)
-            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 16)
+            .padding(.top, 8)
         }
         .task {
             await viewModel.refreshIfNeeded()
@@ -179,12 +159,11 @@ struct DashboardView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
             } else {
-                let maxFreed = viewModel.recentRecords.map(\.freedBytes).max() ?? 0
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(viewModel.recentRecords) { record in
                         CleanupCardView(
                             record: record,
-                            maxFreedBytes: maxFreed,
+                            usedDiskBytes: viewModel.usedDiskSpace,
                             deletionModeKey: deletionModeKey(for: record),
                             onTap: { openWindow(id: "cleanup-history") }
                         )
@@ -273,6 +252,28 @@ struct SystemInfoItem: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
                     .foregroundColor(.primary)
+            }
+        }
+    }
+}
+
+/// Refresh + last-updated controls hosted in the window title bar.
+struct DashboardTitleBarControls: View {
+    @ObservedObject var viewModel: DashboardViewModel
+
+    var body: some View {
+        GlassEffectContainer {
+            HStack(spacing: 8) {
+                ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
+                Button {
+                    Task { await viewModel.refresh() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .glassButtonStyle()
+                .controlSize(.small)
+                .disabled(viewModel.isCategoriesLoading)
+                .help("uninstaller_reload".localized)
             }
         }
     }

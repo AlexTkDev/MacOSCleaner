@@ -1287,6 +1287,9 @@
 "dashboard_available_help" = "Verfügbar = Frei + Bereinigbar. Entspricht dem Finder.";
 "dashboard_deleted_format" = "%@ gelöscht";
 "dashboard_deleted_of_format" = "%1$@ gelöscht (%2$lld%% von %3$@)";
+"dashboard_bar_percent_of_scope" = "%1$lld%% von %2$@";
+"dashboard_bar_percent_of_scanned" = "%lld%% der gescannten Daten";
+"dashboard_bar_percent_of_used" = "%lld%% des belegten Speichers";
 "dashboard_scope_cache" = "Cache";
 "dashboard_scope_total" = "Gesamt";
 "dashboard_breakdown_line" = "• %1$@ %2$@";

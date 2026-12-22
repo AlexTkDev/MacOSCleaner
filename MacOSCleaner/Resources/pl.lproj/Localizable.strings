@@ -1323,6 +1323,9 @@
 "dashboard_available_help" = "Dostępne = Wolne + Do wyczyszczenia. Jak w Finderze.";
 "dashboard_deleted_format" = "%@ usunięto";
 "dashboard_deleted_of_format" = "%1$@ usunięto (%2$lld%% z %3$@)";
+"dashboard_bar_percent_of_scope" = "%1$lld%% z %2$@";
+"dashboard_bar_percent_of_scanned" = "%lld%% przeskanowanego";
+"dashboard_bar_percent_of_used" = "%lld%% zajętego";
 "dashboard_scope_cache" = "pamięci podręcznej";
 "dashboard_scope_total" = "całości";
 "dashboard_breakdown_line" = "• %1$@ %2$@";

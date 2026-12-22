@@ -1323,6 +1323,9 @@
 "dashboard_available_help" = "Available = Free + Purgeable. Matches Finder.";
 "dashboard_deleted_format" = "%@ Deleted";
 "dashboard_deleted_of_format" = "%1$@ Deleted (%2$lld%% of %3$@)";
+"dashboard_bar_percent_of_scope" = "%1$lld%% of %2$@";
+"dashboard_bar_percent_of_scanned" = "%lld%% of scanned";
+"dashboard_bar_percent_of_used" = "%lld%% of used";
 "dashboard_scope_cache" = "cache";
 "dashboard_scope_total" = "total";
 "dashboard_breakdown_line" = "• %1$@ %2$@";

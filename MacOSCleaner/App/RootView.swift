@@ -255,6 +255,9 @@ struct RootView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Spacer()
+            if selectedItem == .dashboard {
+                DashboardTitleBarControls(viewModel: workspaceStore.dashboardViewModel)
+            }
         }
         .padding(.leading, layoutDirection == .leftToRight ? 42 : 20)
         .padding(.trailing, layoutDirection == .leftToRight ? 20 : 42)

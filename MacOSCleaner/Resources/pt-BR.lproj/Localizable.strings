@@ -1286,6 +1286,9 @@
 "dashboard_available_help" = "Disponível = Livre + Purgeable. Igual ao Finder.";
 "dashboard_deleted_format" = "%@ excluído";
 "dashboard_deleted_of_format" = "%1$@ excluído (%2$lld%% de %3$@)";
+"dashboard_bar_percent_of_scope" = "%1$lld%% de %2$@";
+"dashboard_bar_percent_of_scanned" = "%lld%% do analisado";
+"dashboard_bar_percent_of_used" = "%lld%% do usado";
 "dashboard_scope_cache" = "cache";
 "dashboard_scope_total" = "total";
 "dashboard_breakdown_line" = "• %1$@ %2$@";

@@ -1322,6 +1322,9 @@
 "dashboard_available_help" = "Доступно = Свободно + Очищаемое. Как в Finder.";
 "dashboard_deleted_format" = "%@ удалено";
 "dashboard_deleted_of_format" = "%1$@ удалено (%2$lld%% от %3$@)";
+"dashboard_bar_percent_of_scope" = "%1$lld%% от %2$@";
+"dashboard_bar_percent_of_scanned" = "%lld%% отсканированного";
+"dashboard_bar_percent_of_used" = "%lld%% занятого";
 "dashboard_scope_cache" = "кэша";
 "dashboard_scope_total" = "всего";
 "dashboard_breakdown_line" = "• %1$@ %2$@";
