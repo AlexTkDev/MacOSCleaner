@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clean Docker disk space on Mac (never delete Docker.raw)</title>
+  <title>Clean Docker Disk Space on Mac (Keep Docker.raw) | MacOSCleaner</title>
   <meta name="description" content="Reclaim Docker Desktop disk space on Mac with docker system df and prune. Understand sparse Docker.raw logical vs allocated size. Never delete the VM disk.">
   <meta name="keywords" content="Docker disk space Mac, Docker.raw, docker system df, docker prune, Docker Desktop sparse file">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
@@ -17,20 +17,22 @@
 
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="MacOSCleaner">
-  <meta property="og:title" content="Clean Docker disk space on Mac (never delete Docker.raw)">
+  <meta property="og:title" content="Clean Docker Disk Space on Mac (Keep Docker.raw) | MacOSCleaner">
   <meta property="og:description" content="Reclaim Docker Desktop disk space with docker system df and prune. Understand sparse Docker.raw. Never delete the VM disk.">
   <meta property="og:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
+  <meta property="og:image:secure_url" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="MacOSCleaner banner">
   <meta property="og:url" content="https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html">
   <meta property="og:locale" content="en_US">
+  <meta itemprop="image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="article:published_time" content="2026-09-13">
-  <meta property="article:modified_time" content="2026-12-06">
+  <meta property="article:modified_time" content="2026-12-23">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Clean Docker disk space on Mac (never delete Docker.raw)">
+  <meta name="twitter:title" content="Clean Docker Disk Space on Mac (Keep Docker.raw) | MacOSCleaner">
   <meta name="twitter:description" content="Reclaim Docker Desktop disk space with docker system df and prune. Never delete Docker.raw.">
   <meta name="twitter:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta name="twitter:image:alt" content="MacOSCleaner banner">
@@ -42,7 +44,16 @@
     "name": "Clean Docker disk space on Mac (never delete Docker.raw)",
     "url": "https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html",
     "description": "Measure Docker Desktop's sparse VM disk, then reclaim space with docker system df and prune. Never delete Docker.raw.",
-    "dateModified": "2026-12-06",
+    "datePublished": "2026-09-13",
+    "dateModified": "2026-12-23",
+    "mainEntityOfPage": "https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html",
+    "image": "https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg",
+    "author": {
+      "@type": "Person",
+      "name": "AlexTkDev",
+      "url": "https://github.com/AlexTkDev",
+      "identifier": "https://orcid.org/0009-0002-8907-5406"
+    },
     "inLanguage": "en",
     "step": [
       {
@@ -78,7 +89,7 @@
         "name": "Why is Docker.raw so large on Mac?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Docker.raw is a sparse virtual disk. Finder and ls -lh show logical capacity. du shows allocated blocks. Those numbers often disagree; that is expected. Do not delete the file to 'fix' the logical size."
+          "text": "Docker.raw is a sparse virtual disk. Finder and ls -lh show logical capacity. du shows allocated blocks. Those numbers often disagree; that is expected. Do not delete the file to \"fix\" the logical size."
         }
       },
       {
@@ -135,7 +146,7 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <link rel="stylesheet" href="../static/src/style.css?v=18">
+  <link rel="stylesheet" href="../static/src/style.css?v=19">
 </head>
 <body>
 
@@ -192,7 +203,7 @@
         <li>Protect Volumes</li>
         <li>Never Delete Docker.raw</li>
       </ul>
-      <p class="page-meta">Updated <time datetime="2026-12-06">2026-12-06</time></p>
+      <p class="page-meta">Updated <time datetime="2026-12-23">2026-12-23</time></p>
     </div>
   </header>
 
@@ -364,7 +375,7 @@
             </h2>
             <p>
               The commands above are the whole workflow.
-              If you prefer a review list afterward, <a href="../index.html">MacOSCleaner</a> Smart Cleanup (<code>Economy</code> &amp; <code>Power</code> modes) surfaces its Docker category mapped to prune-style targets (unused images, containers, related build cache) with risk badges — never a Finder delete of <code>Docker.raw</code>.
+              If you prefer a review list afterward, <a href="../index.html">MacOSCleaner</a> Smart Cleanup (<code>Economy</code> &amp; <code>Power</code> modes) surfaces its Docker category mapped to prune-style targets (unused images, containers, related build cache) with risk badges — never a Finder delete of <code>Docker.raw</code>. It also covers Apple Container (macOS 26+), OrbStack, Podman Desktop, and Rancher Desktop with <code>kubeconfig</code> protected.
             </p>
           </div>
         </div>
@@ -408,7 +419,7 @@
           <div class="guide-cta-content">
             <h2>Automate developer cleanup with MacOSCleaner</h2>
             <p>
-              Scan Docker reclaimable targets, Xcode caches, Homebrew, and 41 total categories across 2,422 known remnant paths in native Swift 6 — with Economy &amp; Power scan modes, Trash-by-default safety, and zero telemetry.
+              Scan Docker, Apple Container (macOS 26+), OrbStack, Podman, Rancher, Xcode caches, Homebrew, and 41 total categories across 2,640 known remnant paths in native Swift 6 — with <code>kubeconfig</code> protected, Trash-by-default safety, and zero telemetry.
             </p>
           </div>
           <div class="guide-cta-actions">

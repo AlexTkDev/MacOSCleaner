@@ -4,15 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MacOSCleaner – Free macOS Cleaner &amp; App Uninstaller</title>
-  <meta name="description" content="Free source-available macOS cleaner for Apple Silicon. Economy &amp; Power scan modes, Privacy Inspector, App Uninstaller, Xcode &amp; Docker — zero telemetry.">
+  <meta name="description" content="Free source-available macOS cleaner for Apple Silicon. Uninstaller with Reset App Data, AI &amp; MCP orphan cleanup, APFS-aware duplicates, Xcode &amp; Docker — zero telemetry.">
 
-  <meta name="keywords" content="mac cleaner, macOS cleaner, free mac cleaner, clean mac storage, app uninstaller mac, cache cleaner, disk cleanup, remove app leftovers, Xcode cleanup, Docker cleanup, Homebrew cache, developer cleanup">
+  <meta name="keywords" content="mac cleaner, macOS cleaner, free mac cleaner, CleanMyMac alternative, AppCleaner alternative, Apple Silicon cleaner, macOS 26 cleaner, app uninstaller mac, reset Mac app data, APFS clone duplicate finder, MCP orphan process cleaner, AI agent memory leak Mac, Homebrew autoremove GUI, iOS backup cleaner Mac, Xcode cleanup, Docker cleanup, developer cleanup">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#08090b" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)">
   <link rel="preload" as="image" href="static/assets/hero-dashboard.webp" type="image/webp" fetchpriority="high">
-  <link rel="preload" href="static/src/style.css?v=18" as="style">
+  <link rel="preload" href="static/src/style.css?v=19" as="style">
   <link rel="canonical" href="https://alextkdev.github.io/MacOSCleaner/">
 
   <link rel="alternate" type="text/plain" title="llms.txt" href="https://alextkdev.github.io/MacOSCleaner/llms.txt">
@@ -21,7 +21,7 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MacOSCleaner">
   <meta property="og:title" content="MacOSCleaner – Free macOS Cleaner &amp; App Uninstaller">
-  <meta property="og:description" content="Free macOS cleaner, Privacy Inspector &amp; app uninstaller for Apple Silicon. Clean caches, Xcode and Docker, audit TCC &amp; sockets — native SwiftUI, zero telemetry.">
+  <meta property="og:description" content="Free macOS cleaner, AI &amp; MCP orphan cleanup, Privacy Inspector &amp; app uninstaller for Apple Silicon. Clean caches, Xcode and Docker, Finder-accurate storage — native SwiftUI, zero telemetry.">
   <meta property="og:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="og:image:secure_url" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -34,7 +34,7 @@
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="MacOSCleaner – Free macOS Cleaner &amp; App Uninstaller">
-  <meta name="twitter:description" content="Free macOS cleaner, Privacy Inspector &amp; app uninstaller for Apple Silicon. Clean caches, Xcode and Docker — zero telemetry.">
+  <meta name="twitter:description" content="Free macOS cleaner, AI &amp; MCP orphan cleanup, Privacy Inspector &amp; app uninstaller for Apple Silicon. Clean caches, Xcode and Docker — zero telemetry.">
   <meta name="twitter:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta name="twitter:image:alt" content="MacOSCleaner banner">
   <meta name="saashub-verification" content="nai2vnl69k07" />
@@ -70,7 +70,7 @@
     "@type": "WebPage",
     "name": "MacOSCleaner – Free macOS Cleaner & App Uninstaller",
     "url": "https://alextkdev.github.io/MacOSCleaner/",
-    "dateModified": "2026-12-06",
+    "dateModified": "2026-12-23",
     "primaryImageOfPage": {
       "@type": "ImageObject",
       "url": "https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg",
@@ -99,39 +99,47 @@
       "description": "Free solely for personal and academic/educational non-commercial use. Any commercial use by individuals or organizations requires prior written permission or a Commercial License."
     },
     "description": "Free source-available macOS cleaner (GPLv3 + Commons Clause) for Apple Silicon. Clean Mac storage, inspect TCC permissions and active sockets, uninstall apps with leftover scan, clean Xcode and Docker data — zero telemetry.",
-    "softwareVersion": "3.1.0",
+    "softwareVersion": "3.2.0",
+    "dateModified": "2026-12-23",
+    "softwareRequirements": "macOS 26.0 or later, Apple Silicon (M1 or newer)",
+    "processorRequirements": "Apple Silicon (arm64)",
+    "inLanguage": ["en", "de", "ja", "fr", "zh-Hans", "zh-Hant", "it", "pt-BR", "es", "ru", "uk", "ko", "pl", "ar"],
     "fileFormat": "application/x-apple-diskimage",
     "downloadUrl": "https://github.com/AlexTkDev/MacOSCleaner/releases/latest/download/MacOSCleaner.dmg",
     "installUrl": "https://github.com/AlexTkDev/MacOSCleaner/releases/latest",
-    "releaseNotes": "https://github.com/AlexTkDev/MacOSCleaner/releases/latest",
+    "releaseNotes": "https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.2.0",
     "license": "https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE",
     "featureList": [
+      "Uninstaller overhaul with single-prompt elevation, bundle-first removal, App Management deep links, and Reset App Data",
+      "App-grouped Leftovers scanner (Guaranteed, Very Likely, Possible) with offline Homebrew cask.jws.json and Caskroom detection",
+      "Unused (3/6/12 months) and Intel / Rosetta filters in Uninstaller",
+      "On-demand AI & MCP orphan process detector (libproc, KERN_PROCARGS2 argv-only, never reads envp) with 3-step bottom-up shutdown",
+      "Finder-accurate Dashboard metrics (Used, Free, Purgeable, Available) and APFS clone/hardlink-aware Duplicate Finder",
+      "Per-device iOS Backups, ~/Library/iTunes .ipsw discovery, Large & Old Files (50/100/500 MB), and brew autoremove dry-run",
+      "Partial Full Disk Access matrix (macOS 27.3+) and user-defined folder/volume scan exclusions",
+      "2,640 known remnant paths for 311 apps and 117 developer toolchains",
+      "Siri & Shortcuts automation via 6 App Intents including Reclaim Orphaned AI & MCP Memory",
       "Unified Scan Performance modes (Economy and Power) with automatic hardware selection and Low Power/thermal fallback",
       "Offloaded BlockingIO scanning and single-probe cached PATH execution",
-      "Protected font/icon caches and per-user Darwin directory safety rules",
-      "Single-pass ResidualScanIndex, in-process SecStaticCode verification, and iterative POSIX directory sizing",
-      "External volume (/Volumes/.../Applications) and symlinked .app support with Spotlight-off fallback",
-      "Progressive live-scanning disk ring dashboard and system restart prompts after critical cleanup",
-      "Privacy Inspector: TCC permissions viewer & reset, on-demand network sockets, and browser extensions",
-      "Compact 48pt Liquid Glass Navigation Rail with unified header and ⌘1–⌘9 shortcuts",
-      "Honest APFS free-space delta and unified Trash-by-default deletion policy",
-      "2,422 known remnant paths for 305 apps and 105 developer toolchains",
-      "Siri & Shortcuts automation via 5 App Intents with biometric authentication",
-      "Master-Detail Duplicate File Finder with Quick Look",
-      "Apple Watch-style disk ring dashboard",
+      "Protected font/icon caches, per-user Darwin directory guards, and VM/AI IDE safety rules",
+      "Navigable Disk Space Analyzer with APFS allocated sizing, immediate deletion updates, and skipped-folder reporting",
       "On-device Apple Intelligence explanations (@Generable verdicts)",
-      "Smart Cleanup for 41 categories with project-marker artifact validation",
-      "App Uninstaller with 3-second soft quit, forensic leftover scan, and Dock icon cleanup",
-      "Navigable Disk Space Analyzer with APFS allocated sizing",
-      "Dedicated Cleanup History window (⌘Y) and full keyboard navigation",
+      "Smart Cleanup for 41 categories with safe Select All and project-marker artifact validation",
+      "Dedicated Cleanup History window (⌘Y) and full keyboard navigation (⌘1–⌘9)",
       "Startup Services Manager with SecStaticCode signature verification and BTM Login Items",
-      "Process Manager with chunked lazy loading",
+      "Process Manager with chunked lazy loading and system safeguards",
       "Full localization for 14 languages (including Arabic RTL)",
       "Zero telemetry (optional GitHub Releases update check)"
     ],
     "url": "https://alextkdev.github.io/MacOSCleaner/",
     "image": "https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg",
-    "screenshot": "https://alextkdev.github.io/MacOSCleaner/static/assets/hero-dashboard.webp",
+    "screenshot": [
+      "https://alextkdev.github.io/MacOSCleaner/static/assets/hero-dashboard.webp",
+      "https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/Uninstaller_v3-2.webp",
+      "https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/Processes_v3-2.webp",
+      "https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/Duplicate_Finder_v3-2.webp",
+      "https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/Disk_analyzer_v3-2.webp"
+    ],
     "author": {
       "@type": "Person",
       "name": "AlexTkDev",
@@ -143,6 +151,17 @@
         "https://github.com/AlexTkDev"
       ]
     }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    "name": "MacOSCleaner 3.2.0 Interactive Walkthrough",
+    "description": "Walkthrough of MacOSCleaner 3.2.0 on Apple Silicon: Finder-accurate Dashboard, Smart Cleanup, App Uninstaller with Reset App Data and grouped Leftovers, AI & MCP orphan process cleanup, APFS-aware Duplicate Finder, and Disk Space Analyzer.",
+    "thumbnailUrl": "https://alextkdev.github.io/MacOSCleaner/static/assets/hero-dashboard.webp",
+    "contentUrl": "https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/demo_video_v3-2-0.mp4",
+    "uploadDate": "2026-12-23"
   }
   </script>
   <script type="application/ld+json">
@@ -171,7 +190,7 @@
         "name": "Is cache cleaning safe?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Safe categories recover temporary data; apps may rebuild caches on next launch. Moderate and dangerous items need a closer look — risk badges exist for that reason. Always review the list before confirming a clean."
+          "text": "Safe categories recover temporary data; apps may rebuild caches on next launch. Moderate and dangerous items need a closer look — risk badges exist for that reason. Always review the list before confirming a clean. Deleted items move to macOS Trash by default so you can restore mistakes."
         }
       },
       {
@@ -179,7 +198,7 @@
         "name": "Can I use it only as an app uninstaller?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. Open the Uninstaller, drop a .app, review leftovers, and remove what you accept. You do not have to run a full system scan first."
+          "text": "Yes. Open the Uninstaller, drop a .app, review leftovers, and remove what you accept. You do not have to run a full system scan first. You can also scan Leftovers to clean files from apps you removed earlier."
         }
       },
       {
@@ -187,7 +206,7 @@
         "name": "Does Docker or Xcode cleanup wipe my projects?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Cleanup targets known cache and tooling paths, not your source repositories. Still review results before deleting — especially custom Docker volumes or shared simulator data."
+          "text": "Cleanup targets known cache and tooling paths, not your source repositories. Docker.raw, kubeconfig, Xcode Archives and dSYMs, and AI IDE workspaceStorage chat histories stay protected. Still review results before deleting — especially custom Docker volumes or shared simulator data."
         }
       },
       {
@@ -196,6 +215,38 @@
         "acceptedAnswer": {
           "@type": "Answer",
           "text": "That dialog is Gatekeeper. MacOSCleaner is ad-hoc signed, so on macOS 26 the app may not open. The warning says Apple could not verify “MacOSCleaner” is free of malware (or that it cannot verify the app is free of malware). Only do this with the DMG from the official GitHub Releases page. 1) Move MacOSCleaner.app to /Applications. 2) Try to open it once, then go to System Settings > Privacy & Security, scroll down, click Open Anyway, and confirm. 3) Or in Terminal: xattr -dr com.apple.quarantine /Applications/MacOSCleaner.app."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can MacOSCleaner reset an app without uninstalling it?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Use Reset App Data in the Uninstaller to clear selected caches, preferences, and containers while keeping the .app bundle, Dock icon, and installer receipt intact."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does AI & MCP orphan process cleanup protect my API keys?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It uses Darwin libproc and sysctl(KERN_PROCARGS2) to inspect only argc/argv and never reads envp, so environment variables and API keys are never accessed. It runs on demand with no background daemon."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why do duplicate files sometimes show 0 B reclaimable on macOS?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "APFS clones and hardlinks share physical disk blocks. Removing only part of a clone or hardlink group does not free shared blocks until every reference is removed, so MacOSCleaner marks them with APFS Clone and Hardlink badges."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What happens to Full Disk Access after updating MacOSCleaner?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Because ad-hoc builds change CDHash on each update, macOS can keep the old entry. Select MacOSCleaner in Full Disk Access, click −, and add it again. On macOS 27.3+, the Partial FDA matrix checks Safari, Mail, Messages, iOS Backups, App Containers, and system TCC separately."
         }
       }
     ]
@@ -223,7 +274,7 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <link rel="stylesheet" href="static/src/style.css?v=18">
+  <link rel="stylesheet" href="static/src/style.css?v=19">
 </head>
 <body>
 
@@ -273,14 +324,14 @@
     <div class="hero-copy">
       <a class="hero-badge" href="https://github.com/AlexTkDev/MacOSCleaner/releases/latest">
         <span class="dot" aria-hidden="true"></span>
-        v3.1.0 — Economy &amp; Power Scan Modes, Low-CPU Engine &amp; Liquid Glass
+        v3.2.0 — Uninstaller Overhaul, AI &amp; MCP Orphans, APFS Clones &amp; UI Refresh
         <span aria-hidden="true">→</span>
       </a>
       <h1 class="hero-tagline">Free disk space. <br><span class="dim">Keep control.</span></h1>
-      <p class="hero-lead">A fast, native SwiftUI macOS cleaner and app uninstaller for Apple Silicon. Reclaim gigabytes from caches, Xcode, Docker, and app leftovers — inspect TCC permissions and active sockets, review every file first, with zero telemetry.</p>
+      <p class="hero-lead">Native SwiftUI Mac cleaner and app uninstaller for Apple Silicon. Reclaim gigabytes from caches, Xcode, Docker, iOS backups, and app leftovers — stop orphaned AI &amp; MCP processes, inspect TCC permissions, and review every file before anything moves to Trash. No subscriptions, no background daemons, zero telemetry.</p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="https://github.com/AlexTkDev/MacOSCleaner/releases/latest">
-          Download for macOS <span class="arrow">→</span>
+          Download Free DMG <span class="arrow">→</span>
         </a>
         <a class="btn btn-secondary" href="https://github.com/AlexTkDev/MacOSCleaner" rel="noopener" aria-label="Star MacOSCleaner on GitHub">
           ★ Star on GitHub
@@ -288,33 +339,33 @@
       </div>
       <ul class="hero-pills" aria-label="Key specifications">
         <li>Apple Silicon · macOS 26.0+</li>
-        <li>On-Device Apple Intelligence &amp; Siri</li>
         <li>Trash-by-Default</li>
+        <li>No Subscriptions</li>
         <li>Zero Telemetry</li>
-        <li>GPLv3 + Commons Clause</li>
+        <li>On-Device Apple Intelligence</li>
       </ul>
     </div>
 
     <figure class="hero-window">
-      <img src="static/assets/hero-dashboard.webp" width="2272" height="1648" alt="MacOSCleaner v3.1.0 dashboard" fetchpriority="high" decoding="async">
+      <img src="static/assets/hero-dashboard.webp" width="2272" height="1648" alt="MacOSCleaner v3.2.0 dashboard" fetchpriority="high" decoding="async">
     </figure>
 
     <div class="hero-stats">
       <div class="stat">
-        <div class="stat-num" data-count="41">0</div>
+        <div class="stat-num" data-count="41">41</div>
         <div class="stat-label">Cleanup categories</div>
       </div>
       <div class="stat">
-        <div class="stat-num" data-count="2422">0</div>
+        <div class="stat-num" data-count="428">428</div>
+        <div class="stat-label">Apps &amp; dev toolchains</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" data-count="2640">2,640</div>
         <div class="stat-label">Known remnant paths</div>
       </div>
       <div class="stat">
-        <div class="stat-num" data-count="30">0</div>
-        <div class="stat-label">Evidence signals</div>
-      </div>
-      <div class="stat">
         <div class="stat-num" data-count="0">0</div>
-        <div class="stat-label">Telemetry collected</div>
+        <div class="stat-label">Telemetry &amp; daemons</div>
       </div>
     </div>
   </div>
@@ -325,38 +376,10 @@
   <div class="container">
     <div class="section-header reveal">
       <p class="sec-label">01 · Features</p>
-      <h2>Native SwiftUI with On-Device Apple Intelligence</h2>
-      <p>All scanning runs locally on your Mac with zero telemetry. The only optional network call checks GitHub Releases for updates in Settings.</p>
+      <h2>Honest storage cleanup, without the bloat</h2>
+      <p>Built in Swift 6 for Apple Silicon. Every scan runs locally on demand — no background daemons, no fake "speed up your Mac" buttons, and Trash-by-default removal.</p>
     </div>
     <ul class="cells reveal">
-      <li class="bento-span-4">
-        <h3>
-          <span class="cell-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/></svg>
-          </span>
-          On-Device Apple Intelligence
-        </h3>
-        <p>Understand unfamiliar cache folders before deleting anything. Local AI classifies items as safe, caution, or danger with streaming explanations and a storage overview right inside Settings — zero cloud calls.</p>
-        <div class="cell-tags">
-          <span class="chip">FoundationModels</span>
-          <span class="chip">@Generable Verdicts</span>
-          <span class="chip">100% On-Device</span>
-        </div>
-      </li>
-      <li class="bento-span-2">
-        <h3>
-          <span class="cell-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-          </span>
-          Siri &amp; Shortcuts Automation
-        </h3>
-        <p>Automate storage checks or scheduled cleanups through macOS Shortcuts and Siri without running background daemons.</p>
-        <div class="cell-tags">
-          <span class="chip">5 App Intents</span>
-          <span class="chip">Biometric Auth</span>
-          <span class="chip">Zero Daemons</span>
-        </div>
-      </li>
       <li class="bento-span-3">
         <h3>
           <span class="cell-icon" aria-hidden="true">
@@ -364,10 +387,10 @@
           </span>
           Smart Cleanup (41 Categories)
         </h3>
-        <p>Covers 305 apps and 105 developer toolchains across browsers, Xcode, Docker, AI models, and project build folders. Switch between <strong>Economy</strong> and <strong>Power</strong> scan modes with automatic Low Power and thermal step-down, identical findings, and honest APFS space reporting.</p>
+        <p>Reclaim gigabytes across 311 apps, 117 developer toolchains, Xcode, Docker, per-device iOS Backups, <code>.ipsw</code> firmware, Large &amp; Old Files (50/100/500 MB), and <code>brew autoremove</code>. Safe <strong>Select All</strong> skips User Data; everything moves to Trash first.</p>
         <div class="cell-tags">
           <span class="chip">Economy &amp; Power</span>
-          <span class="chip">2,422 Paths</span>
+          <span class="chip">2,640 Paths</span>
           <span class="chip">APFS Delta</span>
         </div>
       </li>
@@ -378,11 +401,38 @@
           </span>
           Forensic App Uninstaller
         </h3>
-        <p>Drag &amp; drop any <code>.app</code> — including apps on external volumes or with Spotlight off. A single-pass index scores leftovers across 30 evidence signals, performs soft quit, unloads launch agents, cleans the Dock, and protects Homebrew, MacPorts, and Nix.</p>
+        <p>Removes the <code>.app</code> first — including <code>root:wheel</code> <code>.pkg</code> and Mac App Store apps — with single-prompt elevation and App Management links. Includes <strong>Reset App Data</strong>, <code>Unused</code> &amp; <code>Intel</code> filters, offline Homebrew <code>cask.jws.json</code> / Caskroom matching, and app-grouped Leftovers across 30 evidence signals.</p>
         <div class="cell-tags">
-          <span class="chip">ResidualScanIndex</span>
+          <span class="chip">Reset App Data</span>
+          <span class="chip">Grouped Leftovers</span>
           <span class="chip">30 Signals</span>
-          <span class="chip">External Volumes</span>
+        </div>
+      </li>
+      <li class="bento-span-4">
+        <h3>
+          <span class="cell-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4M22 5h-4M4 17v2M5 18H3"/></svg>
+          </span>
+          On-Device Apple Intelligence
+        </h3>
+        <p>Unsure what an unfamiliar cache folder or leftover file does? Local <code>FoundationModels</code> classifies items as safe, caution, or danger with streaming explanations right on your Mac — zero cloud calls, zero data leaves your device.</p>
+        <div class="cell-tags">
+          <span class="chip">FoundationModels</span>
+          <span class="chip">@Generable Verdicts</span>
+          <span class="chip">100% On-Device</span>
+        </div>
+      </li>
+      <li class="bento-span-2">
+        <h3>
+          <span class="cell-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+          </span>
+          Process Manager &amp; AI / MCP Orphans
+        </h3>
+        <p>Live CPU/RAM monitor plus on-demand detection for stuck <code>node</code>, <code>bun</code>, and <code>Python</code> AI agents or MCP servers. Reads <code>argc/argv</code> only via <code>libproc</code> (never <code>envp</code> or API keys) with 3-step subtree shutdown.</p>
+        <div class="cell-tags">
+          <span class="chip">AI &amp; MCP Orphans</span>
+          <span class="chip">argv-Only</span>
         </div>
       </li>
       <li class="bento-span-2">
@@ -392,11 +442,11 @@
           </span>
           Duplicate File Finder
         </h3>
-        <p>Master-Detail split workspace with high-res photo previews, Quick Look (<code>Space</code>), and iCloud dataless skipping.</p>
+        <p>Master-Detail split workspace with SHA-256 verification, thumbnails, Quick Look (<code>Space</code>), and APFS Clone / Hardlink accounting (<code>0 B</code> saved on shared blocks — never promises space that is not real).</p>
         <div class="cell-tags">
           <span class="chip">SHA-256</span>
+          <span class="chip">APFS Clones</span>
           <span class="chip">Quick Look</span>
-          <span class="chip">Swift Actors</span>
         </div>
       </li>
       <li class="bento-span-2">
@@ -406,37 +456,10 @@
           </span>
           Disk Space Analyzer
         </h3>
-        <p>Drill down into heavy folders with breadcrumbs, hardlink deduplication, and instant media/archive filters.</p>
+        <p>Find what actually fills your drive with APFS allocated block sizes, Quick Locations, instant nested deletes with clear failure banners, and skipped-folder / hidden-space reporting.</p>
         <div class="cell-tags">
           <span class="chip">totalFileAllocatedSize</span>
           <span class="chip">Quick Look</span>
-        </div>
-      </li>
-      <li class="bento-span-2">
-        <h3>
-          <span class="cell-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
-          </span>
-          Process Manager
-        </h3>
-        <p>Live CPU and memory monitor with Flat or Grouped views, custom watchlists, and safeguards for core macOS processes.</p>
-        <div class="cell-tags">
-          <span class="chip">CPU / RAM / Threads</span>
-          <span class="chip">System Guard</span>
-        </div>
-      </li>
-      <li class="bento-span-2">
-        <h3>
-          <span class="cell-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
-          </span>
-          Startup Services
-        </h3>
-        <p>Audit LaunchAgents, LaunchDaemons, and Login Items with code-signature checks and broken binary detection.</p>
-        <div class="cell-tags">
-          <span class="chip">SecStaticCode</span>
-          <span class="chip">sfltool dumpbtm</span>
-          <span class="chip">bootout</span>
         </div>
       </li>
       <li class="bento-span-2">
@@ -446,11 +469,39 @@
           </span>
           Privacy Inspector &amp; Safety
         </h3>
-        <p>Audit TCC permissions, active sockets, and browser extensions. Strict blocklists guard SIP, SSH keys, font/icon caches, Darwin folders, and credentials.</p>
+        <p>Audit TCC permissions (<code>tccutil reset</code>), active sockets, and browser extensions. Partial FDA matrix (macOS 27.3+) and custom scan exclusions guard SIP, AI IDE <code>workspaceStorage</code>, VMs, and Apple Container.</p>
         <div class="cell-tags">
           <span class="chip">tccutil reset</span>
-          <span class="chip">proc_pidfdinfo</span>
+          <span class="chip">Partial FDA</span>
           <span class="chip">Trash-by-Default</span>
+        </div>
+      </li>
+      <li class="bento-span-2">
+        <h3>
+          <span class="cell-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          </span>
+          Siri &amp; Shortcuts Automation
+        </h3>
+        <p>Trigger storage checks, scheduled cleanups, or <strong>Reclaim Orphaned AI &amp; MCP Memory</strong> through macOS Shortcuts and Siri with biometric auth and zero background daemons.</p>
+        <div class="cell-tags">
+          <span class="chip">6 App Intents</span>
+          <span class="chip">Biometric Auth</span>
+          <span class="chip">Zero Daemons</span>
+        </div>
+      </li>
+      <li class="bento-span-2">
+        <h3>
+          <span class="cell-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>
+          </span>
+          Startup Services
+        </h3>
+        <p>Audit LaunchAgents, LaunchDaemons, and BTM Login Items with <code>SecStaticCode</code> signature checks, broken binary detection, and clean <code>launchctl bootout</code>.</p>
+        <div class="cell-tags">
+          <span class="chip">SecStaticCode</span>
+          <span class="chip">sfltool dumpbtm</span>
+          <span class="chip">bootout</span>
         </div>
       </li>
       <li class="bento-span-2">
@@ -460,7 +511,7 @@
           </span>
           14 Languages &amp; Liquid Glass
         </h3>
-        <p>Full localization across 14 languages (including Arabic RTL) in a native macOS 26+ Liquid Glass workspace with full keyboard shortcuts.</p>
+        <p>Native macOS 26+ Liquid Glass workspace with a <code>48pt</code> rail, Finder-accurate Dashboard metrics, Cleanup History (<code>⌘Y</code>), full keyboard navigation, and 14 languages including Arabic RTL.</p>
         <div class="cell-tags">
           <span class="chip">14 Languages</span>
           <span class="chip">48pt Rail</span>
@@ -508,23 +559,23 @@
       <button class="shot-nav prev" id="shot-prev" type="button" aria-label="Previous screenshot">&#10094;</button>
       <div class="shot-viewport">
         <div class="carousel-track">
-          <div class="carousel-slide carousel-slide--video" data-caption="Interactive walkthrough of MacOSCleaner v3">
-            <video src="static/assets/screenshots/demo_video_v3-0-1.mp4" poster="static/assets/hero-dashboard.webp" width="1704" height="1236" loop muted playsinline controls id="demo-video"></video>
+          <div class="carousel-slide carousel-slide--video" data-caption="Interactive walkthrough of MacOSCleaner v3.2">
+            <video src="static/assets/screenshots/demo_video_v3-2-0.mp4" poster="static/assets/hero-dashboard.webp" width="1704" height="1236" loop muted playsinline controls id="demo-video"></video>
           </div>
-          <button type="button" class="carousel-slide" data-caption="Dashboard — live disk rings, storage overview, and recent cleanup operations" aria-label="Enlarge Dashboard screenshot"><img src="static/assets/screenshots/Dashboard_v3.webp" width="2272" height="1648" alt="Dashboard" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Smart Cleanup — 41 categories ready for Economy or Power scan" aria-label="Enlarge Cleanup Page screenshot"><img src="static/assets/screenshots/Cleanup_page_v3.webp" width="2272" height="1648" alt="Cleanup Page" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Live Scan — parallel category progress with low-CPU event batching" aria-label="Enlarge Cleanup Scan screenshot"><img src="static/assets/screenshots/Cleanup_Scan_v3.webp" width="2272" height="1648" alt="Cleanup Scan" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Scan Results — risk badges, DEV markers, and selective review before trashing" aria-label="Enlarge Cleanup Scan Results screenshot"><img src="static/assets/screenshots/Cleanup_Scan_Results_v3.webp" width="2272" height="2098" alt="Cleanup Scan Results" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Duplicate Finder — Master-Detail split view with Quick Look and SHA-256 verification" aria-label="Enlarge Duplicate Finder screenshot"><img src="static/assets/screenshots/Duplicate_Finder_v3.webp" width="2272" height="1648" alt="Duplicate Finder" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Disk Space Analyzer — APFS block sizing with breadcrumbs and media filters" aria-label="Enlarge Disk Space Analyzer screenshot"><img src="static/assets/screenshots/Disk_analyzer_v3.webp" width="2272" height="1648" alt="Disk Space Analyzer" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="App Uninstaller — discover installed apps across internal and external volumes" aria-label="Enlarge Uninstaller screenshot"><img src="static/assets/screenshots/Uninstaller_v3.webp" width="2272" height="2548" alt="Uninstaller" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Orphan &amp; Leftover Review — confidence tiers and forensic evidence trails" aria-label="Enlarge Uninstaller Leftovers screenshot"><img src="static/assets/screenshots/Uninstaller_Leftovers_v3.webp" width="2272" height="1648" alt="Uninstaller Leftovers" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Uninstall Deep Scan — single-pass ResidualScanIndex across 30 evidence signals" aria-label="Enlarge Uninstaller Scan screenshot"><img src="static/assets/screenshots/Uninstaller_scan_v3.webp" width="2272" height="1648" alt="Uninstaller Scan" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Process Manager — live CPU and memory breakdown with system safeguards" aria-label="Enlarge Processes screenshot"><img src="static/assets/screenshots/Processes_v3.webp" width="2298" height="1648" alt="Processes" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Startup Services — LaunchAgents, LaunchDaemons, and BTM Login Items with signatures" aria-label="Enlarge Startup Services screenshot"><img src="static/assets/screenshots/Startup_Services_v3.webp" width="2272" height="1648" alt="Startup Services" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Privacy Inspector — read-only TCC permissions, active sockets, and browser extensions" aria-label="Enlarge Privacy Inspector screenshot"><img src="static/assets/screenshots/Privacy_v3.webp" width="2272" height="1648" alt="Privacy Inspector" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="Apple Intelligence Settings — pure on-device FoundationModels verdicts" aria-label="Enlarge AI Settings screenshot"><img src="static/assets/screenshots/Settings_AI_v3.webp" width="2272" height="2464" alt="AI Settings" loading="lazy" fetchpriority="low" decoding="async"></button>
-          <button type="button" class="carousel-slide" data-caption="General Settings — language selection (14 languages), Trash policy, and update checks" aria-label="Enlarge Settings screenshot"><img src="static/assets/screenshots/Settings_General_v3.webp" width="2272" height="2520" alt="Settings General" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Dashboard — Finder-accurate Used, Free, Purgeable, and Available metrics with live rings" aria-label="Enlarge Dashboard screenshot"><img src="static/assets/screenshots/Dashboard_v3-2.webp" width="2272" height="1648" alt="MacOSCleaner v3.2.0 Dashboard showing Used, Free, Purgeable, and Available storage matching Finder with live category rings" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Smart Cleanup — redesigned idle screen with base category cards and opt-in toggles" aria-label="Enlarge Cleanup Page screenshot"><img src="static/assets/screenshots/Cleanup_page_v3-2.webp" width="2272" height="1648" alt="MacOSCleaner Smart Cleanup idle screen with base category cards and opt-in toggles for .DS_Store and Time Machine snapshots" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Live Scan — parallel category progress with low-CPU event batching" aria-label="Enlarge Cleanup Scan screenshot"><img src="static/assets/screenshots/Cleanup_Scan_v3-2.webp" width="2272" height="1648" alt="MacOSCleaner live cleanup scan showing parallel category progress and low-CPU event batching" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Scan Results — safer Select All, per-device iOS Backups, and Large &amp; Old Files" aria-label="Enlarge Cleanup Scan Results screenshot"><img src="static/assets/screenshots/Cleanup_Scan_Results_v3-2.webp" width="2272" height="2378" alt="MacOSCleaner cleanup scan results with risk badges, per-device iOS Backups, and Large &amp; Old Files" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Duplicate Finder — Master-Detail view with thumbnails, Quick Look, and APFS clone tracking" aria-label="Enlarge Duplicate Finder screenshot"><img src="static/assets/screenshots/Duplicate_Finder_v3-2.webp" width="2272" height="1648" alt="MacOSCleaner Duplicate Finder master-detail workspace with thumbnails, Quick Look, and APFS Clone badges" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Disk Space Analyzer — Quick Locations, instant nested deletes, and skipped-folder reporting" aria-label="Enlarge Disk Space Analyzer screenshot"><img src="static/assets/screenshots/Disk_analyzer_v3-2.webp" width="2272" height="1648" alt="MacOSCleaner Disk Space Analyzer with Quick Locations, APFS allocated sizes, and skipped-folder reporting" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="App Uninstaller — Unused &amp; Intel filters, Reset App Data, and single-prompt elevation" aria-label="Enlarge Uninstaller screenshot"><img src="static/assets/screenshots/Uninstaller_v3-2.webp" width="2272" height="2084" alt="MacOSCleaner App Uninstaller with Unused and Intel filters, Reset App Data button, and remnant review" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Leftovers — grouped by app with Guaranteed, Very Likely, and unchecked Possible tiers" aria-label="Enlarge Uninstaller Leftovers screenshot"><img src="static/assets/screenshots/Uninstaller_Leftovers_v3-2.webp" width="2272" height="1796" alt="MacOSCleaner Leftovers scanner grouping orphaned app files into Guaranteed, Very Likely, and unchecked Possible tiers" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Uninstall Deep Scan — embedded bundle IDs, LaunchAgents, and offline Caskroom matching" aria-label="Enlarge Uninstaller Scan screenshot"><img src="static/assets/screenshots/Uninstaller_scan_v3-2.webp" width="2272" height="1648" alt="MacOSCleaner deep uninstall scan matching embedded bundle IDs, LaunchAgents, and Homebrew Caskroom folders" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Process Manager — live CPU/RAM monitor and on-demand AI &amp; MCP Orphans filter" aria-label="Enlarge Processes screenshot"><img src="static/assets/screenshots/Processes_v3-2.webp" width="2272" height="1648" alt="MacOSCleaner Process Manager with live CPU and memory usage and on-demand AI &amp; MCP Orphans filter" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Startup Services — LaunchAgents, LaunchDaemons, and BTM Login Items with signatures" aria-label="Enlarge Startup Services screenshot"><img src="static/assets/screenshots/Startup_Services_v3-2.webp" width="2272" height="1648" alt="MacOSCleaner Startup Services auditing LaunchAgents, LaunchDaemons, and Login Items with code signatures" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Privacy Inspector — read-only TCC permissions, active sockets, and browser extensions" aria-label="Enlarge Privacy Inspector screenshot"><img src="static/assets/screenshots/Privacy_v3-2.webp" width="2272" height="1648" alt="MacOSCleaner Privacy Inspector showing TCC permissions, active network sockets, and browser extensions" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="Apple Intelligence Settings — pure on-device FoundationModels verdicts" aria-label="Enlarge AI Settings screenshot"><img src="static/assets/screenshots/Settings_AI_v3-2.webp" width="2272" height="2292" alt="MacOSCleaner Apple Intelligence settings for on-device FoundationModels explanations" loading="lazy" fetchpriority="low" decoding="async"></button>
+          <button type="button" class="carousel-slide" data-caption="General Settings — 14 languages, Full Disk Access matrix, and Show in Finder tip" aria-label="Enlarge Settings screenshot"><img src="static/assets/screenshots/Settings_General_v3-2.webp" width="2272" height="2508" alt="MacOSCleaner General Settings with 14 languages, Full Disk Access matrix, and Show in Finder guidance" loading="lazy" fetchpriority="low" decoding="async"></button>
         </div>
       </div>
       <button class="shot-nav next" id="shot-next" type="button" aria-label="Next screenshot">&#10095;</button>
@@ -533,7 +584,7 @@
     <div class="shot-caption-bar reveal">
       <div class="shot-caption-main">
         <span class="shot-counter" id="shot-counter">01 / 15</span>
-        <span class="shot-caption-text" id="shot-caption-text">Interactive walkthrough of MacOSCleaner v3</span>
+        <span class="shot-caption-text" id="shot-caption-text">Interactive walkthrough of MacOSCleaner v3.2</span>
       </div>
       <div class="shot-caption-meta">
         <span class="shot-zoom-hint" id="shot-zoom-hint" hidden>Click image to zoom</span>
@@ -549,7 +600,7 @@
     <div class="section-header reveal">
       <p class="sec-label">03 · What gets cleaned</p>
       <h2>41 categories, one scan</h2>
-      <p>Every category is scanned; risk badges appear after scan, and review-only items stay unchecked by default</p>
+      <p>428 apps and developer toolchains covered across 2,640 paths. Risk badges appear after scan, and personal data stays unchecked by default.</p>
     </div>
     <div class="cells reveal">
       <div class="cell-cat">
@@ -568,7 +619,7 @@
           </span>
           Package managers
         </h3>
-        <p>Homebrew, uv, mise, proto, npm, yarn, pnpm, CocoaPods, vcpkg, Conan, Zig/ZLS — native cleanup commands where available.</p>
+        <p>Homebrew (including <code>brew autoremove --dry-run</code>), uv, mise, proto, Volta, SDKMAN!, npm, yarn, pnpm, CocoaPods, vcpkg, Conan, Zig/ZLS — native cleanup commands where available.</p>
       </div>
       <div class="cell-cat">
         <h3>
@@ -577,7 +628,7 @@
           </span>
           Dev tools &amp; build artifacts
         </h3>
-        <p>Xcode DerivedData, Simulators, Android SDK, Gradle/Maven, Flutter/Dart, Tuist, Go <code>modcache</code>, Rust, Python, Swift PM, Bazel; old project build folders verified by project markers.</p>
+        <p>Xcode DerivedData, Simulators &amp; SwiftUI Previews, Android SDK, Gradle/Maven, Flutter/Dart, Tuist, Go <code>modcache</code>, <code>golangci-lint</code>, Rust, Python, Swift PM, Bazel; Elixir, .NET, and Godot project build artifacts verified by markers.</p>
       </div>
       <div class="cell-cat">
         <h3>
@@ -586,7 +637,7 @@
           </span>
           IDE &amp; AI caches
         </h3>
-        <p>Cursor, VS Code, Windsurf, Zed, JetBrains, Claude Code, Goose, Continue.dev, Ollama, MLX, Hugging Face, WhisperKit, Superwhisper.</p>
+        <p>Cursor, VS Code, Windsurf, Zed, JetBrains, Kiro, Junie, Amp, OpenCode CLI, Claude Code, Codex, Gemini CLI, Goose, Continue.dev, Ollama, MLX, oMLX, Exo, Hugging Face Xet, MCP (<code>_npx</code>, <code>uv</code>), WhisperKit, Superwhisper.</p>
       </div>
       <div class="cell-cat">
         <h3>
@@ -595,7 +646,7 @@
           </span>
           System &amp; Docker
         </h3>
-        <p>QuickLook, Spotlight, CloudKit, Time Machine snapshot thinning (<code>thinlocalsnapshots</code>), Docker prune, crash reports, Mail downloads, privileged DNS flush.</p>
+        <p>QuickLook, Spotlight, CloudKit, Time Machine snapshot thinning (<code>thinlocalsnapshots</code>), Docker, Apple Container (macOS 26+), OrbStack, Podman Desktop, Rancher Desktop, Tart, Lima, Colima, Finch, crash reports, Mail downloads, privileged DNS flush.</p>
       </div>
       <div class="cell-cat">
         <h3>
@@ -604,7 +655,7 @@
           </span>
           Orphans &amp; leftovers
         </h3>
-        <p>Post-uninstall leftovers sheet; standalone orphaned remnants (Guaranteed, Very Likely, Possible); forgotten installers (<code>.dmg</code>, <code>.pkg</code>, <code>.iso</code>, <code>.zip</code> inspected without mounting); iOS backups.</p>
+        <p>App-grouped leftovers and orphaned Homebrew Caskroom entries (Guaranteed, Very Likely, Possible); post-uninstall sheet; per-device iOS backups and <code>.ipsw</code> firmware; Large &amp; Old Files (50/100/500 MB); forgotten installers (<code>.dmg</code>, <code>.pkg</code>, <code>.iso</code>, <code>.zip</code>).</p>
       </div>
     </div>
     <p class="clean-note reveal">Review-only items are unchecked by default. Opt-in toggles: <code>.DS_Store</code>, Time Machine snapshots (<code>thinlocalsnapshots</code>), DNS Flush, and AI Models. Developer caches (Maven <code>~/.m2</code>, Go <code>GOMODCACHE</code>, Flutter <code>.dart_tool</code>) are included in standard cleanup without separate toggles.</p>
@@ -649,48 +700,48 @@
   <div class="container">
     <div class="section-header reveal">
       <p class="sec-label">05 · Changelog</p>
-      <h2>What's new in v3.1.0 <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.1.0" target="_blank" rel="noopener" class="changelog-link" title="View v3.1.0 on GitHub" style="display: inline-flex; vertical-align: middle; margin-left: 6px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a></h2>
-      <p>Unified Economy and Power scan performance modes, off-main low-CPU engine overhaul, Font &amp; Darwin safety hardening, and Liquid Glass UI fixes</p>
+      <h2>What's new in v3.2.0 <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.2.0" target="_blank" rel="noopener" class="changelog-link" title="View v3.2.0 on GitHub" style="display: inline-flex; vertical-align: middle; margin-left: 6px;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a></h2>
+      <p>Uninstaller and Leftovers overhaul, on-demand AI &amp; MCP orphan process cleanup, APFS-aware duplicates, Finder-accurate storage, and a full UI refresh</p>
     </div>
 
     <div class="release-spotlight reveal">
       <div class="release-spotlight-top">
         <div class="release-spotlight-meta">
-          <span class="release-live-pill"><span class="release-live-dot" aria-hidden="true"></span>Latest · v3.1.0</span>
+          <span class="release-live-pill"><span class="release-live-dot" aria-hidden="true"></span>Latest · v3.2.0</span>
           <span class="release-meta-chip">macOS 26.0+</span>
           <span class="release-meta-chip">Apple Silicon</span>
-          <span class="release-meta-chip">PR #45</span>
+          <span class="release-meta-chip">14 Languages</span>
         </div>
-        <a class="release-gh-btn" href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.1.0" target="_blank" rel="noopener">GitHub Release ↗</a>
+        <a class="release-gh-btn" href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.2.0" target="_blank" rel="noopener">GitHub Release ↗</a>
       </div>
       <div class="release-metrics">
         <div class="release-metric">
-          <span class="release-metric-val">Economy / Power</span>
-          <span class="release-metric-label">Adaptive Scan Modes</span>
-          <span class="release-metric-sub"><code>.utility</code> (1–2 cats) vs <code>.userInitiated</code> (up to 8 P-cores) with thermal step-down</span>
+          <span class="release-metric-val">311 · 117</span>
+          <span class="release-metric-label">Apps &amp; Toolchains</span>
+          <span class="release-metric-sub">2,640 remnant paths, containers, AI IDEs, DB &amp; game stacks</span>
         </div>
         <div class="release-metric">
-          <span class="release-metric-val">120 ms</span>
-          <span class="release-metric-label">Off-Main Batching</span>
-          <span class="release-metric-sub"><code>Task.detached</code> workers, <code>O(1)</code> dedup, ~4–5 Hz Dashboard cap</span>
+          <span class="release-metric-val">AI &amp; MCP</span>
+          <span class="release-metric-label">Orphan Process Cleaner</span>
+          <span class="release-metric-sub">On-demand <code>libproc</code> + <code>argv</code>-only scan, 3-step shutdown, 6th App Intent</span>
         </div>
         <div class="release-metric">
-          <span class="release-metric-val">41 · 2,422</span>
-          <span class="release-metric-label">Categories &amp; Paths</span>
-          <span class="release-metric-sub">Font Cache removed; Font, Icon &amp; Darwin <code>…/C</code> <code>…/T</code> <code>…/X</code> guards</span>
+          <span class="release-metric-val">APFS · Finder</span>
+          <span class="release-metric-label">Honest Storage Metrics</span>
+          <span class="release-metric-sub">Used / Free / Purgeable / Available + Clone &amp; Hardlink accounting</span>
         </div>
         <div class="release-metric">
-          <span class="release-metric-val">30 FPS · 14</span>
-          <span class="release-metric-label">Liquid Glass &amp; L10n</span>
-          <span class="release-metric-sub">Scoped <code>GlassEffectContainer</code>, redesigned cards, live privacy localization</span>
+          <span class="release-metric-val">Uninstaller</span>
+          <span class="release-metric-label">v3.2 Overhaul &amp; UI Refresh</span>
+          <span class="release-metric-sub">Reset App Data, grouped Leftovers, Partial FDA matrix &amp; exclusions</span>
         </div>
       </div>
     </div>
 
     <details class="changelog-item release-deepdive reveal" open>
       <summary class="changelog-summary">
-        <span class="changelog-version">v3.1.0</span>
-        <span class="changelog-title">Full technical changelog &amp; engine breakdown</span>
+        <span class="changelog-version">v3.2.0</span>
+        <span class="changelog-title">Full technical changelog &amp; release breakdown</span>
         <span class="changelog-chevron" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
         </span>
@@ -700,35 +751,25 @@
           <article class="release-pillar release-pillar--perf">
             <div class="release-pillar-head">
               <span class="release-pillar-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
               </span>
               <div>
-                <span class="release-pillar-kicker">Performance</span>
-                <h3 class="release-pillar-title">Unified Scan Performance Modes</h3>
-              </div>
-            </div>
-            <div class="release-mode-strip">
-              <div class="release-mode-pill">
-                <strong>Economy</strong>
-                <span><code>.utility</code> QoS · 1–2 parallel categories</span>
-              </div>
-              <div class="release-mode-pill">
-                <strong>Power</strong>
-                <span><code>.userInitiated</code> QoS · up to 8 P-cores</span>
+                <span class="release-pillar-kicker">Uninstaller &amp; Leftovers</span>
+                <h3 class="release-pillar-title">Uninstaller &amp; Leftovers Overhaul</h3>
               </div>
             </div>
             <ul class="release-pillar-list">
               <li>
-                <span class="release-item-lead">Two App-Wide Modes</span>
-                <code>ScanResourceMode</code> and <code>ScanResourcePolicy</code> in Settings → Cleanup → Scan Performance control CPU priority and parallelism across Cleanup, Uninstaller, Disk Analyzer, Duplicates, and Dashboard (<code>Economy</code>: <code>.utility</code> QoS, 1–2 parallel categories; <code>Power</code>: <code>.userInitiated</code> QoS, up to 8 P-cores, stepping down to <code>Economy</code> in Low Power Mode or <code>thermalState &gt;= .serious</code>)
+                <span class="release-item-lead">Bundle-First Removal &amp; Single Admin Prompt</span>
+                Fixes <code>root:wheel</code> (<code>.pkg</code> / Mac App Store) failures: removes <code>.app</code> before touching user data, batches elevation including system <code>LaunchDaemons</code> and <code>pkgutil --forget</code>, shows real error reasons with App Management / FDA buttons, and skips protected leftovers (Xcode CLT, <code>/Users/Shared</code>) without aborting
               </li>
               <li>
-                <span class="release-item-lead">Hardware Auto-Selection &amp; One-Time Banner</span>
-                Detects P-core/E-core counts and RAM via <code>sysctlbyname</code> (≤ 4 P-cores, ≤ 8 GB RAM, or Intel default to <code>Economy</code>; higher-core Apple Silicon defaults to <code>Power</code>) and shows a contextual banner (<code>ResourceModeBannerView</code>) on first visit to scan sections
+                <span class="release-item-lead">Deeper Matching, Caskroom &amp; Filters</span>
+                Consistent deep scans across <code>Containers</code>, <code>Group Containers</code>, <code>HTTPStorages</code>, <code>WebKit</code>, <code>Application Scripts</code>, <code>Logs</code>, and nested XDG dirs; reads embedded bundle IDs (<code>.appex</code>, <code>.xpc</code>, LoginItems, <code>SMPrivilegedExecutables</code>), offline <code>cask.jws.json</code> (<code>zap.trash</code>), and Caskroom folders; adds <code>Unused</code> (3/6/12 mo.) and <code>Intel</code> filters plus <strong>Reset App Data</strong>
               </li>
               <li>
-                <span class="release-item-lead">Timeout Retries &amp; Unknown-Size Handling</span>
-                Timed-out categories retry sequentially at 2× timeout, and directory sizing retries once at 2× before marking items <code>Size unknown</code> (<code>isSizeUnknown</code>, unchecked by default) instead of dropping them
+                <span class="release-item-lead">App-Grouped Leftovers</span>
+                Stops megavendor prefixes and generic words from hiding real orphans; adds named app folders, extended reverse-DNS, <code>ByHost</code> UUID plists, broken <code>LaunchAgents</code>, 2-level vendor hubs, and orphaned Caskroom receipts; groups results by app with unchecked <code>Possible</code> tier
               </li>
             </ul>
           </article>
@@ -739,22 +780,22 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/></svg>
               </span>
               <div>
-                <span class="release-pillar-kicker">Architecture</span>
-                <h3 class="release-pillar-title">Low-CPU Engine, Offloaded I/O &amp; Shell</h3>
+                <span class="release-pillar-kicker">Processes</span>
+                <h3 class="release-pillar-title">AI &amp; MCP Orphan Process Cleanup</h3>
               </div>
             </div>
             <ul class="release-pillar-list">
               <li>
-                <span class="release-item-lead">No Main-Thread Stalls or QoS Escalation</span>
-                Root workers launch via <code>Task.detached</code> at policy priority; engine events batch off-main every 120 ms (<code>CleanupEventBatcher</code>), <code>CleanupItemManager</code> uses <code>O(1)</code> deduplication, Dashboard updates cap at ~4–5 Hz, Trash operations run off <code>@MainActor</code>, and <code>AnimatedScanView</code> runs a single 30 FPS instance
+                <span class="release-item-lead">On-Demand <code>libproc</code> + <code>argv</code>-Only Scan</span>
+                Built inside Processes with zero background daemon: inspects orphaned <code>node</code>, <code>bun</code>, and <code>Python</code> AI agents / MCP servers via <code>sysctl(KERN_PROCARGS2)</code>, reading only <code>argc/argv</code> and never <code>envp</code> so API keys stay untouched
               </li>
               <li>
-                <span class="release-item-lead">Offloaded <code>BlockingIO</code> &amp; Single-Pass Cleanup</span>
-                Filesystem traversals run on a dedicated concurrent QoS-matched queue with <code>CancellationFlag</code> (<code>PosixScanner</code> bounded by policy), and freed space sums actually deleted items without a second walk
+                <span class="release-item-lead">Low-Noise Filtering &amp; Trees</span>
+                Skips <code>launchd</code> agents, <code>tmux</code>/<code>zellij</code>/<code>screen</code> sessions, and allowlisted servers; checks <code>fd 0</code>/<code>fd 1</code> pipe state, idle time (<code>RUSAGE_INFO_V4</code> + <code>tty</code> mtime), and current UID; shows subprocess trees (<code>MCP → Chromium</code>) and working directories
               </li>
               <li>
-                <span class="release-item-lead">Single-Probe Cached <code>PATH</code></span>
-                Prewarms <code>UserShellEnvironment</code> once per session (3s probe, 60s fallback retry), runs CLI tools via <code>/usr/bin/env</code>, caches only found commands in <code>CommandCache</code>, and adds <code>-l -c</code> quoting for <code>fish</code> and <code>nushell</code>
+                <span class="release-item-lead">Safe 3-Step Shutdown &amp; 6th App Intent</span>
+                Stops subtrees bottom-up with <code>pbi_start_tvsec</code> PID-reuse checks (<code>SIGTERM</code> → 3 s wait → <code>SIGKILL</code>), adds an idle threshold picker (<code>2h / 4h / 8h / Never</code>) in Settings → Processes, and ships <strong>Reclaim Orphaned AI &amp; MCP Memory</strong>
               </li>
             </ul>
           </article>
@@ -765,22 +806,22 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
               </span>
               <div>
-                <span class="release-pillar-kicker">Safety</span>
-                <h3 class="release-pillar-title">Safety Hardening &amp; Cancellation Accuracy</h3>
+                <span class="release-pillar-kicker">Cleanup &amp; Safety</span>
+                <h3 class="release-pillar-title">Safer Cleanup, Storage &amp; Tool Coverage</h3>
               </div>
             </div>
             <ul class="release-pillar-list">
               <li>
-                <span class="release-item-lead">Font Cache Removed &amp; Protected (41 Categories, 2,422 Paths)</span>
-                Removed the <code>atsutil</code> Font Cache category and added <code>SafetyManager.isProtectedFontOrIconPath</code> to block <code>com.apple.fontd</code>, <code>com.apple.fontregistry</code>, <code>com.apple.ats</code>, <code>com.apple.iconservices</code>, and <code>Fonts</code> folders
+                <span class="release-item-lead">Per-Device iOS Backups &amp; Large Files</span>
+                <strong>Select All</strong> skips User Data; <code>iOS Backups</code> parses <code>Info.plist</code> / <code>Manifest.plist</code> per device; scans <code>~/Library/iTunes/* Software Updates</code> for <code>.ipsw</code>; rebuilt <strong>Large &amp; Old Files</strong> (50 / 100 / 500 MB) uses Spotlight last-opened dates; adds review-only <code>brew autoremove --dry-run</code>
               </li>
               <li>
-                <span class="release-item-lead">Per-User Darwin Directory Guards</span>
-                <code>DarwinUserDirectories</code> resolves <code>…/C</code>, <code>…/T</code>, and <code>…/X</code>; allows Uninstaller access while blocking <code>/var/folders</code>, root <code>…/C</code>/<code>…/X</code>, Cleanup targets, and <code>com.apple.*</code> entries
+                <span class="release-item-lead">Finder-Accurate Disk &amp; APFS Clones</span>
+                Dashboard splits storage into <strong>Used</strong>, <strong>Free</strong>, <strong>Purgeable</strong>, and <strong>Available</strong> matching Finder; Disk Analyzer removes nested filtered deletes immediately and reports skipped folders; Duplicates uses allocated size, <code>lstat</code>, and APFS clone attributes (<code>0 B</code> saved on partial clone/hardlink deletes)
               </li>
               <li>
-                <span class="release-item-lead">Cancellation History &amp; Preview Accuracy</span>
-                Cancelled cleanups preserve completed categories, deleted bytes, and accurate <code>.trash</code> vs <code>.permanent</code> modes; unselected <code>~/Library/Caches</code> entries skip sizing and non-deletable review items do not inflate parent sizes
+                <span class="release-item-lead">Expanded Virtualization, AI &amp; Dev Guards</span>
+                Covers 311 apps, 117 toolchains, and 2,640 paths: Apple Container (macOS 26+), OrbStack, Podman, Rancher, protected <code>kubeconfig</code> and AI IDE <code>workspaceStorage</code>, symlink-safe AI model cleanup, Elixir/.NET/Godot markers, SwiftUI Previews, TablePlus/Poetry/Bun/Postman/DBeaver/Unity guards, Beekeeper Studio, Yaak, SDKMAN!, Volta, and <code>golangci-lint</code>
               </li>
             </ul>
           </article>
@@ -791,30 +832,30 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
               </span>
               <div>
-                <span class="release-pillar-kicker">Interface &amp; L10n</span>
-                <h3 class="release-pillar-title">Dashboard Polish, Liquid Glass &amp; Localization (#45)</h3>
+                <span class="release-pillar-kicker">Interface &amp; Permissions</span>
+                <h3 class="release-pillar-title">UI Refresh, Partial FDA &amp; Exclusions</h3>
               </div>
             </div>
             <ul class="release-pillar-list">
               <li>
-                <span class="release-item-lead">Redesigned Recent Operations &amp; Live Rings</span>
-                Updated <code>CleanupCardView</code> with category-colored icons, relative timestamps, proportional freed-space bars, trigger and deletion-mode chips, click-to-history navigation, and refined 30 FPS <code>DiskRingsChartView</code> animations
+                <span class="release-item-lead">Refreshed Primary Screens</span>
+                New idle screens with drag-and-drop zones and Quick Locations across Disk Analyzer and Duplicates, hero cards in Cleanup and Leftovers, master-detail Duplicate thumbnails with Quick Look, sticky action bars in Uninstaller, and redrawn Settings → About
               </li>
               <li>
-                <span class="release-item-lead">Liquid Glass Scroll Clipping (macOS 27.2.1+)</span>
-                Scoped <code>GlassEffectContainer</code> to pinned headers and footers across views, added <code>rowButtonStyle()</code> and horizontally scrollable <code>GlassPillPicker(surface: .content)</code>, and pinned filter bars above <code>ScrollView</code>
+                <span class="release-item-lead">Partial FDA Matrix (macOS 27.3+)</span>
+                Checks Safari, Mail, Messages, iOS Backups, App Containers, and system TCC separately (<strong>Full</strong> / <strong>Partial</strong> / <strong>None</strong>); adds drag-app icon card, Show in Finder, update tip (<code>−</code> and re-add), and re-prompts if access drops after an update
               </li>
               <li>
-                <span class="release-item-lead">Live Privacy Localization</span>
-                Render-time <code>PrivacyNotice</code> and <code>TCCDatabaseStatus</code> localization with stale error clearing on language switch, plus duplicate-key tests across all 14 languages
+                <span class="release-item-lead">Scan Exclusions &amp; First-Cleanup Hint</span>
+                Settings → Cleanup lets you exclude folders or volumes (with quick presets for Mail, Messages, iOS Backups, and Containers) across all scanners; adds a one-time Star on GitHub card after the first real cleanup with Light Mode and RTL fixes
               </li>
             </ul>
           </article>
         </div>
 
         <div class="release-deepdive-footer">
-          <span>MacOSCleaner v3.1.0 · Apple Silicon · macOS 26.0+</span>
-          <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.1.0" target="_blank" rel="noopener">View v3.1.0 release notes on GitHub ↗</a>
+          <span>MacOSCleaner v3.2.0 · Apple Silicon · macOS 26.0+</span>
+          <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.2.0" target="_blank" rel="noopener">View v3.2.0 release notes on GitHub ↗</a>
         </div>
       </div>
     </details>
@@ -824,6 +865,25 @@
       <h3 class="changelog-subhead">Previous Releases</h3>
       
       <div class="changelog-timeline">
+        <!-- v3.1.0 -->
+        <details class="changelog-item">
+          <summary class="changelog-summary">
+            <span class="changelog-version">v3.1.0</span>
+            <span class="changelog-title">Economy &amp; Power Scan Modes, Low-CPU Engine &amp; Liquid Glass</span>
+            <span class="changelog-chevron" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </span>
+          </summary>
+          <div class="changelog-content">
+            <ul>
+              <li><strong>Economy &amp; Power Scan Modes</strong> — app-wide QoS and parallelism policies with hardware auto-selection, Low Power/thermal step-down, and 2× timeout retries with <code>Size unknown</code> fallback.</li>
+              <li><strong>Low-CPU Engine &amp; Offloaded I/O</strong> — <code>Task.detached</code> workers, 120 ms event batching, <code>BlockingIO</code> queue with <code>CancellationFlag</code>, and single-probe cached <code>PATH</code> execution.</li>
+              <li><strong>Font &amp; Darwin Guards</strong> — removed Font Cache category (41 categories, 2,422 paths), protected font/icon caches and per-user Darwin <code>…/C</code>/<code>…/X</code> directories, and preserved cancelled cleanup history.</li>
+              <li><strong>Liquid Glass &amp; Dashboard Polish</strong> — redesigned Recent Operations cards, scoped <code>GlassEffectContainer</code> scroll fixes (macOS 27.2.1+), and live Privacy localization.</li>
+            </ul>
+            <p class="changelog-footer-link"><a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.1.0" target="_blank" rel="noopener">View release on GitHub ↗</a></p>
+          </div>
+        </details>
         <!-- v3.0.1 -->
         <details class="changelog-item">
           <summary class="changelog-summary">
@@ -881,26 +941,6 @@
             <p class="changelog-footer-link"><a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.3.0" target="_blank" rel="noopener">View release on GitHub ↗</a></p>
           </div>
         </details>
-        <!-- v2.2.0 -->
-        <details class="changelog-item">
-          <summary class="changelog-summary">
-            <span class="changelog-version">v2.2.0</span>
-            <span class="changelog-title">Forensic Leftovers Uninstaller, Project Build Artifacts &amp; APFS Analyzer</span>
-            <span class="changelog-chevron" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-            </span>
-          </summary>
-          <div class="changelog-content">
-            <ul>
-              <li><strong>Post-Uninstall Review Sheet</strong> — inspect and selectively delete remaining files immediately after app uninstallation with evidence trails.</li>
-              <li><strong>Standalone Orphan Scanner</strong> — dedicated review section detecting remnants from previously removed apps, sorted into 3 confidence tiers (Guaranteed, Very Likely, Possible).</li>
-              <li><strong>Project Build Artifacts</strong> — regenerable build folders (<code>node_modules</code>, <code>target</code>, <code>.venv</code>, <code>.dart_tool</code>, <code>build</code>) decoupled from Xcode with configurable age filters (30–180d).</li>
-              <li><strong>Navigable Disk Space Analyzer</strong> — hierarchical directory tree with breadcrumbs, honest APFS physical block sizing (<code>totalFileAllocatedSize</code>), and Quick Look preview.</li>
-              <li><strong>2026 Developer &amp; AI Ecosystem</strong> — expanded catalog for Claude Code CLI, Goose, uv, mise, proto, Tuist, Zig/ZLS, Ghostty, and Zen Browser.</li>
-            </ul>
-            <p class="changelog-footer-link"><a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.2.0" target="_blank" rel="noopener">View release on GitHub ↗</a></p>
-          </div>
-        </details>
         <!-- Older Releases Archive Accordion -->
         <details class="changelog-archive">
           <summary class="changelog-archive-summary">
@@ -908,13 +948,33 @@
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>
             </span>
             <span class="changelog-archive-label">Earlier releases</span>
-            <span class="changelog-archive-range">v2.1.1 – v1.0</span>
-            <span class="changelog-archive-count">7 releases</span>
+            <span class="changelog-archive-range">v2.2.0 – v1.0</span>
+            <span class="changelog-archive-count">8 releases</span>
             <span class="changelog-chevron" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </span>
           </summary>
           <div class="changelog-archive-list">
+            <!-- v2.2.0 -->
+            <details class="changelog-item">
+              <summary class="changelog-summary">
+                <span class="changelog-version">v2.2.0</span>
+                <span class="changelog-title">Forensic Leftovers Uninstaller, Project Build Artifacts &amp; APFS Analyzer</span>
+                <span class="changelog-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+              </summary>
+              <div class="changelog-content">
+                <ul>
+                  <li><strong>Post-Uninstall Review Sheet</strong> — inspect and selectively delete remaining files immediately after app uninstallation with evidence trails.</li>
+                  <li><strong>Standalone Orphan Scanner</strong> — dedicated review section detecting remnants from previously removed apps, sorted into 3 confidence tiers (Guaranteed, Very Likely, Possible).</li>
+                  <li><strong>Project Build Artifacts</strong> — regenerable build folders (<code>node_modules</code>, <code>target</code>, <code>.venv</code>, <code>.dart_tool</code>, <code>build</code>) decoupled from Xcode with configurable age filters (30–180d).</li>
+                  <li><strong>Navigable Disk Space Analyzer</strong> — hierarchical directory tree with breadcrumbs, honest APFS physical block sizing (<code>totalFileAllocatedSize</code>), and Quick Look preview.</li>
+                  <li><strong>2026 Developer &amp; AI Ecosystem</strong> — expanded catalog for Claude Code CLI, Goose, uv, mise, proto, Tuist, Zig/ZLS, Ghostty, and Zen Browser.</li>
+                </ul>
+                <p class="changelog-footer-link"><a href="https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.2.0" target="_blank" rel="noopener">View release on GitHub ↗</a></p>
+              </div>
+            </details>
             <!-- v2.1.1 -->
             <details class="changelog-item">
               <summary class="changelog-summary">
@@ -1067,13 +1127,13 @@
     <div class="section-header reveal">
       <p class="sec-label">06 · Download</p>
       <h2>Download MacOSCleaner</h2>
-      <p>Native Apple Silicon DMG — zero telemetry, trash-by-default safety</p>
+      <p>Free for personal &amp; educational use — native Apple Silicon DMG, no subscription, zero telemetry</p>
     </div>
 
     <div class="download-panel reveal">
       <div>
         <ul class="dl-specs" aria-label="Release requirements">
-          <li>v3.1.0</li>
+          <li>v3.2.0</li>
           <li>macOS 26.0+</li>
           <li>Apple Silicon only</li>
           <li>Zero telemetry</li>
@@ -1108,7 +1168,7 @@
 
       <div class="gatekeeper-note">
         <h3>If macOS says it can't verify MacOSCleaner</h3>
-        <p>This dialog is Gatekeeper. The app is ad-hoc signed, so on macOS 26 it may show that Apple could not verify “MacOSCleaner” is free of malware. Only proceed with the DMG from the <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/latest">official GitHub Releases page</a>.</p>
+        <p>This dialog is Gatekeeper. The app is ad-hoc signed, so on macOS 26 it may show that Apple could not verify “MacOSCleaner” is free of malware. Only proceed with the DMG from the <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/latest">official GitHub Releases page</a>. After upgrading, macOS can keep the old Full Disk Access entry — select <code>MacOSCleaner</code> in Full Disk Access, click <code>−</code>, and add it again.</p>
         <div class="gatekeeper-grid">
           <div class="gatekeeper-card">
             <div class="gatekeeper-card-title">Option 1 · System Settings (GUI)</div>
@@ -1187,7 +1247,7 @@
             <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
           </summary>
           <div class="changelog-content">
-            <p>Safe categories recover temporary data; apps may rebuild caches on next launch. Moderate and dangerous items need a closer look — risk badges exist for that reason. Always review the list before confirming a clean.</p>
+            <p>Safe categories recover temporary data; apps may rebuild caches on next launch. Moderate and dangerous items need a closer look — risk badges exist for that reason. Always review the list before confirming a clean. Deleted items move to macOS Trash by default so you can restore mistakes.</p>
           </div>
         </details>
 
@@ -1197,7 +1257,7 @@
             <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
           </summary>
           <div class="changelog-content">
-            <p>Yes. Open the Uninstaller, drop a <code>.app</code>, review leftovers, and remove what you accept. You do not have to run a full system scan first.</p>
+            <p>Yes. Open the Uninstaller, drop a <code>.app</code>, review leftovers, and remove what you accept. You do not have to run a full system scan first. You can also scan Leftovers to clean files from apps you removed earlier.</p>
           </div>
         </details>
 
@@ -1207,7 +1267,7 @@
             <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
           </summary>
           <div class="changelog-content">
-            <p>Cleanup targets known cache and tooling paths, not your source repositories. Still review results before deleting — especially custom Docker volumes or shared simulator data.</p>
+            <p>Cleanup targets known cache and tooling paths, not your source repositories. <code>Docker.raw</code>, <code>kubeconfig</code>, Xcode Archives and dSYMs, and AI IDE <code>workspaceStorage</code> chat histories stay protected. Still review results before deleting — especially custom Docker volumes or shared simulator data.</p>
           </div>
         </details>
 
@@ -1223,6 +1283,46 @@
               <li>Try to open it once, then go to <strong>System Settings → Privacy &amp; Security</strong>, scroll down, click <strong>Open Anyway</strong>, and confirm.</li>
               <li>Or in Terminal: <code>xattr -dr com.apple.quarantine /Applications/MacOSCleaner.app</code>.</li>
             </ol>
+          </div>
+        </details>
+
+        <details class="changelog-item faq-card">
+          <summary class="changelog-summary">
+            <span>Can MacOSCleaner reset an app without uninstalling it?</span>
+            <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+          </summary>
+          <div class="changelog-content">
+            <p>Yes. Use <strong>Reset App Data</strong> in the Uninstaller to clear selected caches, preferences, and containers while keeping the <code>.app</code> bundle, Dock icon, and installer receipt intact.</p>
+          </div>
+        </details>
+
+        <details class="changelog-item faq-card">
+          <summary class="changelog-summary">
+            <span>How does AI &amp; MCP orphan process cleanup protect my API keys?</span>
+            <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+          </summary>
+          <div class="changelog-content">
+            <p>It uses Darwin <code>libproc</code> and <code>sysctl(KERN_PROCARGS2)</code> to inspect only <code>argc/argv</code> and never reads <code>envp</code>, so environment variables and API keys are never accessed. It runs on demand with no background daemon.</p>
+          </div>
+        </details>
+
+        <details class="changelog-item faq-card">
+          <summary class="changelog-summary">
+            <span>Why do duplicate files sometimes show 0 B reclaimable on macOS?</span>
+            <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+          </summary>
+          <div class="changelog-content">
+            <p>APFS clones and hardlinks share physical disk blocks. Removing only part of a clone or hardlink group does not free shared blocks until every reference is removed, so MacOSCleaner marks them with <strong>APFS Clone</strong> and <strong>Hardlink</strong> badges.</p>
+          </div>
+        </details>
+
+        <details class="changelog-item faq-card">
+          <summary class="changelog-summary">
+            <span>What happens to Full Disk Access after updating MacOSCleaner?</span>
+            <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+          </summary>
+          <div class="changelog-content">
+            <p>Because ad-hoc builds change CDHash on each update, macOS can keep the old entry. Select <code>MacOSCleaner</code> in Full Disk Access, click <code>−</code>, and add it again. On macOS 27.3+, the Partial FDA matrix checks Safari, Mail, Messages, iOS Backups, App Containers, and system TCC separately.</p>
           </div>
         </details>
       </div>

@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>About MacOSCleaner – Free macOS Cleaner &amp; App Uninstaller</title>
-  <meta name="description" content="Learn about MacOSCleaner: why it was built, how safe cache cleaning works, app leftovers uninstaller, developer cleanup, and privacy.">
-  <meta name="keywords" content="mac cleaner, macOS cleaner, free mac cleaner, clean mac storage, app uninstaller mac, cache cleaner, disk cleanup, remove app leftovers, Xcode cleanup, Docker cleanup, Homebrew cache, developer cleanup">
+  <meta name="description" content="About MacOSCleaner v3.2.0: safe cache cleanup, Reset App Data, app-grouped Leftovers, AI &amp; MCP orphan cleanup, APFS-aware duplicates, and zero telemetry.">
+  <meta name="keywords" content="mac cleaner, macOS cleaner, CleanMyMac alternative, AppCleaner alternative, reset Mac app data, app leftovers, AI MCP orphan cleaner, APFS clone duplicate finder, Partial FDA macOS, developer cleanup">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#08090b" media="(prefers-color-scheme: dark)">
@@ -18,18 +18,20 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="MacOSCleaner">
   <meta property="og:title" content="About MacOSCleaner – Free macOS Cleaner &amp; App Uninstaller">
-  <meta property="og:description" content="Learn about MacOSCleaner: why it was built, safe cache cleaning, app leftovers uninstaller, developer cleanup, and privacy.">
+  <meta property="og:description" content="Safe cache cleanup, Reset App Data, app-grouped Leftovers, AI &amp; MCP orphan process cleanup, APFS-aware duplicates, and Partial FDA exclusions.">
   <meta property="og:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
+  <meta property="og:image:secure_url" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="MacOSCleaner banner">
   <meta property="og:url" content="https://alextkdev.github.io/MacOSCleaner/about.html">
   <meta property="og:locale" content="en_US">
+  <meta itemprop="image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="About MacOSCleaner – Free macOS Cleaner &amp; App Uninstaller">
-  <meta name="twitter:description" content="Learn about MacOSCleaner: safe cache cleaning, app leftovers uninstaller, developer cleanup, and privacy.">
+  <meta name="twitter:description" content="Safe cache cleanup, Reset App Data, app-grouped Leftovers, AI &amp; MCP orphan cleanup, and APFS-aware duplicates — zero telemetry.">
   <meta name="twitter:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta name="twitter:image:alt" content="MacOSCleaner banner">
 
@@ -41,20 +43,21 @@
     "@type": "AboutPage",
     "name": "About MacOSCleaner",
     "url": "https://alextkdev.github.io/MacOSCleaner/about.html",
-    "dateModified": "2026-12-06",
+    "dateModified": "2026-12-23",
     "description": "Learn about MacOSCleaner: why it was built, safe cache cleaning, app leftovers uninstaller, developer cleanup, and privacy model.",
     "mainEntity": {
       "@type": "SoftwareApplication",
       "name": "MacOSCleaner",
       "alternateName": ["macOS Cleaner", "Mac Cleaner"],
-      "softwareVersion": "3.1.0",
+      "softwareVersion": "3.2.0",
+      "softwareRequirements": "macOS 26.0 or later, Apple Silicon (M1 or newer)",
       "operatingSystem": "macOS 26.0 or later",
       "applicationCategory": "UtilitiesApplication",
       "applicationSubCategory": "Disk Cleanup & App Uninstaller Utility",
       "isAccessibleForFree": true,
       "url": "https://alextkdev.github.io/MacOSCleaner/",
       "downloadUrl": "https://github.com/AlexTkDev/MacOSCleaner/releases/latest/download/MacOSCleaner.dmg",
-      "releaseNotes": "https://github.com/AlexTkDev/MacOSCleaner/releases/latest",
+      "releaseNotes": "https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.2.0",
       "license": "https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE",
       "author": {
         "@type": "Person",
@@ -96,7 +99,7 @@
         "name": "Is cache cleaning safe?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Safe categories recover temporary data; apps may rebuild caches on next launch. Moderate and dangerous items need a closer look — risk badges exist for that reason. Always review the list before confirming a clean."
+          "text": "Safe categories recover temporary data; apps may rebuild caches on next launch. Moderate and dangerous items need a closer look — risk badges exist for that reason. Always review the list before confirming a clean. Deleted items move to macOS Trash by default so you can restore mistakes."
         }
       },
       {
@@ -104,7 +107,7 @@
         "name": "Can I use it only as an app uninstaller?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. Open the Uninstaller, drop a .app, review leftovers, and remove what you accept. You do not have to run a full system scan first."
+          "text": "Yes. Open the Uninstaller, drop a .app, review leftovers, and remove what you accept. You do not have to run a full system scan first. You can also scan Leftovers to clean files from apps you removed earlier."
         }
       },
       {
@@ -112,7 +115,23 @@
         "name": "Does Docker or Xcode cleanup wipe my projects?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Cleanup targets known cache and tooling paths, not your source repositories. Still review results before deleting — especially custom Docker volumes or shared simulator data."
+          "text": "Cleanup targets known cache and tooling paths, not your source repositories. Docker.raw, kubeconfig, Xcode Archives and dSYMs, and AI IDE workspaceStorage chat histories stay protected. Still review results before deleting — especially custom Docker volumes or shared simulator data."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can MacOSCleaner reset an app without uninstalling it?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. Use Reset App Data in the Uninstaller to clear selected caches, preferences, and containers while keeping the .app bundle, Dock icon, and installer receipt intact."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How does AI & MCP orphan process cleanup protect my API keys?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It uses Darwin libproc and sysctl(KERN_PROCARGS2) to inspect only argc/argv and never reads envp, so environment variables and API keys are never accessed. It runs on demand with no background daemon."
         }
       }
     ]
@@ -147,7 +166,7 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <link rel="stylesheet" href="static/src/style.css?v=18">
+  <link rel="stylesheet" href="static/src/style.css?v=19">
 </head>
 <body>
 
@@ -195,7 +214,7 @@
   <header class="page-header">
     <div class="container">
       <a href="index.html" class="back-link">← Back to home</a>
-      <p class="page-eyebrow">About · v3.1.0</p>
+      <p class="page-eyebrow">About · v3.2.0</p>
       <h1>About MacOSCleaner</h1>
       <p>A free, native SwiftUI macOS cleaner and forensic uninstaller built for Apple Silicon — caches, leftovers, privacy audit, and developer data</p>
       <ul class="hero-pills" aria-label="Architecture summary">
@@ -216,11 +235,11 @@
           <div class="stat-label">Cleanup categories</div>
         </div>
         <div class="stat">
-          <div class="stat-num" data-count="2422">2,422</div>
+          <div class="stat-num" data-count="2640">2,640</div>
           <div class="stat-label">Known remnant paths</div>
         </div>
         <div class="stat">
-          <div class="stat-num">305 / 105</div>
+          <div class="stat-num">311 / 117</div>
           <div class="stat-label">Apps &amp; dev toolchains</div>
         </div>
         <div class="stat">
@@ -243,7 +262,7 @@
               Free Mac cleaner for everyday disk cleanup
             </h2>
             <p>
-              Smart Cleanup scans 41 categories in one pass using offloaded <code>BlockingIO</code> traversals and exact per-bundle browser templates. Choose <strong>Economy</strong> or <strong>Power</strong> mode (auto-selected by P-core/E-core count and RAM, with automatic Low Power and thermal step-down) — both find the exact same files.
+              Smart Cleanup scans 41 categories in one pass using offloaded <code>BlockingIO</code> traversals and exact per-bundle browser templates. Choose <strong>Economy</strong> or <strong>Power</strong> mode (auto-selected by P-core/E-core count and RAM, with automatic Low Power and thermal step-down). Includes per-device iOS Backups, Large &amp; Old Files (50/100/500 MB), <code>brew autoremove</code>, and a safer <strong>Select All</strong> that skips User Data.
             </p>
             <p>
               You review risk badges after scanning and confirm before anything moves to macOS Trash (<code>trashItem(at:)</code>); permanent removal is strictly opt-in, with honest APFS free-space delta reporting.
@@ -266,7 +285,7 @@
               Dragging an app to Trash leaves preferences, containers, and launch agents behind. Drop any <code>.app</code> — from <code>/Applications</code>, <code>~/Applications</code>, or writable <code>/Volumes/.../Applications</code> even with Spotlight disabled — into the Uninstaller.
             </p>
             <p>
-              A single-pass <code>ResidualScanIndex</code> scores leftovers across 30 evidence signals and 2,422 known remnant paths, soft-quits the app, unloads launch agents, cleans Dock icons, and protects Homebrew, MacPorts, and Nix services.
+              A single-pass <code>ResidualScanIndex</code> scores leftovers across 30 evidence signals and 2,640 known remnant paths, removes the <code>.app</code> first with single-prompt elevation and App Management links, supports <strong>Reset App Data</strong>, reads offline Homebrew <code>cask.jws.json</code> / Caskroom entries, and groups orphaned Leftovers by app.
             </p>
             <div class="cell-tags">
               <span class="chip">ResidualScanIndex</span>
@@ -283,7 +302,7 @@
               Developer cleanup: Xcode, Docker, Homebrew
             </h2>
             <p>
-              Targets 105 developer toolchains: Xcode DerivedData, Simulators, Android SDK, Docker prune, Homebrew, uv, mise, proto, npm/yarn/pnpm, Cargo, Go <code>modcache</code>, and regenerable project build artifacts validated by project markers.
+              Targets 117 developer toolchains: Xcode DerivedData, Simulators &amp; SwiftUI Previews, Android SDK, Docker, Apple Container, Homebrew (<code>brew autoremove</code>), uv, mise, Volta, SDKMAN!, Cargo, Go <code>modcache</code>, and project build artifacts (Elixir, .NET, Godot, and more) validated by project markers.
             </p>
             <ul>
               <li><a href="guides/clean-xcode-caches-mac.html">How to clean Xcode caches safely on Mac</a></li>
@@ -292,7 +311,7 @@
               <li><a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">Full Documentation on GitHub Wiki ↗</a></li>
             </ul>
             <div class="cell-tags">
-              <span class="chip">105 Toolchains</span>
+              <span class="chip">117 Toolchains</span>
               <span class="chip">Project Markers</span>
             </div>
           </div>
@@ -305,15 +324,15 @@
               System visibility, AI &amp; automation
             </h2>
             <p>
-              Pair Smart Cleanup with the navigable Disk Space Analyzer (<code>totalFileAllocatedSizeKey</code> + Quick Look), Master-Detail Duplicate Finder, Process Manager, and Startup Services with <code>SecStaticCode</code> signature checks and BTM Login Items.
+              Pair Smart Cleanup with the Finder-accurate Dashboard (<code>Used</code> / <code>Free</code> / <code>Purgeable</code> / <code>Available</code>), Disk Space Analyzer, APFS clone/hardlink-aware Duplicate Finder, Process Manager with on-demand <strong>AI &amp; MCP Orphans</strong> detection, and Startup Services.
             </p>
             <p>
-              Inspect read-only TCC permissions (<code>tccutil reset</code>), active sockets (<code>proc_pidfdinfo</code>), and browser extensions in Privacy Inspector, get local Apple Intelligence <code>FoundationModels</code> verdicts, or automate via 5 Siri App Intents.
+              Inspect read-only TCC permissions (<code>tccutil reset</code>), active sockets (<code>proc_pidfdinfo</code>), and browser extensions in Privacy Inspector, manage the Partial FDA matrix and scan exclusions, get local Apple Intelligence <code>FoundationModels</code> verdicts, or automate via 6 Siri App Intents.
             </p>
             <div class="cell-tags">
-              <span class="chip">Privacy Inspector</span>
+              <span class="chip">AI &amp; MCP Orphans</span>
               <span class="chip">FoundationModels</span>
-              <span class="chip">5 App Intents</span>
+              <span class="chip">6 App Intents</span>
             </div>
           </div>
 
@@ -325,7 +344,7 @@
               Privacy, safety &amp; dual licensing
             </h2>
             <p>
-              Zero telemetry and zero background daemons — optional update checks only query GitHub Releases (off by default/configurable). Hard blocklists protect SIP, <code>/System</code>, <code>~/.ssh</code>, user documents, macOS font/icon caches (<code>com.apple.fontd</code>, <code>iconservices</code>), per-user Darwin <code>…/C</code>/<code>…/X</code> caches, and credentials.
+              Zero telemetry and zero background daemons — optional update checks only query GitHub Releases (configurable in Settings). Hard blocklists protect SIP, <code>/System</code>, <code>~/.ssh</code>, user documents, macOS font/icon caches (<code>com.apple.fontd</code>, <code>iconservices</code>), per-user Darwin <code>…/C</code>/<code>…/X</code> caches, <code>Docker.raw</code>, <code>kubeconfig</code>, AI IDE <code>workspaceStorage</code> chat DBs, and credentials. AI &amp; MCP orphan inspection reads <code>argc/argv</code> only and never touches <code>envp</code>.
             </p>
             <p>
               Maintained by <a href="https://github.com/AlexTkDev">AlexTkDev</a> (<a href="https://orcid.org/0009-0002-8907-5406" rel="author me">ORCID</a>). Dual-licensed under <a href="https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE">GPLv3 + Commons Clause &amp; Non-Commercial Condition</a> with Trademark Restrictions; commercial use requires written permission (<a href="https://github.com/AlexTkDev">GitHub</a> / <a href="https://www.linkedin.com/in/aleksandrtk/" target="_blank" rel="noopener">LinkedIn</a>).
@@ -387,7 +406,7 @@
                 <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
               </summary>
               <div class="changelog-content">
-                <p>Safe categories recover temporary data; apps may rebuild caches on next launch. Moderate and dangerous items need a closer look — risk badges exist for that reason. Always review the list before confirming a clean.</p>
+                <p>Safe categories recover temporary data; apps may rebuild caches on next launch. Moderate and dangerous items need a closer look — risk badges exist for that reason. Always review the list before confirming a clean. Deleted items move to macOS Trash by default so you can restore mistakes.</p>
               </div>
             </details>
 
@@ -397,7 +416,7 @@
                 <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
               </summary>
               <div class="changelog-content">
-                <p>Yes. Open the Uninstaller, drop a <code>.app</code>, review leftovers, and remove what you accept. You do not have to run a full system scan first.</p>
+                <p>Yes. Open the Uninstaller, drop a <code>.app</code>, review leftovers, and remove what you accept. You do not have to run a full system scan first. You can also scan Leftovers to clean files from apps you removed earlier.</p>
               </div>
             </details>
 
@@ -407,7 +426,27 @@
                 <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
               </summary>
               <div class="changelog-content">
-                <p>Cleanup targets known cache and tooling paths, not your source repositories. Still review results before deleting — especially custom Docker volumes or shared simulator data.</p>
+                <p>Cleanup targets known cache and tooling paths, not your source repositories. <code>Docker.raw</code>, <code>kubeconfig</code>, Xcode Archives and dSYMs, and AI IDE <code>workspaceStorage</code> chat histories stay protected. Still review results before deleting — especially custom Docker volumes or shared simulator data.</p>
+              </div>
+            </details>
+
+            <details class="changelog-item faq-card">
+              <summary class="changelog-summary">
+                <span>Can MacOSCleaner reset an app without uninstalling it?</span>
+                <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+              <div class="changelog-content">
+                <p>Yes. Use <strong>Reset App Data</strong> in the Uninstaller to clear selected caches, preferences, and containers while keeping the <code>.app</code> bundle, Dock icon, and installer receipt intact.</p>
+              </div>
+            </details>
+
+            <details class="changelog-item faq-card">
+              <summary class="changelog-summary">
+                <span>How does AI &amp; MCP orphan process cleanup protect my API keys?</span>
+                <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+              <div class="changelog-content">
+                <p>It uses Darwin <code>libproc</code> and <code>sysctl(KERN_PROCARGS2)</code> to inspect only <code>argc/argv</code> and never reads <code>envp</code>, so environment variables and API keys are never accessed. It runs on demand with no background daemon.</p>
               </div>
             </details>
           </div>
@@ -415,7 +454,7 @@
 
         <div class="about-cta-banner reveal">
           <div class="about-cta-content">
-            <h2>Crafted for macOS. Free for personal &amp; educational use.</h2>
+            <h2>Built for macOS. Free for personal &amp; educational use.</h2>
             <p>
               MacOSCleaner was created because Mac users deserve a fast, transparent cleaner without subscription traps, fake urgency counters, or background telemetry. If the app saved you time or disk space, consider supporting its independent development.
             </p>

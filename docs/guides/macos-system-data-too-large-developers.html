@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>macOS System Data is too large — a developer reclaim order</title>
+  <title>macOS System Data Too Large: Dev Cleanup Order | MacOSCleaner</title>
   <meta name="description" content="Reclaim macOS System Data disk space in order: Xcode, Docker prune, simulators, package caches, IDE caches, and Time Machine thinning. No SIP hacks.">
   <meta name="keywords" content="macOS System Data too large, developer disk space, thinlocalsnapshots, Xcode Docker caches, Apple Silicon storage">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
@@ -17,20 +17,22 @@
 
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="MacOSCleaner">
-  <meta property="og:title" content="macOS System Data is too large — a developer reclaim order">
+  <meta property="og:title" content="macOS System Data Too Large: Dev Cleanup Order | MacOSCleaner">
   <meta property="og:description" content="System Data is a bucket. Reclaim in order: Xcode, Docker prune, simulators, package caches, IDE/AI caches, Time Machine thinning, user caches.">
   <meta property="og:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
+  <meta property="og:image:secure_url" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="MacOSCleaner banner">
   <meta property="og:url" content="https://alextkdev.github.io/MacOSCleaner/guides/macos-system-data-too-large-developers.html">
   <meta property="og:locale" content="en_US">
+  <meta itemprop="image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="article:published_time" content="2026-09-13">
-  <meta property="article:modified_time" content="2026-12-06">
+  <meta property="article:modified_time" content="2026-12-23">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="macOS System Data is too large — a developer reclaim order">
+  <meta name="twitter:title" content="macOS System Data Too Large: Dev Cleanup Order | MacOSCleaner">
   <meta name="twitter:description" content="Reclaim System Data in order: Xcode, Docker prune, simulators, package caches, IDE/AI caches, Time Machine thinning, user caches.">
   <meta name="twitter:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta name="twitter:image:alt" content="MacOSCleaner banner">
@@ -42,7 +44,16 @@
     "name": "macOS System Data is too large — a developer reclaim order",
     "url": "https://alextkdev.github.io/MacOSCleaner/guides/macos-system-data-too-large-developers.html",
     "description": "System Data is a storage bucket. Reclaim developer space in a fixed order without disabling SIP or deleting /System.",
-    "dateModified": "2026-12-06",
+    "datePublished": "2026-09-13",
+    "dateModified": "2026-12-23",
+    "mainEntityOfPage": "https://alextkdev.github.io/MacOSCleaner/guides/macos-system-data-too-large-developers.html",
+    "image": "https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg",
+    "author": {
+      "@type": "Person",
+      "name": "AlexTkDev",
+      "url": "https://github.com/AlexTkDev",
+      "identifier": "https://orcid.org/0009-0002-8907-5406"
+    },
     "inLanguage": "en",
     "step": [
       {
@@ -150,7 +161,7 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <link rel="stylesheet" href="../static/src/style.css?v=18">
+  <link rel="stylesheet" href="../static/src/style.css?v=19">
 </head>
 <body>
 
@@ -207,7 +218,7 @@
         <li>Protect Font &amp; Darwin Caches</li>
         <li>No SIP Hacks</li>
       </ul>
-      <p class="page-meta">Updated <time datetime="2026-12-06">2026-12-06</time></p>
+      <p class="page-meta">Updated <time datetime="2026-12-23">2026-12-23</time></p>
     </div>
   </header>
 
@@ -331,6 +342,8 @@
               </div>
               <div class="terminal-body">
                 <div class="t-line"><span class="prompt">$</span> brew cleanup</div>
+                <div class="t-line"><span class="cmt"># preview orphaned Homebrew deps</span></div>
+                <div class="t-line"><span class="prompt">$</span> brew autoremove --dry-run</div>
                 <div class="t-line"><span class="prompt">$</span> uv cache prune</div>
                 <div class="t-line"><span class="prompt">$</span> npm cache clean --force</div>
                 <div class="t-line"><span class="prompt">$</span> yarn cache clean</div>
@@ -353,7 +366,7 @@
               Editors and local AI tools accumulate Cache, CachedData, and GPU/cache folders under
               <code>~/Library/Caches</code> and <code>~/Library/Application Support</code>.
               Typical names on a developer Mac include Cursor, VS Code, Windsurf, Zed, JetBrains, Claude Code, Goose, Ollama, MLX, and Hugging Face.
-              Delete cache directories, not <code>User</code> settings, snippets, or model weights you still want offline.
+              Delete cache directories, not <code>User</code> settings, <code>User/workspaceStorage</code> (AI IDE chat histories), snippets, or model weights you still want offline.
               Quit the app first. Measure with <code>du -sh</code> before Trash.
             </p>
           </div>
@@ -451,7 +464,7 @@
           <div class="guide-cta-content">
             <h2>Shrink System Data safely with MacOSCleaner</h2>
             <p>
-              Tackle bloated System Data across 41 categories and 2,422 known remnant paths without risking font caches or disabling SIP. Native Swift 6, Economy &amp; Power scan modes, Trash-by-default safety, zero telemetry.
+              Tackle bloated System Data across 41 categories and 2,640 known remnant paths — with Finder-accurate Purgeable metrics, per-device iOS Backups, Large &amp; Old Files (50/100/500 MB), and <code>brew autoremove</code>. Native Swift 6, Trash-by-default safety, zero telemetry.
             </p>
           </div>
           <div class="guide-cta-actions">

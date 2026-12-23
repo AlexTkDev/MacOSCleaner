@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>How to clean Xcode caches safely on Mac</title>
+  <title>How to Clean Xcode Caches Safely on Mac | MacOSCleaner</title>
   <meta name="description" content="Safely clean Xcode DerivedData, DeviceSupport, CoreSimulator, and DocumentationCache on Mac. Keep Archives and dSYMs. Measure with du; no SIP hacks.">
   <meta name="keywords" content="clean Xcode cache Mac, DerivedData, DeviceSupport, CoreSimulator, Xcode Archives dSYM, DocumentationCache">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
@@ -17,20 +17,22 @@
 
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="MacOSCleaner">
-  <meta property="og:title" content="How to clean Xcode caches safely on Mac">
+  <meta property="og:title" content="How to Clean Xcode Caches Safely on Mac | MacOSCleaner">
   <meta property="og:description" content="Safely clean Xcode DerivedData, DeviceSupport, CoreSimulator, and DocumentationCache. Keep Archives and dSYMs. Measure with du; no SIP hacks.">
   <meta property="og:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
+  <meta property="og:image:secure_url" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="MacOSCleaner banner">
   <meta property="og:url" content="https://alextkdev.github.io/MacOSCleaner/guides/clean-xcode-caches-mac.html">
   <meta property="og:locale" content="en_US">
+  <meta itemprop="image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="article:published_time" content="2026-09-13">
-  <meta property="article:modified_time" content="2026-12-06">
+  <meta property="article:modified_time" content="2026-12-23">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="How to clean Xcode caches safely on Mac">
+  <meta name="twitter:title" content="How to Clean Xcode Caches Safely on Mac | MacOSCleaner">
   <meta name="twitter:description" content="Safely clean Xcode DerivedData, DeviceSupport, CoreSimulator, and DocumentationCache. Keep Archives and dSYMs.">
   <meta name="twitter:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta name="twitter:image:alt" content="MacOSCleaner banner">
@@ -42,7 +44,16 @@
     "name": "How to clean Xcode caches safely on Mac",
     "url": "https://alextkdev.github.io/MacOSCleaner/guides/clean-xcode-caches-mac.html",
     "description": "Measure and safely reclaim Xcode disk space: DerivedData, DeviceSupport, CoreSimulator, DocumentationCache, and Xcode caches. Keep Archives and dSYMs. No SIP changes.",
-    "dateModified": "2026-12-06",
+    "datePublished": "2026-09-13",
+    "dateModified": "2026-12-23",
+    "mainEntityOfPage": "https://alextkdev.github.io/MacOSCleaner/guides/clean-xcode-caches-mac.html",
+    "image": "https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg",
+    "author": {
+      "@type": "Person",
+      "name": "AlexTkDev",
+      "url": "https://github.com/AlexTkDev",
+      "identifier": "https://orcid.org/0009-0002-8907-5406"
+    },
     "inLanguage": "en",
     "step": [
       {
@@ -135,7 +146,7 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <link rel="stylesheet" href="../static/src/style.css?v=18">
+  <link rel="stylesheet" href="../static/src/style.css?v=19">
 </head>
 <body>
 
@@ -192,7 +203,7 @@
         <li>Keep Archives &amp; dSYMs</li>
         <li>No SIP Hacks</li>
       </ul>
-      <p class="page-meta">Updated <time datetime="2026-12-06">2026-12-06</time></p>
+      <p class="page-meta">Updated <time datetime="2026-12-23">2026-12-23</time></p>
     </div>
   </header>
 
@@ -267,6 +278,7 @@
                 <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Developer/Xcode/iOS\ DeviceSupport</div>
                 <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Developer/Xcode/Archives</div>
                 <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Developer/CoreSimulator</div>
+                <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Developer/Xcode/UserData/Previews</div>
                 <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Developer/Xcode/DocumentationCache</div>
                 <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Caches/org.swift.swiftpm</div>
                 <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Caches/com.apple.dt.Xcode</div>
@@ -339,7 +351,7 @@
             </h2>
             <p>
               <code>~/Library/Developer/CoreSimulator</code> mixes caches, device data, and runtimes.
-              Caches under <code>CoreSimulator/Caches</code> regenerate. Unavailable device records are safe to drop.
+              Caches under <code>CoreSimulator/Caches</code> and SwiftUI Previews (<code>~/Library/Developer/Xcode/UserData/Previews</code>) regenerate. Unavailable device records are safe to drop.
               Installed simulator runtimes and device data you still use should stay until you choose otherwise.
             </p>
             <p>
@@ -385,7 +397,7 @@
               Regenerate vs keep
             </h2>
             <ul>
-              <li><strong>Regenerate:</strong> DerivedData, DeviceSupport, DocumentationCache, SwiftPM caches, CoreSimulator caches, <code>~/Library/Caches/com.apple.dt.Xcode</code>.</li>
+              <li><strong>Regenerate:</strong> DerivedData, DeviceSupport, SwiftUI Previews, DocumentationCache, SwiftPM caches, CoreSimulator caches, <code>~/Library/Caches/com.apple.dt.Xcode</code>.</li>
               <li><strong>Keep unless you chose to uninstall that runtime:</strong> simulator runtimes and device data you still boot.</li>
               <li><strong>Keep:</strong> Archives and the dSYMs inside them. Organizer is the review UI.</li>
               <li><strong>Never:</strong> SIP off, deletes under <code>/System</code>, <code>/Library</code>, <code>/usr</code>, or project source trees.</li>
@@ -449,7 +461,7 @@
           <div class="guide-cta-content">
             <h2>Automate Xcode &amp; developer cleanup with MacOSCleaner</h2>
             <p>
-              Inspect DerivedData, Simulator caches, DeviceSupport, SwiftPM, and 41 total categories in one scan with Economy &amp; Power modes, Trash-by-default safety, and zero telemetry.
+              Inspect DerivedData, Simulator caches, SwiftUI Previews, DeviceSupport, SwiftPM, and 41 total categories across 2,640 known remnant paths in one scan with Economy &amp; Power modes, Trash-by-default safety, and zero telemetry.
             </p>
           </div>
           <div class="guide-cta-actions">

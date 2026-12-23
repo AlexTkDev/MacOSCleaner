@@ -3,16 +3,27 @@
 > Free source-available macOS cleaner and app uninstaller for Apple Silicon. Zero telemetry (optional GitHub Releases update check, configurable in Settings). Free for personal and academic/educational non-commercial use; any commercial use requires permission or a Commercial License.
 
 Canonical product name: **MacOSCleaner** (also referred to as macOS Cleaner / Mac Cleaner).
-Requires macOS 26.0+, Apple Silicon only (M1+; Intel Macs are not supported). Current release: v3.1.0.
+Requires macOS 26.0+, Apple Silicon only (M1+; Intel Macs are not supported). Current release: v3.2.0.
 License: Dual-licensed under GNU GPLv3 + Commons Clause v1.0 & Non-Commercial Condition (personal and academic/educational non-commercial use only) and separate Commercial License (required for any commercial use by individuals or organizations).
 Author: AlexTkDev — ORCID https://orcid.org/0009-0002-8907-5406
 Bundle ID: input.MacOSCleaner (distinct native Swift app; not to be confused with third-party CLI scripts such as ethemkizil/macoscleaner).
-First launch: if macOS says it can't verify MacOSCleaner (“Apple could not verify “MacOSCleaner” is free of malware”, or that it cannot verify the app is free of malware), Gatekeeper is blocking an ad-hoc signed app on macOS 26. Only for the DMG from the official GitHub Releases page: move MacOSCleaner.app to /Applications, try to open it once, then System Settings > Privacy & Security > scroll down > Open Anyway. Or: `xattr -dr com.apple.quarantine /Applications/MacOSCleaner.app`.
+First launch: if macOS says it can't verify MacOSCleaner (“Apple could not verify “MacOSCleaner” is free of malware”, or that it cannot verify the app is free of malware), Gatekeeper is blocking an ad-hoc signed app on macOS 26. Only for the DMG from the official GitHub Releases page: move MacOSCleaner.app to /Applications, try to open it once, then System Settings > Privacy & Security > scroll down > Open Anyway. Or: `xattr -dr com.apple.quarantine /Applications/MacOSCleaner.app`. After upgrading, macOS can keep the old Full Disk Access entry — select `MacOSCleaner` in Full Disk Access, click `−`, and add it again.
+
+## Key Capabilities (v3.2.0)
+
+- **Uninstaller & Leftovers Overhaul**: Bundle-first removal with single-prompt admin elevation (`root:wheel` `.pkg` / Mac App Store), App Management deep links, **Reset App Data** (clears caches/prefs while keeping `.app`, Dock icon, and receipt), `Unused` (3/6/12 mo.) and `Intel / Rosetta` filters, offline Homebrew `cask.jws.json` (`zap.trash`) & Caskroom detection, and app-grouped Leftovers (`Guaranteed`, `Very Likely`, unchecked `Possible`) across 30 evidence signals.
+- **AI & MCP Orphan Process Cleanup**: Built into Processes (on-demand, zero background daemon). Detects orphaned `node`, `bun`, and `Python` AI agents / MCP servers via `libproc` and `sysctl(KERN_PROCARGS2)` reading `argc/argv` only — never `envp` or API keys. Safe 3-step bottom-up shutdown (`SIGTERM` → 3 s wait → `SIGKILL`) with `pbi_start_tvsec` PID-reuse verification.
+- **APFS-Aware Duplicates**: SHA-256 duplicate finder using allocated size, `lstat`, and APFS clone attributes (`0 B` saved when removing only part of a clone or hardlink group).
+- **Finder-Accurate Dashboard & Disk Analyzer**: Shows **Used**, **Free**, **Purgeable**, and **Available** matching Finder (`volumeAvailableCapacityForImportantUsage`); Disk Analyzer updates nested filtered deletes immediately and reports skipped/excluded folders and hidden volume space.
+- **Safer, Broader Cleanup**: 41 categories, 311 apps, 117 developer toolchains, 2,640 known remnant paths. Safe **Select All** skips User Data. Per-device `iOS Backups` (`Info.plist`/`Manifest.plist`), `~/Library/iTunes` `.ipsw` firmware, recursive **Large & Old Files** (`50 / 100 / 500 MB`, Spotlight last-opened age), and review-only `brew autoremove --dry-run`.
+- **Partial FDA Matrix & User Exclusions**: Probes Safari, Mail, Messages, iOS Backups, App Containers, and system TCC separately on macOS 27.3+ (`Full` / `Partial` / `None`); user-defined folder/volume scan exclusions in Settings → Cleanup apply across every scanner.
+- **Dev, VM & AI Safety Guards**: Protects AI IDE `workspaceStorage` chat DBs, fork `User/` folders, MCP configs/secrets, `kubeconfig`, `Docker.raw`, TablePlus favorites, Poetry venvs, Bun `links/`, Postman `Partitions`, DBeaver `workspace6`, Epic manifests, SwiftPM security, `mise` state, and Unity `.ulf` licenses; covers Apple Container (macOS 26+), OrbStack, Podman, Rancher, Elixir, .NET, and Godot.
+- **Native Automation & Localization**: 6 Siri/Shortcuts App Intents (including `Reclaim Orphaned AI & MCP Memory`), on-device Apple Intelligence (`FoundationModels`) explanations, 14 languages (including RTL Arabic), and zero background daemons.
 
 
 ## Pages & Docs
 
-- [Product site](https://alextkdev.github.io/MacOSCleaner/): Landing page with core features, interactive screenshot showcase, changelog, and direct DMG download
+- [Product site](https://alextkdev.github.io/MacOSCleaner/): Landing page with core features, interactive screenshot tour, changelog, and direct DMG download
 - [About & FAQ](https://alextkdev.github.io/MacOSCleaner/about.html): Deep-dive into cache safety, forensic uninstaller leftovers, developer cleanup (Xcode, Docker, Homebrew), privacy model, and FAQs
 - [Developer Cleanup Guides](https://github.com/AlexTkDev/MacOSCleaner/wiki): Index of macOS developer storage cleanup guides on GitHub Wiki
 - [How to clean Xcode caches safely on Mac](https://alextkdev.github.io/MacOSCleaner/guides/clean-xcode-caches-mac.html): DerivedData, DeviceSupport, CoreSimulator, DocumentationCache; keep Archives and dSYMs
@@ -28,12 +39,13 @@ First launch: if macOS says it can't verify MacOSCleaner (“Apple could not ver
 - [Repository](https://github.com/AlexTkDev/MacOSCleaner): Source code (reference / personal study)
 - [Direct DMG Download](https://github.com/AlexTkDev/MacOSCleaner/releases/latest/download/MacOSCleaner.dmg): Canonical latest DMG build
 - [Latest release](https://github.com/AlexTkDev/MacOSCleaner/releases/latest): Release notes and assets
+- [v3.2.0 release notes](https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.2.0): 41 categories, 2,640 known remnant paths, 311 apps, 117 toolchains, Uninstaller overhaul (bundle-first removal, single-prompt elevation, App Management deep links, Reset App Data, Unused/Intel filters, offline cask.jws.json & Caskroom matching, app-grouped Leftovers), on-demand AI & MCP orphan process detector (libproc, argv-only, 3-step shutdown) + 6th App Intent, per-device iOS Backups, ~/Library/iTunes .ipsw, Large & Old Files (50/100/500 MB), brew autoremove, Finder-accurate Dashboard (Used/Free/Purgeable/Available), APFS clone/hardlink Duplicates, Partial FDA matrix & user scan exclusions, full UI refresh
 - [v3.1.0 release notes](https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.1.0): 41 categories, 2,422 known remnant paths, Economy & Power scan modes with hardware auto-selection and Low Power/thermal fallback, offloaded BlockingIO & cached PATH execution, Font Cache removal & font/icon + Darwin cache protection, redesigned Dashboard recent operations cards, Liquid Glass scroll & live Privacy localization fixes
 - [v3.0.1 release notes](https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.0.1): 42 categories, 2,427 known remnant paths, 305 apps, 105 toolchains, Single-Pass ResidualScanIndex, Iterative POSIX Sizing, Live Disk Rings, Browser Profile Isolation, External Volume & Spotlight-Off Support, System Restart Prompts
 - [v3.0.0 release notes](https://github.com/AlexTkDev/MacOSCleaner/releases/tag/3.0.0): Privacy Inspector (TCC, Sockets, Browser Extensions), 48pt Navigation Rail, Honest APFS & Trash Accounting, 2,427 paths, 305 apps, 105 toolchains
 - [v2.3.0 release notes](https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.3.0): Native Liquid Glass, On-Device AI Explanations, Master-Detail Duplicates, 2,343 paths, 14 Languages
 - [v2.2.0 release notes](https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.2.0): Forensic Leftovers Uninstaller, Project Build Artifacts with Age Filters, APFS Disk Analyzer, 1,887 paths
-- [v2.1.1 release notes](https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.1.1): Root-owned app uninstaller batching, Touch ID for sudo helper, Spotlight reindex, Version SoT
+- [v2.1.1 release notes](https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.1.1): Root-owned app uninstaller batching, Touch ID for sudo helper, Spotlight reindex, unified versioning
 - [v2.1.0 release notes](https://github.com/AlexTkDev/MacOSCleaner/releases/tag/2.1.0): AppIntents & Siri support, Duplicate File Finder, Apple Watch-style disk visualization, 10 localizations
 - [Issues](https://github.com/AlexTkDev/MacOSCleaner/issues): Bug reports and feature requests
 - [Security Policy](https://github.com/AlexTkDev/MacOSCleaner/blob/release/SECURITY.md): Coordinated vulnerability disclosure and Safe Harbor

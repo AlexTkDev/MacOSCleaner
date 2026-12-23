@@ -3,13 +3,43 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://alextkdev.github.io/MacOSCleaner/</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://alextkdev.github.io/MacOSCleaner/static/assets/hero-dashboard.webp</image:loc>
       <image:title>MacOSCleaner Dashboard</image:title>
-      <image:caption>MacOSCleaner Apple Silicon Native Dashboard with Storage Rings and Category Breakdown</image:caption>
+      <image:caption>MacOSCleaner v3.2.0 Apple Silicon dashboard with Finder-accurate Used, Free, Purgeable, and Available metrics</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/Uninstaller_v3-2.webp</image:loc>
+      <image:title>MacOSCleaner App Uninstaller</image:title>
+      <image:caption>App Uninstaller with Unused and Intel filters, Reset App Data, and single-prompt elevation</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/Uninstaller_Leftovers_v3-2.webp</image:loc>
+      <image:title>MacOSCleaner Leftovers Scanner</image:title>
+      <image:caption>App-grouped orphaned leftovers with Guaranteed, Very Likely, and unchecked Possible confidence tiers</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/Processes_v3-2.webp</image:loc>
+      <image:title>MacOSCleaner Process Manager and AI &amp; MCP Orphans</image:title>
+      <image:caption>Live CPU and memory monitor with on-demand AI &amp; MCP orphan process detection</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/Duplicate_Finder_v3-2.webp</image:loc>
+      <image:title>MacOSCleaner Duplicate Finder</image:title>
+      <image:caption>Master-detail Duplicate Finder with Quick Look, thumbnails, and APFS clone tracking</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/Disk_analyzer_v3-2.webp</image:loc>
+      <image:title>MacOSCleaner Disk Space Analyzer</image:title>
+      <image:caption>Disk Space Analyzer with Quick Locations, APFS allocated sizes, and skipped-folder reporting</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/Cleanup_page_v3-2.webp</image:loc>
+      <image:title>MacOSCleaner Smart Cleanup</image:title>
+      <image:caption>Smart Cleanup idle screen with base category cards and opt-in toggles</image:caption>
     </image:image>
     <image:image>
       <image:loc>https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg</image:loc>
@@ -24,7 +54,7 @@
   </url>
   <url>
     <loc>https://alextkdev.github.io/MacOSCleaner/about.html</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
     <image:image>
@@ -35,7 +65,7 @@
   </url>
   <url>
     <loc>https://alextkdev.github.io/MacOSCleaner/support.html</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
     <image:image>
@@ -46,37 +76,37 @@
   </url>
   <url>
     <loc>https://alextkdev.github.io/MacOSCleaner/privacy.html</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
     <loc>https://alextkdev.github.io/MacOSCleaner/llms.txt</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://alextkdev.github.io/MacOSCleaner/llms-full.txt</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://alextkdev.github.io/MacOSCleaner/guides/clean-xcode-caches-mac.html</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://alextkdev.github.io/MacOSCleaner/guides/macos-system-data-too-large-developers.html</loc>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

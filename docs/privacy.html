@@ -19,12 +19,14 @@
   <meta property="og:title" content="Privacy, Terms &amp; Legal – MacOSCleaner">
   <meta property="og:description" content="Website privacy notice, GNU GPLv3 + Commons Clause &amp; Non-Commercial licensing terms, trademark restrictions, warranty disclaimer, donation policy, and security disclosure.">
   <meta property="og:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
+  <meta property="og:image:secure_url" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="MacOSCleaner banner">
   <meta property="og:url" content="https://alextkdev.github.io/MacOSCleaner/privacy.html">
   <meta property="og:locale" content="en_US">
+  <meta itemprop="image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Privacy, Terms &amp; Legal – MacOSCleaner">
@@ -38,7 +40,7 @@
     "@type": "WebPage",
     "name": "Privacy, Terms & Legal – MacOSCleaner",
     "url": "https://alextkdev.github.io/MacOSCleaner/privacy.html",
-    "dateModified": "2026-12-06",
+    "dateModified": "2026-12-23",
     "inLanguage": "en",
     "description": "Website privacy notice, GNU GPLv3 + Commons Clause & Non-Commercial licensing terms, trademark restrictions, AS IS warranty disclaimer, donation terms, and coordinated vulnerability disclosure for MacOSCleaner."
   }
@@ -130,7 +132,7 @@
         <li>Non-Commercial Free</li>
         <li>Provided AS IS</li>
       </ul>
-      <p class="page-meta">Last updated <time datetime="2026-12-06">2026-12-06</time> · Maintainer: Aleksandr (<a href="https://github.com/AlexTkDev" style="color: var(--text-muted);">@AlexTkDev</a>)</p>
+      <p class="page-meta">Last updated <time datetime="2026-12-23">2026-12-23</time> · Maintainer: Aleksandr (<a href="https://github.com/AlexTkDev" style="color: var(--text-muted);">@AlexTkDev</a>)</p>
     </div>
   </header>
 
@@ -187,10 +189,10 @@
             <span class="legal-badge">Local-First</span>
           </div>
           <p>
-            The <strong>MacOSCleaner</strong> desktop application (v3.1.0, Bundle ID <code>input.MacOSCleaner</code>) runs locally on your Apple Silicon Mac. It contains no analytics SDKs, crash-reporting telemetry, advertising identifiers, user accounts, or persistent background daemons.
+            The <strong>MacOSCleaner</strong> desktop application (v3.2.0, Bundle ID <code>input.MacOSCleaner</code>) runs locally on your Apple Silicon Mac. It contains no analytics SDKs, crash-reporting telemetry, advertising identifiers, user accounts, or persistent background daemons.
           </p>
           <p>
-            Scanning (<code>Economy</code> &amp; <code>Power</code> modes), cryptographic duplicate hashing, TCC database reads (<code>?mode=ro&amp;immutable=1</code>), <code>tccutil reset</code>, on-demand network socket inspection (<code>proc_pidfdinfo</code>), and Apple Intelligence <code>FoundationModels</code> explanations execute strictly on-device without cloud relays.
+            Scanning (<code>Economy</code> &amp; <code>Power</code> modes), cryptographic duplicate hashing, TCC database reads (<code>?mode=ro&amp;immutable=1</code>), <code>tccutil reset</code>, on-demand network socket inspection (<code>proc_pidfdinfo</code>), AI &amp; MCP orphan process detection (<code>sysctl(KERN_PROCARGS2)</code> reading <code>argc/argv</code> only — never <code>envp</code> or API keys), offline local <code>cask.jws.json</code> reads, and Apple Intelligence <code>FoundationModels</code> explanations execute strictly on-device without cloud relays.
           </p>
           <p>
             The only optional network connection queries the public GitHub Releases endpoint (<code>api.github.com/repos/AlexTkDev/MacOSCleaner/releases/latest</code>) to check whether a newer DMG release is available. You can disable automatic update checks in <strong>Settings</strong> at any time.
