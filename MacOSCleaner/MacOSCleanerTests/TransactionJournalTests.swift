@@ -112,5 +112,26 @@ final class TransactionJournalTests: XCTestCase {
         XCTAssertEqual(loaded[1].operations[0].deletionMode, "permanent")
         XCTAssertEqual(loaded[1].operations[0].skipped, 2)
         XCTAssertEqual(loaded[1].operations[0].failed, 1)
+        XCTAssertNil(loaded[0].scannedBytes)
+        XCTAssertNil(loaded[0].scopeName)
+        XCTAssertNil(loaded[0].breakdown)
+    }
+
+    func testDecodeAndEncodeSummaryFields() async throws {
+        let op = OperationRecord(id: UUID(), itemPath: "Xcode", status: "success", bytesFreed: 9_300, categoryCode: "xcode")
+        let transaction = CleanupTransaction(
+            operations: [op],
+            scannedBytes: 10_000,
+            scopeName: "cache"
+        )
+        try await journal.log(transaction: transaction)
+
+        let loaded = try await journal.loadAll()
+        XCTAssertEqual(loaded.count, 1)
+        XCTAssertEqual(loaded[0].scannedBytes, 10_000)
+        XCTAssertEqual(loaded[0].scopeName, "cache")
+        XCTAssertEqual(loaded[0].breakdown?.count, 1)
+        XCTAssertEqual(loaded[0].breakdown?.first?.name, "Xcode")
+        XCTAssertEqual(loaded[0].breakdown?.first?.bytes, 9_300)
     }
 }

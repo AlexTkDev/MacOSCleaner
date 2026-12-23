@@ -400,4 +400,32 @@ final class LaunchServiceManagerTests: XCTestCase {
         try await btmManager.enable(service: monitorItem)
         XCTAssertTrue(recordedArgs.contains(["enable", "gui/\(uid)/com.nektony.App-Cleaner-SIII-Monitor"]))
     }
+
+    func testDisableLaunchAgentStopsItUnlessItsAppIsOpen() async throws {
+        for isOpen in [true, false] {
+            var recordedArgs: [[String]] = []
+            let mockRunner = MockCommandRunner()
+            mockRunner.runHandler = { _, args in
+                recordedArgs.append(args)
+                return CommandResult(stdout: "", stderr: "", exitCode: 0)
+            }
+            let manager = LaunchServiceManager(
+                commandRunner: mockRunner,
+                searchPaths: [tempDir.path],
+                isAppOpen: { _ in isOpen }
+            )
+            let agent = StartupService(
+                id: "com.test.editor",
+                name: "com.test.editor",
+                path: tempDir.appendingPathComponent("com.test.editor.plist").path,
+                isEnabled: true,
+                category: .user,
+                executablePath: "/Applications/Editor.app/Contents/MacOS/Editor"
+            )
+            try await manager.disable(service: agent)
+            let target = "gui/\(getuid())/com.test.editor"
+            XCTAssertTrue(recordedArgs.contains(["disable", target]))
+            XCTAssertEqual(recordedArgs.contains(["bootout", target]), !isOpen)
+        }
+    }
 }

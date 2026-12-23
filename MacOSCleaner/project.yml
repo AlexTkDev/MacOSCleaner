@@ -89,9 +89,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: input.MacOSCleaner
-        MARKETING_VERSION: 3.1.0
-        CURRENT_PROJECT_VERSION: 5
+        MARKETING_VERSION: 3.2.0
+        CURRENT_PROJECT_VERSION: 6
         ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
         ENABLE_DEBUG_DYLIB: NO
         ENABLE_XOJIT_PREVIEWS: NO
         ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: NO
@@ -102,7 +103,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_LSApplicationCategoryType: "public.app-category.utilities"
         INFOPLIST_KEY_NSAppleEventsUsageDescription: "MacOSCleaner needs to send Apple Events to close applications before cleaning their caches, open specific extension pages in your browser, and request a standard macOS restart when you choose to restart."
-        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 AlexTkDev (ORCID 0009-0002-8907-5406). All rights reserved."
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2027 AlexTkDev (ORCID 0009-0002-8907-5406). All rights reserved."
         SWIFT_COMPILATION_MODE: wholemodule
         DEAD_CODE_STRIPPING: YES
         SWIFT_STRICT_CONCURRENCY: complete

@@ -16,9 +16,16 @@ extension CleanupCategory {
         }
     }
 
+    private var titleKey: String { "category.\(rawValue)" }
+
     public var localizedTitle: String {
-        "category.\(rawValue)".localized
+        titleKey.localized
     }
+
+    /// Scan results keep the title of the language they were scanned in, so lookups accept every translation.
+    private static let titlesInAllLanguages: [CleanupCategory: Set<String>] = Dictionary(
+        uniqueKeysWithValues: allCases.map { ($0, LanguageManager.allTranslations(of: $0.titleKey)) }
+    )
 
     public var iconName: String {
         switch self {
@@ -67,14 +74,22 @@ extension CleanupCategory {
 
     /// Maps scanner/engine group labels to the localized category title used in the preview UI.
     public static func localizedGroupTitle(for scannerLabel: String) -> String {
+        if LanguageManager.allTranslations(of: "trash_user_label").contains(scannerLabel) {
+            return "trash_user_label".localized
+        }
         for category in CleanupCategory.allCases where category.previewLabels.contains(scannerLabel) {
             return category.localizedTitle
         }
         return scannerLabel
     }
 
+    public static func from(previewLabel label: String) -> CleanupCategory? {
+        CleanupCategory.allCases.first { $0.previewLabels.contains(label) }
+    }
+
     public var previewLabels: Set<String> {
         var labels: Set<String> = [localizedTitle, rawValue]
+        labels.formUnion(Self.titlesInAllLanguages[self] ?? [])
 
         switch self {
         case .appCaches:
@@ -174,5 +189,17 @@ extension CleanupCategory {
         }
 
         return labels
+    }
+
+    /// Scope label stored on new history records: cache-only runs vs mixed totals.
+    public static func historyScopeName(for categories: [CleanupCategory]) -> String {
+        let cacheCategories: Set<CleanupCategory> = [
+            .appCaches, .browserCaches, .systemCaches, .appContainers,
+            .dotfileCaches, .dynamicCacheDiscovery, .chromeExtraCaches, .userLogs,
+        ]
+        guard !categories.isEmpty, categories.allSatisfy({ cacheCategories.contains($0) }) else {
+            return "total"
+        }
+        return "cache"
     }
 }

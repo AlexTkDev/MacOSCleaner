@@ -75,9 +75,15 @@ public enum NormalizedPath {
         return result
     }
 
-    /// Display string for UI (always collapsed, standardized).
+    /// Display string for UI (always collapsed, standardized, home abbreviated to `~`).
     public static func displayString(_ url: URL) -> String {
-        key(url)
+        let path = key(url)
+        let home = FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path
+        if path == home { return "~" }
+        if path.hasPrefix(home + "/") {
+            return "~" + path.dropFirst(home.count)
+        }
+        return path
     }
 
     /// Canonical path string with symlinks resolved and redundant slashes collapsed.

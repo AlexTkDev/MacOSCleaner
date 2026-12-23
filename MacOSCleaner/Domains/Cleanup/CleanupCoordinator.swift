@@ -138,7 +138,9 @@ public final class CleanupCoordinator {
         let policy = policyProvider()
         let emptyTrash = settings.emptyTrashDuringCleanup
         let showNotifications = settings.showNotifications
-        let categories = options.scanCategories()
+        var scanOptions = options
+        scanOptions.largeFileMinBytes = settings.largeFileSizeThreshold.rawValue
+        let categories = scanOptions.scanCategories()
         let engine = self.engine
         let trashManager = self.trashManager
         let trashURL = self.trashDirectoryURL
@@ -170,7 +172,7 @@ public final class CleanupCoordinator {
                             self.skippedItems = []
                         }
 
-                        _ = try await engine.scan(categories: categories, options: options) { event in
+                        _ = try await engine.scan(categories: categories, options: scanOptions) { event in
                             batcher.append(event)
                         }
 
@@ -253,6 +255,10 @@ public final class CleanupCoordinator {
                 selectedReviewTargets.append(ReviewTarget(category: category, entries: entries))
             }
         }
+        let scannedBytes = itemManager.selectedSizeBytes
+        let scopeName = CleanupCategory.historyScopeName(
+            for: safeCategories + selectedReviewTargets.map(\.category)
+        )
         let selectedTrash: [URL] = isTrashSelected
             ? itemManager.selectedLeafURLs(underParentLabel: trashLabel)
             : []
@@ -292,16 +298,12 @@ public final class CleanupCoordinator {
                             self.lastError = nil
                             self.scriptLogs = []
                             self.skippedItems = []
-                            for name in quit.forced {
-                                self.scriptLogs.append("Force terminated: \(name)")
-                                Logger.coordinator.info("Force terminated: \(name, privacy: .public)")
-                            }
                             for name in quit.stillRunning {
                                 self.skippedItems.append(SkippedCleanupItem(
                                     label: name,
-                                    reason: "still running after force terminate"
+                                    reason: "disk_analyzer_error_app_running".localized
                                 ))
-                                Logger.coordinator.warning("Still running after force terminate: \(name, privacy: .public)")
+                                Logger.coordinator.warning("Still running after quit request: \(name, privacy: .public)")
                             }
                         }
 
@@ -411,10 +413,15 @@ public final class CleanupCoordinator {
                                             sizeUnknown = true
                                         }
                                     }
+                                    let policy = DeletionPolicy.forReviewItem(
+                                        category: category,
+                                        path: entry.url.path,
+                                        home: engine.homePath
+                                    )
                                     if bypassTrash {
-                                        try await trashManager.removeItem(at: entry.url, bypassTrash: true, policy: .cleanup)
+                                        try await trashManager.removeItem(at: entry.url, bypassTrash: true, policy: policy)
                                     } else {
-                                        let trashed = try await trashManager.trashItem(at: entry.url, policy: .cleanup)
+                                        let trashed = try await trashManager.trashItem(at: entry.url, policy: policy)
                                         trashedThisRun.append(trashed)
                                     }
                                     freed += size
@@ -433,7 +440,7 @@ public final class CleanupCoordinator {
                                     hadPartialFailure = true
                                     let skipped = SkippedCleanupItem(
                                         label: entry.url.lastPathComponent,
-                                        reason: Self.humanReadableSkipReason(from: error.localizedDescription)
+                                        reason: Self.skipReason(for: error)
                                     )
                                     try await MainActor.run {
                                         guard self.activeRunID == runID else { throw CancellationError() }
@@ -509,7 +516,11 @@ public final class CleanupCoordinator {
                             deltaBytes = nil
                         }
 
-                        let transaction = CleanupTransaction(id: UUID(), timestamp: Date(), operations: records)
+                        let transaction = CleanupTransaction(
+                            operations: records,
+                            scannedBytes: scannedBytes,
+                            scopeName: scopeName
+                        )
                         try await journal.log(transaction: transaction)
 
                         let finalPartialFailure = hadPartialFailure
@@ -545,7 +556,11 @@ public final class CleanupCoordinator {
                                 bypassTrash: bypassTrash,
                                 trashEmptyStarted: trashEmptyStarted
                             )
-                            let transaction = CleanupTransaction(id: UUID(), timestamp: Date(), operations: adjusted)
+                            let transaction = CleanupTransaction(
+                                operations: adjusted,
+                                scannedBytes: scannedBytes,
+                                scopeName: scopeName
+                            )
                             do {
                                 try await journal.log(transaction: transaction)
                             } catch {
@@ -642,6 +657,12 @@ public final class CleanupCoordinator {
         }
 
         return SkippedCleanupItem(label: label, reason: Self.humanReadableSkipReason(from: reason))
+    }
+
+    /// Typed errors already carry a localized text; only raw system messages need guessing.
+    private nonisolated static func skipReason(for error: Error) -> String {
+        if error is TrashError || error is SafetyError { return error.localizedDescription }
+        return humanReadableSkipReason(from: error.localizedDescription)
     }
 
     private nonisolated static func humanReadableSkipReason(from raw: String) -> String {

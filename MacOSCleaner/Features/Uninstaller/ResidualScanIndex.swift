@@ -37,12 +37,20 @@ public final class ResidualScanIndex: Sendable {
         public let bundleIDLower: String?
     }
 
+    public struct HomebrewCaskEntry: Sendable {
+        public let caskURL: URL
+        public let appURL: URL
+        public let bundleIDLower: String?
+        public let appNameLower: String
+    }
+
     public let baseDirectoryEntries: [String: [IndexedEntry]]
     public let allBaseEntries: [IndexedEntry]
     public let darwinEntries: [IndexedEntry]
     public let receiptEntries: [IndexedEntry]
     public let homeEntries: [IndexedEntry]
     public let homebrewAppsByLowerName: [String: [HomebrewAppEntry]]
+    public let homebrewCaskEntries: [HomebrewCaskEntry]
     public let tmpTopLevelEntries: [IndexedEntry]
     /// `nil` when `pkgutil --pkgs` produced no packages or failed (e.g. mock test runners).
     public let pkgutilPackages: [String]?
@@ -69,6 +77,7 @@ public final class ResidualScanIndex: Sendable {
         receiptEntries: [IndexedEntry],
         homeEntries: [IndexedEntry],
         homebrewAppsByLowerName: [String: [HomebrewAppEntry]],
+        homebrewCaskEntries: [HomebrewCaskEntry],
         tmpTopLevelEntries: [IndexedEntry],
         pkgutilPackages: [String]?
     ) {
@@ -81,6 +90,7 @@ public final class ResidualScanIndex: Sendable {
         self.receiptEntries = receiptEntries
         self.homeEntries = homeEntries
         self.homebrewAppsByLowerName = homebrewAppsByLowerName
+        self.homebrewCaskEntries = homebrewCaskEntries
         self.tmpTopLevelEntries = tmpTopLevelEntries
         self.pkgutilPackages = pkgutilPackages
     }
@@ -104,6 +114,7 @@ public final class ResidualScanIndex: Sendable {
             var entries: [IndexedEntry] = []
             entries.reserveCapacity(contents.count)
             for item in contents {
+                if UserScanExclusions.isExcluded(item) { continue }
                 let rv = try? item.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
                 let isSymlink = rv?.isSymbolicLink == true
                 let isDirectory = !isSymlink && (rv?.isDirectory == true)
@@ -125,6 +136,7 @@ public final class ResidualScanIndex: Sendable {
     public static func build(
         fileSystemContext: FileSystemContext = .production,
         homebrewCellarDirectories: [URL] = AppDiscovery.defaultHomebrewCellarDirectories,
+        homebrewCaskroomDirectories: [URL] = AppDiscovery.defaultHomebrewCaskroomDirectories,
         darwinUserDirectories: [URL]? = nil,
         receiptsDirectory: URL? = nil,
         tmpScanDirectory: URL? = nil,
@@ -209,6 +221,7 @@ public final class ResidualScanIndex: Sendable {
         let homeURL = NormalizedPath.url(home, isDirectory: true)
         let homeEntries = readDirectory(at: homeURL, options: [], fileManager: fileManager)
         let homebrewApps = indexHomebrewApps(in: homebrewCellarDirectories, fileManager: fileManager)
+        let homebrewCasks = indexHomebrewCasks(in: homebrewCaskroomDirectories, fileManager: fileManager)
         let tmpTopLevel = readDirectory(at: resolvedTmpDir, options: [.skipsHiddenFiles], fileManager: fileManager)
         let pkgutilPackages = await pkgutilTask
 
@@ -222,6 +235,7 @@ public final class ResidualScanIndex: Sendable {
             receiptEntries: receiptEntries,
             homeEntries: homeEntries,
             homebrewAppsByLowerName: homebrewApps,
+            homebrewCaskEntries: homebrewCasks,
             tmpTopLevelEntries: tmpTopLevel,
             pkgutilPackages: pkgutilPackages
         )
@@ -288,6 +302,12 @@ public final class ResidualScanIndex: Sendable {
         if !identity.executableName.isEmpty {
             addTermLookup(identity.executableName)
         }
+        for alias in identity.productAliases {
+            addTermLookup(alias)
+        }
+        for embedded in identity.embeddedBundleIDs where !embedded.isEmpty {
+            addTermLookup(embedded)
+        }
 
         if let teamID = identity.teamID, !teamID.isEmpty {
             addPrefixLookup(forToken: teamID.lowercased())
@@ -297,7 +317,10 @@ public final class ResidualScanIndex: Sendable {
             addIndices(byExactLowerName[group.lowercased()])
         }
 
-        for helper in identity.helperNames {
+        for helper in identity.helperNames
+            .union(identity.plugInNames)
+            .union(identity.xpcServiceNames)
+            .union(identity.privilegedHelperLabels) {
             let helperLower = helper.lowercased()
             guard helperLower.count >= 3 else { continue }
             addIndices(byExactLowerName[helperLower])
@@ -428,5 +451,77 @@ public final class ResidualScanIndex: Sendable {
             }
         }
         return map
+    }
+
+    private static func indexHomebrewCasks(
+        in caskroomDirectories: [URL],
+        fileManager: FileManager
+    ) -> [HomebrewCaskEntry] {
+        guard !caskroomDirectories.isEmpty else { return [] }
+        var entries: [HomebrewCaskEntry] = []
+        autoreleasepool {
+            for caskroom in caskroomDirectories {
+                guard let tokens = try? fileManager.contentsOfDirectory(
+                    at: caskroom,
+                    includingPropertiesForKeys: [.isDirectoryKey],
+                    options: [.skipsHiddenFiles]
+                ) else { continue }
+                for tokenDir in tokens {
+                    guard let versions = try? fileManager.contentsOfDirectory(
+                        at: tokenDir,
+                        includingPropertiesForKeys: [.isDirectoryKey],
+                        options: [.skipsHiddenFiles]
+                    ) else { continue }
+                    for version in versions {
+                        collectCaskApps(
+                            in: version,
+                            caskURL: tokenDir,
+                            fileManager: fileManager,
+                            into: &entries,
+                            depth: 0
+                        )
+                    }
+                }
+            }
+        }
+        return entries
+    }
+
+    private static func collectCaskApps(
+        in directory: URL,
+        caskURL: URL,
+        fileManager: FileManager,
+        into entries: inout [HomebrewCaskEntry],
+        depth: Int
+    ) {
+        guard depth <= 3 else { return }
+        guard let items = try? fileManager.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) else { return }
+        for item in items {
+            if item.pathExtension.lowercased() == "app" {
+                let resolved = item.resolvingSymlinksInPath()
+                let bid = Bundle(url: resolved)?.bundleIdentifier?.lowercased()
+                entries.append(HomebrewCaskEntry(
+                    caskURL: NormalizedPath.canonicalize(caskURL),
+                    appURL: resolved,
+                    bundleIDLower: bid,
+                    appNameLower: item.deletingPathExtension().lastPathComponent.lowercased()
+                ))
+                continue
+            }
+            var isDir: ObjCBool = false
+            if fileManager.fileExists(atPath: item.path, isDirectory: &isDir), isDir.boolValue {
+                collectCaskApps(
+                    in: item,
+                    caskURL: caskURL,
+                    fileManager: fileManager,
+                    into: &entries,
+                    depth: depth + 1
+                )
+            }
+        }
     }
 }

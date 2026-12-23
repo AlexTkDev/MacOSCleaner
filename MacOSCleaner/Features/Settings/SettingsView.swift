@@ -31,9 +31,13 @@ struct SettingsView: View {
     }
 
     private func applyPendingNavigation() {
-        guard settings.pendingSettingsNavigation == .cleanupScanPerformance else { return }
-        searchText = ""
-        selectedCategory = .cleanup
+        switch settings.pendingSettingsNavigation {
+        case .cleanupScanPerformance, .cleanupTrash, .uninstallerScanMode:
+            searchText = ""
+            selectedCategory = .cleanup
+        case nil:
+            break
+        }
     }
 
     // MARK: - Custom Sidebar
@@ -178,7 +182,7 @@ struct SettingsView: View {
                                 Spacer()
 
                                 StatusPill(item.category.displayName, iconName: item.category.iconName, style: .neutral, size: .small)
-                                Image(systemName: "chevron.right")
+                                Image(systemName: "chevron.forward")
                                     .font(.caption)
                                     .foregroundStyle(.tertiary)
                             }

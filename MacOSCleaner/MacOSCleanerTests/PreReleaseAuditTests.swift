@@ -435,13 +435,14 @@ final class PreReleaseAuditTests: XCTestCase {
             ]
         )
 
-        let report = try await service.uninstall(app: lockedInfo, bypassTrash: false, removeFromDock: false)
+        do {
+            _ = try await service.uninstall(app: lockedInfo, bypassTrash: false, removeFromDock: false)
+            XCTFail("Uninstall must throw when app.url cannot be removed")
+        } catch {
+            XCTAssertFalse(error.localizedDescription.contains("TrashError error 0"))
+        }
         XCTAssertTrue(fm.fileExists(atPath: lockedAppURL.path), "App in read-only parent should remain on disk")
-        let failedURLs = Set((report?.failedDeletions ?? []).map { NormalizedPath.key($0.url) })
-        XCTAssertTrue(
-            failedURLs.contains(NormalizedPath.key(lockedAppURL)),
-            "Uninstall must report failed app.url in failedDeletions instead of silently claiming success"
-        )
+        XCTAssertTrue(fm.fileExists(atPath: cacheDir.path), "Related files must stay if the app bundle was not removed")
     }
 
     // MARK: - 3. Disabled macOS Features (Spotlight, FDA, Time Machine, Xcode/CLT, Apple Intelligence)

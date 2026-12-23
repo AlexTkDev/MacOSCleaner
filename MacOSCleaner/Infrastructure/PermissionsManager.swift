@@ -11,6 +11,13 @@ private extension Logger {
 public final class PermissionsManager {
     /// Whether the app has Full Disk Access.
     public private(set) var hasFullDiskAccess = false
+
+    /// Per-domain FDA matrix (`.full` only when every present domain is readable).
+    public private(set) var accessStatus: FDAAccessStatus = .none
+
+    /// Granted / denied scopes from the last probe, including absent domains omitted.
+    public private(set) var grantedScopes: Set<FDAScope> = []
+    public private(set) var deniedScopes: Set<FDAScope> = []
     
     /// Whether the guidance panel should be shown.
     public var showGuidance = false
@@ -25,17 +32,29 @@ public final class PermissionsManager {
     private let fdaGrantedKey = "com.macoscleaner.fdaGranted"
     private let userDefaults: UserDefaults
     private let fdaCheckClosure: @Sendable () -> Bool
+    private let statusCheckClosure: @Sendable () -> FDAAccessStatus
 
-    public init(userDefaults: UserDefaults = .standard, fdaCheck: (@Sendable () -> Bool)? = nil) {
+    public init(
+        userDefaults: UserDefaults = .standard,
+        fdaCheck: (@Sendable () -> Bool)? = nil,
+        statusCheck: (@Sendable () -> FDAAccessStatus)? = nil
+    ) {
         self.userDefaults = userDefaults
-        let check = fdaCheck ?? { Self.checkFullDiskAccess() }
-        self.fdaCheckClosure = check
+        if let statusCheck {
+            self.statusCheckClosure = statusCheck
+            self.fdaCheckClosure = fdaCheck ?? { statusCheck().isFull }
+        } else if let fdaCheck {
+            self.fdaCheckClosure = fdaCheck
+            self.statusCheckClosure = { fdaCheck() ? .full : .none }
+        } else {
+            self.statusCheckClosure = { FDAAccessMatrix.evaluate() }
+            self.fdaCheckClosure = { FDAAccessMatrix.evaluate().isFull }
+        }
         self.guidanceDismissed = userDefaults.bool(forKey: userDefaultsKey)
         self.fdaEverGranted = userDefaults.bool(forKey: fdaGrantedKey)
 
-        let liveFDA = check()
-        self.hasFullDiskAccess = liveFDA
-        if liveFDA {
+        applyStatus(statusCheckClosure())
+        if hasFullDiskAccess {
             persistFDAState()
         }
     }
@@ -55,51 +74,42 @@ public final class PermissionsManager {
         return (files, directories)
     }
 
-    /// Checks if the application has Full Disk Access by attempting to read TCC-protected paths.
+    /// Checks if the application has Full Disk Access. Partial FDA is not treated as granted.
     public static func checkFullDiskAccess(
         homeDirectory: String = FileManager.default.homeDirectoryForCurrentUser.path
     ) -> Bool {
-        let fm = FileManager.default
-        let targets = fdaProbeTargets(homeDirectory: homeDirectory)
-
-        for file in targets.files {
-            guard fm.fileExists(atPath: file) else { continue }
-            if let handle = FileHandle(forReadingAtPath: file) {
-                try? handle.close()
-                Logger.permissions.debug("Full Disk Access check passed via file: \(file, privacy: .public)")
-                return true
-            }
-        }
-
-        for dir in targets.directories {
-            guard fm.fileExists(atPath: dir) else { continue }
-            do {
-                _ = try fm.contentsOfDirectory(atPath: dir)
-                Logger.permissions.debug("Full Disk Access check passed via directory: \(dir, privacy: .public)")
-                return true
-            } catch {
-                // Throws EPERM if FDA is not granted
-            }
-        }
-
-        Logger.permissions.debug("Full Disk Access check: not granted")
-        return false
+        FDAAccessMatrix.evaluate(homeDirectory: homeDirectory).isFull
     }
     
     /// Refreshes Full Disk Access status.
     public func refresh() {
         let previous = hasFullDiskAccess
-        let liveFDA = fdaCheckClosure()
-        hasFullDiskAccess = liveFDA
-        if liveFDA {
+        applyStatus(statusCheckClosure())
+        if hasFullDiskAccess {
             persistFDAState()
         }
-        if liveFDA != previous {
-            Logger.permissions.info("Full Disk Access status changed: granted=\(liveFDA, privacy: .public)")
+        if hasFullDiskAccess != previous {
+            Logger.permissions.info("Full Disk Access status changed: granted=\(self.hasFullDiskAccess, privacy: .public)")
         }
 
         if hasFullDiskAccess && showGuidance {
             showGuidance = false
+        }
+    }
+
+    private func applyStatus(_ status: FDAAccessStatus) {
+        accessStatus = status
+        hasFullDiskAccess = status.isFull
+        switch status {
+        case .full:
+            grantedScopes = Set(FDAScope.allCases)
+            deniedScopes = []
+        case .partial(let granted, let denied):
+            grantedScopes = granted
+            deniedScopes = denied
+        case .none:
+            grantedScopes = []
+            deniedScopes = []
         }
     }
 
@@ -116,30 +126,53 @@ public final class PermissionsManager {
         openPrivacySettings(anchor: "Privacy_AllFiles")
     }
 
-    /// Opens Privacy & Security in System Settings, optionally targeting a specific TCC anchor.
-    public func openPrivacySettings(anchor: String? = nil) {
+    /// Opens Privacy & Security → App Management (`kTCCServiceSystemPolicyAppBundles`).
+    public func openAppManagementSettings() {
+        openPrivacySettings(anchor: "Privacy_AppBundles")
+    }
+
+    /// Ordered URL candidates for opening Privacy & Security in System Settings.
+    /// The legacy security anchor is tried first because it routes deeper to sub-panes
+    /// on macOS versions where the modern extension anchor falls back to the root pane.
+    static func privacySettingsURLs(anchor: String?) -> [String] {
         var urls: [String] = []
         if let anchor, !anchor.isEmpty {
-            urls.append("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?\(anchor)")
             urls.append("x-apple.systempreferences:com.apple.preference.security?\(anchor)")
+            urls.append("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?\(anchor)")
         }
         urls.append("x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension")
         urls.append("x-apple.systempreferences:com.apple.preference.security")
+        return urls
+    }
 
-        for urlString in urls {
+    /// Opens Privacy & Security in System Settings, optionally targeting a specific TCC anchor.
+    public func openPrivacySettings(anchor: String? = nil) {
+        guard !AppQuitter.isRunningUnderTests else { return }
+        for urlString in Self.privacySettingsURLs(anchor: anchor) {
             if let url = URL(string: urlString), NSWorkspace.shared.open(url) {
                 Logger.permissions.info("Opened Privacy settings via: \(urlString, privacy: .public)")
                 return
             }
         }
     }
+
+    /// Reveals the running app bundle in Finder so users can drag it into Full Disk Access.
+    public func revealCurrentAppInFinder() {
+        guard !AppQuitter.isRunningUnderTests else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+    }
     
     /// Shows the guidance panel to the user if access has not yet been granted.
     /// Once permission is granted (or remembered), the prompt is one-time and not shown again.
     /// If permission has not been obtained, continues asking on launch until granted.
     public func showGuidanceIfNeeded() {
+        let revokedAfterGrant = fdaEverGranted && accessStatus != .full
+        if revokedAfterGrant {
+            guidanceDismissed = false
+            userDefaults.set(false, forKey: userDefaultsKey)
+        }
         guard !guidanceDismissed else { return }
-        guard !hasFullDiskAccess else { return }
+        guard accessStatus == .none || revokedAfterGrant else { return }
         showGuidance = true
     }
     

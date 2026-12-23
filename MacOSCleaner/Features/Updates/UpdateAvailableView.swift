@@ -93,7 +93,7 @@ struct UpdateAvailableView: View {
                         Text("v\(currentVersion)")
                             .font(.subheadline.monospacedDigit())
                     }
-                    Image(systemName: "arrow.right")
+                    Image(systemName: "arrow.forward")
                         .font(.caption)
                         .foregroundColor(.secondary)
                     VStack(alignment: .leading, spacing: 2) {

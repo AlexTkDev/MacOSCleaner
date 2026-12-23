@@ -4,8 +4,13 @@ public struct DockerRule: ApplicationRule {
     public let displayName = "Docker"
     public let supportedBundleIDs: Set<String> = [
         "com.docker.docker",
+        "com.electron.dockerdesktop",
+        "com.electron.docker-frontend",
         "com.docker.orbstack",
         "dev.orbstack",
+        "dev.orbstack.OrbStack",
+        "dev.orbstack.app",
+        "dev.kdrag0n.MacVirt",
     ]
     public let supportedTeamIDs: Set<String> = []
     public let supportedAppNames: Set<String> = ["Docker", "OrbStack"]
@@ -38,8 +43,14 @@ public struct DockerRule: ApplicationRule {
             evidence.append(ArtifactEvidence(source: .rule, weight: 50))
         }
 
-        // User VM data outside ~/Library (~/Documents/.../Orbstack_files, …)
-        if path.contains("orbstack") && (path.contains("/documents/") || path.contains("/desktop/") || path.contains("/users/shared/")) {
+        // User VM data outside ~/Library (~/Documents/.../Orbstack_files, Docker.raw, docker-desktop, …)
+        let isExternalUserRoot = path.contains("/documents/") || path.contains("/desktop/") || path.contains("/users/shared/")
+        if isExternalUserRoot && (
+            path.contains("orbstack")
+                || path.contains("docker-desktop")
+                || path.contains("docker desktop")
+                || path.hasSuffix("/docker.raw")
+        ) {
             evidence.append(ArtifactEvidence(source: .rule, weight: 85))
         }
 

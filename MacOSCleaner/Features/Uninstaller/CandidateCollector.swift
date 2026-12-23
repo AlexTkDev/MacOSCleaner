@@ -16,6 +16,7 @@ public actor CandidateCollector {
     private let fileManager: FileManager
     private let commandRunner: any CommandRunning
     private let homebrewCellarDirectories: [URL]
+    private let homebrewCaskroomDirectories: [URL]
     /// Current-user Darwin dirs (`…/C`, `…/T`, `…/X`). Tests may inject a single root.
     private let darwinUserDirectories: [URL]
     private let receiptsDirectory: URL
@@ -24,6 +25,7 @@ public actor CandidateCollector {
     private let lsRegisterCache: LSRegisterCache
     private let safetyManager: SafetyManager
     private let scanIndex: ResidualScanIndex?
+    private let plistCache: PlistContentCache
 
     private static let maxMatchedSubdirVisits = 128
     private static let heavyNestedSkipDirectoryNames: Set<String> = [
@@ -45,21 +47,25 @@ public actor CandidateCollector {
         fileManager: FileManager = .default,
         commandRunner: any CommandRunning = CommandRunner(),
         homebrewCellarDirectories: [URL] = AppDiscovery.defaultHomebrewCellarDirectories,
+        homebrewCaskroomDirectories: [URL] = AppDiscovery.defaultHomebrewCaskroomDirectories,
         darwinCacheDirectory: URL? = nil,
         receiptsDirectory: URL? = nil,
         tmpScanDirectory: URL? = nil,
         fileSystemContext: FileSystemContext = .production,
         lsRegisterCache: LSRegisterCache = .shared,
         safetyManager: SafetyManager? = nil,
-        scanIndex: ResidualScanIndex? = nil
+        scanIndex: ResidualScanIndex? = nil,
+        plistCache: PlistContentCache = PlistContentCache()
     ) {
         self.fileManager = fileManager
         self.commandRunner = commandRunner
         self.homebrewCellarDirectories = homebrewCellarDirectories
+        self.homebrewCaskroomDirectories = homebrewCaskroomDirectories
         self.fileSystemContext = fileSystemContext
         self.lsRegisterCache = lsRegisterCache
         self.safetyManager = safetyManager ?? SafetyManager(homeDirectory: fileSystemContext.homePath, fileSystemContext: fileSystemContext)
         self.scanIndex = scanIndex
+        self.plistCache = plistCache
         if let darwinCacheDirectory {
             self.darwinUserDirectories = [darwinCacheDirectory.resolvingSymlinksInPath()]
         } else {
@@ -137,6 +143,23 @@ public actor CandidateCollector {
         ]
     }
 
+    /// Library roots walked by both indexed and unindexed deep scan.
+    public static func deepScanFolders(home: String) -> [String] {
+        [
+            NormalizedPath.joinHome(home, "Library/Application Support"),
+            NormalizedPath.joinHome(home, "Library/Caches"),
+            NormalizedPath.joinHome(home, "Library/Containers"),
+            NormalizedPath.joinHome(home, "Library/Group Containers"),
+            NormalizedPath.joinHome(home, "Library/HTTPStorages"),
+            NormalizedPath.joinHome(home, "Library/WebKit"),
+            NormalizedPath.joinHome(home, "Library/Preferences"),
+            NormalizedPath.joinHome(home, "Library/Application Scripts"),
+            NormalizedPath.joinHome(home, "Library/Logs"),
+        ]
+    }
+
+    public static let xdgRelativeRoots = [".config", ".cache", ".local/share"]
+
     public func collectDetailed(identity: AppIdentity, mode: ScanMode = .balanced) async -> CandidateCollection {
         var candidates = Set<URL>()
         let home = fileSystemContext.homePath
@@ -156,7 +179,7 @@ public actor CandidateCollector {
             }
 
             // XDG dirs — CLI/Electron app configs (heuristic — public fallback)
-            for relative in [".config", ".cache", ".local/share"] {
+            for relative in Self.xdgRelativeRoots {
                 let xdgPath = NormalizedPath.joinHome(home, relative)
                 if fileManager.fileExists(atPath: xdgPath) {
                     let xdgURL = NormalizedPath.url(xdgPath, isDirectory: true)
@@ -172,13 +195,9 @@ public actor CandidateCollector {
         let receiptFiles = collectReceiptFiles(identity: identity)
         candidates.formUnion(receiptFiles)
 
-        // 2. Deep scan critical folders
+        // 2. Deep scan critical folders (indexed and unindexed share the same roots)
+        let deepFolders = Self.deepScanFolders(home: home)
         if let scanIndex {
-            let deepFolders = [
-                NormalizedPath.joinHome(home, "Library/Application Support"),
-                NormalizedPath.joinHome(home, "Library/Caches"),
-                NormalizedPath.joinHome(home, "Library/Preferences"),
-            ]
             for dir in deepFolders {
                 let url = NormalizedPath.url(dir, isDirectory: true)
                 var visits = 0
@@ -194,20 +213,40 @@ public actor CandidateCollector {
                 ))
             }
         } else {
-            let deepFolders = [
-                NormalizedPath.joinHome(home, "Library/Application Support"),
-                NormalizedPath.joinHome(home, "Library/Caches"),
-                NormalizedPath.joinHome(home, "Library/Containers"),
-                NormalizedPath.joinHome(home, "Library/Group Containers"),
-                NormalizedPath.joinHome(home, "Library/HTTPStorages"),
-                NormalizedPath.joinHome(home, "Library/WebKit"),
-                NormalizedPath.joinHome(home, "Library/Preferences"),
-                NormalizedPath.joinHome(home, "Library/Application Scripts"),
-            ]
             for dir in deepFolders {
                 let url = NormalizedPath.url(dir, isDirectory: true)
                 var visits = 0
                 candidates.formUnion(await deepScan(url, identity: identity, depth: 0, maxDepth: maxDepth, mode: mode, matchedSubdirVisits: &visits))
+            }
+        }
+
+        // XDG second level: vendor hubs and nested product dirs (~/.config/foo/bar).
+        let xdgDepth = min(maxDepth, 2)
+        for relative in Self.xdgRelativeRoots {
+            let xdgPath = NormalizedPath.joinHome(home, relative)
+            guard fileManager.fileExists(atPath: xdgPath) else { continue }
+            let xdgURL = NormalizedPath.url(xdgPath, isDirectory: true)
+            var visits = 0
+            if let scanIndex {
+                candidates.formUnion(deepScanIndexed(
+                    xdgURL,
+                    identity: identity,
+                    depth: 0,
+                    maxDepth: xdgDepth,
+                    mode: mode,
+                    scanIndex: scanIndex,
+                    alreadyMatchedRoots: candidates,
+                    matchedSubdirVisits: &visits
+                ))
+            } else {
+                candidates.formUnion(await deepScan(
+                    xdgURL,
+                    identity: identity,
+                    depth: 0,
+                    maxDepth: xdgDepth,
+                    mode: mode,
+                    matchedSubdirVisits: &visits
+                ))
             }
         }
 
@@ -220,6 +259,10 @@ public actor CandidateCollector {
         // (siblings stay candidates — deep scan preselects them for uninstall).
         let homebrewSiblings = collectHomebrewSiblingApps(identity: identity)
         candidates.formUnion(homebrewSiblings)
+        let caskResiduals = collectHomebrewCaskResiduals(identity: identity)
+        candidates.formUnion(caskResiduals)
+        candidates.formUnion(collectHomebrewCaskZapTrash(identity: identity, caskURLs: caskResiduals, home: home))
+        candidates.formUnion(await collectLaunchdProgramMatches(identity: identity))
 
         // 4. Home residuals (dotdirs in ~) — always collected
         candidates.formUnion(collectHomeResiduals(identity: identity, home: home))
@@ -267,6 +310,7 @@ public actor CandidateCollector {
         // 7. Docker / OrbStack home dirs (heuristic; catalog may also list these officially)
         if identity.isDocker
             || identity.bundleID.lowercased().contains("orbstack")
+            || identity.bundleID.lowercased().contains("macvirt")
             || identity.appName.lowercased().contains("orbstack") {
             for relative in [".docker", ".orbstack"] {
                 let path = NormalizedPath.joinHome(home, relative)
@@ -376,11 +420,11 @@ public actor CandidateCollector {
         )
 
         return CandidateCollection(
-            candidates: candidates,
-            receiptPaths: NormalizedPath.urls(Set(receiptPaths)),
-            catalogPaths: safeCatalogPaths,
-            sharedPaths: NormalizedPath.urls(registry.sharedPaths),
-            informationalPaths: NormalizedPath.urls(registry.informationalPaths)
+            candidates: candidates.filter { !UserScanExclusions.isExcluded($0) },
+            receiptPaths: NormalizedPath.urls(Set(receiptPaths.filter { !UserScanExclusions.isExcluded($0) })),
+            catalogPaths: safeCatalogPaths.filter { !UserScanExclusions.isExcluded($0) },
+            sharedPaths: NormalizedPath.urls(registry.sharedPaths.filter { !UserScanExclusions.isExcluded($0) }),
+            informationalPaths: NormalizedPath.urls(registry.informationalPaths.filter { !UserScanExclusions.isExcluded($0) })
         )
     }
 
@@ -409,6 +453,10 @@ public actor CandidateCollector {
 
         if lower == bundleID || lower.hasPrefix(bundleID + ".") { return true }
         if lower.hasSuffix(".savedstate"), lower.hasPrefix(bundleID) { return true }
+        for embedded in identity.embeddedBundleIDs {
+            let embeddedLower = embedded.lowercased()
+            if lower == embeddedLower || lower.hasPrefix(embeddedLower + ".") { return true }
+        }
 
         for helper in identity.helperNames {
             let helperLower = helper.lowercased()
@@ -670,6 +718,151 @@ public actor CandidateCollector {
         return found
     }
 
+    /// Caskroom/<token> when an enclosed .app has the same bundle ID as `identity`.
+    private func collectHomebrewCaskResiduals(identity: AppIdentity) -> Set<URL> {
+        let targetBundleID = identity.bundleID.lowercased()
+        guard !targetBundleID.isEmpty, !targetBundleID.hasPrefix("unknown.") else { return [] }
+        let resolvedApp = identity.bundleURL.resolvingSymlinksInPath().standardizedFileURL.path
+
+        if let scanIndex {
+            var found = Set<URL>()
+            for entry in scanIndex.homebrewCaskEntries {
+                if let bid = entry.bundleIDLower, bid == targetBundleID {
+                    found.insert(entry.caskURL)
+                    continue
+                }
+                let caskPath = entry.caskURL.standardizedFileURL.path
+                if resolvedApp == caskPath || resolvedApp.hasPrefix(caskPath + "/") {
+                    found.insert(entry.caskURL)
+                }
+            }
+            return found
+        }
+
+        guard !homebrewCaskroomDirectories.isEmpty else { return [] }
+        var found = Set<URL>()
+        for caskroom in homebrewCaskroomDirectories {
+            guard let tokens = try? fileManager.contentsOfDirectory(
+                at: caskroom,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles]
+            ) else { continue }
+            for tokenDir in tokens {
+                if caskDirectory(tokenDir, matchesBundleID: targetBundleID, resolvedAppPath: resolvedApp) {
+                    found.insert(NormalizedPath.canonicalize(tokenDir))
+                }
+            }
+        }
+        return found
+    }
+
+    private func caskDirectory(_ tokenDir: URL, matchesBundleID bundleID: String, resolvedAppPath: String) -> Bool {
+        let tokenPath = tokenDir.resolvingSymlinksInPath().standardizedFileURL.path
+        if resolvedAppPath == tokenPath || resolvedAppPath.hasPrefix(tokenPath + "/") {
+            return true
+        }
+        return caskContainsBundleID(tokenDir, bundleID: bundleID, depth: 0)
+    }
+
+    private func collectHomebrewCaskZapTrash(identity: AppIdentity, caskURLs: Set<URL>, home: String) -> Set<URL> {
+        let apiURL = HomebrewCaskCatalog.defaultAPIFileURL(home: home)
+        let tokenHint = caskURLs.first?.lastPathComponent
+        let entries = HomebrewCaskCatalog.entries(
+            matchingAppName: identity.bundleURL.lastPathComponent,
+            tokenHint: tokenHint,
+            apiFileURL: apiURL,
+            fileManager: fileManager
+        )
+        guard !entries.isEmpty else { return [] }
+        let templates = entries.flatMap(\.zapTrashTemplates)
+        guard !templates.isEmpty else { return [] }
+        let safeURLs = HomebrewCaskCatalog.safeExistingZapURLs(
+            forTemplates: templates,
+            home: home,
+            policy: .uninstallApp(bundleID: identity.bundleID),
+            safetyManager: safetyManager,
+            fileManager: fileManager
+        )
+        return Set(safeURLs)
+    }
+
+    private func caskContainsBundleID(_ directory: URL, bundleID: String, depth: Int) -> Bool {
+        guard depth <= 3 else { return false }
+        guard let items = try? fileManager.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) else { return false }
+        for item in items {
+            if item.pathExtension.lowercased() == "app" {
+                let bid = Bundle(url: item.resolvingSymlinksInPath())?.bundleIdentifier?.lowercased()
+                if bid == bundleID { return true }
+                continue
+            }
+            var isDir: ObjCBool = false
+            if fileManager.fileExists(atPath: item.path, isDirectory: &isDir), isDir.boolValue {
+                if caskContainsBundleID(item, bundleID: bundleID, depth: depth + 1) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    /// LaunchAgents/Daemons whose Program points into the app bundle or a privileged helper.
+    private func collectLaunchdProgramMatches(identity: AppIdentity) async -> Set<URL> {
+        let home = fileSystemContext.homePath
+        let directories = [
+            NormalizedPath.joinHome(home, "Library/LaunchAgents"),
+            "/Library/LaunchAgents",
+            "/Library/LaunchDaemons",
+        ]
+        let bundlePath = identity.bundleURL.resolvingSymlinksInPath().standardizedFileURL.path
+        var helperPaths = Set(identity.privilegedHelperLabels.map {
+            "/Library/PrivilegedHelperTools/\($0)"
+        })
+        helperPaths.formUnion(identity.privilegedHelperLabels)
+
+        var found = Set<URL>()
+        for directory in directories {
+            let dirURL = NormalizedPath.url(directory, isDirectory: true)
+            let entries = scanIndex?.entries(inDirectory: dirURL, fileManager: fileManager)
+                ?? ResidualScanIndex.readDirectory(at: dirURL, fileManager: fileManager)
+            for entry in entries where entry.lowerName.hasSuffix(".plist") {
+                guard let info = await plistCache.launchdInfo(url: entry.url) else { continue }
+                let matched = info.programPaths.contains { program in
+                    launchdProgram(program, belongsTo: bundlePath, helperLabels: identity.privilegedHelperLabels, helperPaths: helperPaths)
+                }
+                guard matched else { continue }
+                found.insert(entry.url)
+                if let label = info.label, !label.isEmpty {
+                    let helperURL = URL(fileURLWithPath: "/Library/PrivilegedHelperTools/\(label)")
+                    if fileManager.fileExists(atPath: helperURL.path) {
+                        found.insert(NormalizedPath.canonicalize(helperURL))
+                    }
+                }
+            }
+        }
+        return found
+    }
+
+    private func launchdProgram(
+        _ program: String,
+        belongsTo bundlePath: String,
+        helperLabels: Set<String>,
+        helperPaths: Set<String>
+    ) -> Bool {
+        let resolved = URL(fileURLWithPath: program).resolvingSymlinksInPath().standardizedFileURL.path
+        if resolved == bundlePath || resolved.hasPrefix(bundlePath + "/") {
+            return true
+        }
+        if helperPaths.contains(resolved) || helperPaths.contains(program) {
+            return true
+        }
+        let label = URL(fileURLWithPath: program).lastPathComponent
+        return helperLabels.contains(label)
+    }
+
     /// Files recorded in installer receipts for packages whose id matches the bundle ID.
     /// Paths inside the app bundle are skipped — the bundle is removed as a whole anyway.
     private func collectPkgutilReceiptPaths(identity: AppIdentity, receiptFiles: Set<URL>? = nil) async -> Set<URL> {
@@ -893,6 +1086,17 @@ public actor CandidateCollector {
         if lowerName == lowerBundleID || lowerName.hasPrefix(lowerBundleID + ".") {
             return true
         }
+        for embedded in identity.embeddedBundleIDs {
+            let embeddedLower = embedded.lowercased()
+            guard !embeddedLower.isEmpty else { continue }
+            if lowerName == embeddedLower || lowerName.hasPrefix(embeddedLower + ".") {
+                return true
+            }
+        }
+        let bareName = lowerName.hasPrefix(".") ? String(lowerName.dropFirst()) : lowerName
+        if identity.productAliases.contains(lowerName) || identity.productAliases.contains(bareName) {
+            return true
+        }
         let appHit = EvidenceProbe.appNameMatchesFileName(name, appName: identity.appName)
         if appHit.exact {
             return true
@@ -935,8 +1139,11 @@ public actor CandidateCollector {
         if identity.appGroups.contains(name) {
             return true
         }
-        // Embedded helper / framework names (Electron Helper, privhelper binaries).
-        for helper in identity.helperNames {
+        // Embedded helper / framework / plugin / XPC / privileged helper names.
+        for helper in identity.helperNames
+            .union(identity.plugInNames)
+            .union(identity.xpcServiceNames)
+            .union(identity.privilegedHelperLabels) {
             let helperLower = helper.lowercased()
             guard helperLower.count >= 3 else { continue }
             if lowerName == helperLower || lowerName.hasPrefix(helperLower + ".") {
@@ -1132,63 +1339,83 @@ public actor CandidateCollector {
 
     private func isVirtualizationApp(_ identity: AppIdentity) -> Bool {
         if identity.isDocker { return true }
-        let bid = identity.bundleID.lowercased()
-        let name = identity.appName.lowercased()
-        let markers = ["parallels", "vmware", "virtualbox", "utm", "orbstack", "qemu"]
-        return markers.contains { bid.contains($0) || name.contains($0) }
+        return VirtualizationAppProfile.matching(bundleID: identity.bundleID, appName: identity.appName) != nil
     }
 
-    private func vmDataTokens(for identity: AppIdentity) -> [String] {
-        var tokens = Set<String>()
-        let bid = identity.bundleID.lowercased()
-        let name = identity.appName.lowercased()
-        if bid.contains("orbstack") || name.contains("orbstack") {
-            tokens.formUnion(["orbstack", "orbstack_files", "orbstack files"])
-        }
-        if bid.contains("parallels") || name.contains("parallels") {
-            tokens.formUnion(["parallels"])
-        }
-        if bid.contains("vmware") || name.contains("vmware") {
-            tokens.formUnion(["vmware", "virtual machines"])
-        }
-        if bid.contains("virtualbox") || name.contains("virtualbox") {
-            tokens.formUnion(["virtualbox", "virtualbox vms"])
-        }
-        if bid.contains("utm") || name == "utm" {
-            tokens.formUnion(["utm"])
-        }
-        if bid.contains("docker") || name.contains("docker") {
-            tokens.formUnion(["docker"])
-        }
-        return Array(tokens)
-    }
+    private static let vmDataSkipDirectoryNames: Set<String> = [
+        "node_modules", ".git", "deriveddata", ".build", "pods",
+        "venv", ".venv", "target", "dist", "build", ".trash",
+    ]
 
     private func scanVMUserData(identity: AppIdentity) async -> Set<URL> {
-        let tokens = vmDataTokens(for: identity)
-        guard !tokens.isEmpty else { return [] }
+        guard let profile = VirtualizationAppProfile.matching(bundleID: identity.bundleID, appName: identity.appName) else {
+            return []
+        }
+
+        let home = fileSystemContext.homePath
         var found = Set<URL>()
-        let roots = ["/Users/Shared"]
+
+        for relative in profile.homeVMDirectories {
+            let candidate = NormalizedPath.url(NormalizedPath.joinHome(home, relative))
+            if UserScanExclusions.isExcluded(candidate) { continue }
+            if fileSystemContext.enforceAllowedRoots && !fileSystemContext.isInsideAllowedRoots(candidate) {
+                continue
+            }
+            if fileManager.fileExists(atPath: candidate.path) {
+                found.insert(NormalizedPath.canonicalize(candidate))
+            }
+        }
+
+        var roots = [
+            NormalizedPath.joinHome(home, "Documents"),
+            NormalizedPath.joinHome(home, "Desktop"),
+            "/Users/Shared",
+        ]
+        if fileSystemContext.enforceAllowedRoots {
+            roots = roots.filter {
+                fileSystemContext.isInsideAllowedRoots(NormalizedPath.url($0, isDirectory: true))
+            }
+        }
+
         for root in roots {
             let url = NormalizedPath.url(root, isDirectory: true)
-            found.formUnion(await scanVMDataDir(url, tokens: tokens, depth: 0, maxDepth: 5))
+            guard fileManager.fileExists(atPath: url.path) else { continue }
+            found.formUnion(await scanVMDataDir(url, profile: profile, depth: 0, maxDepth: 5))
         }
         return found
     }
 
-    private func scanVMDataDir(_ url: URL, tokens: [String], depth: Int, maxDepth: Int) async -> Set<URL> {
+    private func scanVMDataDir(_ url: URL, profile: VirtualizationAppProfile, depth: Int, maxDepth: Int) async -> Set<URL> {
         guard depth <= maxDepth else { return [] }
         var found = Set<URL>()
-        guard let contents = try? fileManager.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) else {
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey, .isSymbolicLinkKey]
+        guard let contents = try? fileManager.contentsOfDirectory(
+            at: url,
+            includingPropertiesForKeys: keys,
+            options: [.skipsHiddenFiles]
+        ) else {
             return found
         }
         for item in contents {
+            if UserScanExclusions.isExcluded(item) { continue }
+            let values = try? item.resourceValues(forKeys: Set(keys))
+            if values?.isSymbolicLink == true { continue }
+
             let lower = item.lastPathComponent.lowercased()
-            if tokens.contains(where: { lower.contains($0) }) {
-                found.insert(item)
+            let isDir = values?.isDirectory == true
+            let isPackage = values?.isPackage == true
+
+            if isDir, Self.vmDataSkipDirectoryNames.contains(lower) {
+                continue
             }
-            var isDir: ObjCBool = false
-            if fileManager.fileExists(atPath: item.path, isDirectory: &isDir), isDir.boolValue {
-                found.formUnion(await scanVMDataDir(item, tokens: tokens, depth: depth + 1, maxDepth: maxDepth))
+
+            if profile.matchesUserDataEntry(name: item.lastPathComponent, isDirectoryOrPackage: isDir || isPackage) {
+                found.insert(NormalizedPath.canonicalize(item))
+                continue
+            }
+
+            if isDir && !isPackage {
+                found.formUnion(await scanVMDataDir(item, profile: profile, depth: depth + 1, maxDepth: maxDepth))
             }
         }
         return found

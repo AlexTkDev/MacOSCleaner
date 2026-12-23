@@ -94,6 +94,50 @@ final class RegistryPathsTests: XCTestCase {
                       "Admin paths must not appear in uninstall templates")
     }
 
+    func test_privateCatalogPurposeRoutingInvariants() throws {
+        try CatalogTestSupport.requirePrivateCatalog()
+
+        let allCaches = Set(
+            [
+                CleanupCategory.browserCaches, .ideCaches, .appCaches, .dotfileCaches,
+                .messagingMedia, .languageCaches, .systemCaches,
+            ].flatMap { GeneratedCleanupPaths.cachePaths(for: $0).map(\.path) }
+        )
+
+        let allEntries = Array(GeneratedCleanupPaths.registry.values) + Array(GeneratedCleanupPaths.toolchains.values)
+        for entry in allEntries {
+            for item in entry.paths where item.purpose != .cache {
+                let expanded = RegistryPathTemplates.tildeTemplate(item.template)
+                XCTAssertFalse(
+                    allCaches.contains(expanded),
+                    "Non-cache path (\(item.purpose)) must not enter auto-cleanup: \(expanded)"
+                )
+            }
+        }
+
+        for bundleID in GeneratedCleanupPaths.registry.keys {
+            let entry = try XCTUnwrap(GeneratedCleanupPaths.appPaths(forBundleID: bundleID))
+            let uninstall = Set(RegistryPathTemplates.uninstallTemplates(forBundleID: bundleID))
+            for item in entry.paths where item.purpose == .shared {
+                let expanded = RegistryPathTemplates.tildeTemplate(item.template)
+                XCTAssertFalse(
+                    uninstall.contains(expanded),
+                    "Shared path must not enter uninstallTemplates for \(bundleID): \(expanded)"
+                )
+            }
+        }
+
+        let dockerEntry = try XCTUnwrap(GeneratedCleanupPaths.appPaths(forBundleID: "com.docker.docker"))
+        let dockerHome = dockerEntry.paths.first { $0.template == "<HOME>/.docker" }
+        XCTAssertEqual(dockerHome?.purpose, .shared)
+        let dockerTemplates = Set(RegistryPathTemplates.uninstallTemplates(forBundleID: "com.docker.docker"))
+        XCTAssertFalse(dockerTemplates.contains("~/.kube/config"))
+
+        XCTAssertFalse(allCaches.contains("~/.cache/torch"))
+        XCTAssertFalse(allCaches.contains("~/.cache/mlx"))
+        XCTAssertFalse(allCaches.contains("~/.cache/huggingface"))
+    }
+
     func test_jetbrainsPrefixMatchesFamily() throws {
         try CatalogTestSupport.requirePrivateCatalog()
         let templates = RegistryPathTemplates.uninstallTemplates(forBundleID: "com.jetbrains.intellij")

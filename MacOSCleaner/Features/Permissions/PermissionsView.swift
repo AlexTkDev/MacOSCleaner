@@ -10,8 +10,12 @@ struct PermissionsView: View {
             VStack(spacing: 0) {
                 headerSection
 
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 14) {
                     statusCard
+                    if case .partial = permissionsManager.accessStatus {
+                        fdaScopeMatrix
+                    }
+                    dragAppCard
                     instructionsCard
                     actionButtons
                 }
@@ -19,7 +23,7 @@ struct PermissionsView: View {
 
                 dismissBar
             }
-            .frame(width: 480)
+            .frame(width: 520)
             .fixedSize(horizontal: false, vertical: true)
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -98,6 +102,77 @@ struct PermissionsView: View {
         .glassCard(cornerRadius: 12)
     }
 
+    private var fdaScopeMatrix: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("fda_matrix_title".localized)
+                .font(.headline)
+            ForEach(FDAScope.allCases) { scope in
+                let granted = permissionsManager.grantedScopes.contains(scope)
+                let denied = permissionsManager.deniedScopes.contains(scope)
+                if granted || denied {
+                    HStack {
+                        Image(systemName: granted ? "checkmark.circle.fill" : "xmark.circle.fill")
+                            .foregroundStyle(granted ? Color.green : Color.orange)
+                        Text(scope.localizationKey.localized)
+                            .font(.caption)
+                        Spacer()
+                        Text(granted ? "status_granted".localized : "status_required".localized)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Button("permissions_open_settings".localized) {
+                permissionsManager.openFullDiskAccessSettings()
+            }
+            .rowButtonStyle()
+        }
+        .padding(14)
+        .glassCard(cornerRadius: 12)
+    }
+
+    // MARK: - Drag App Card
+
+    private var dragAppCard: some View {
+        HStack(spacing: 12) {
+            HStack(spacing: 10) {
+                Image(nsImage: NSApplication.shared.applicationIconImage)
+                    .resizable()
+                    .frame(width: 32, height: 32)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(Bundle.main.bundleURL.lastPathComponent)
+                        .font(.subheadline.weight(.semibold))
+                    Text("permissions_drag_hint".localized)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 4)
+
+                Image(systemName: "hand.draw")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .contentShape(Rectangle())
+            .help(Bundle.main.bundleURL.path)
+            .draggable(Bundle.main.bundleURL)
+
+            Button {
+                permissionsManager.revealCurrentAppInFinder()
+            } label: {
+                Label("startup_show_in_finder".localized, systemImage: "folder")
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .rowButtonStyle()
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard(cornerRadius: 12)
+    }
+
     // MARK: - Instructions Card
 
     private var instructionsCard: some View {
@@ -110,6 +185,20 @@ struct PermissionsView: View {
                 instructionStep(number: 2, text: "permissions_step2".localized)
                 instructionStep(number: 3, text: "permissions_step3".localized)
                 instructionStep(number: 4, text: "permissions_step4".localized)
+            }
+
+            Divider()
+                .opacity(0.5)
+
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "info.circle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .padding(.top, 1)
+                Text("permissions_update_tip".localized)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(14)
@@ -209,6 +298,7 @@ struct PermissionsView: View {
             Text(text)
                 .font(.callout)
                 .foregroundColor(.primary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -49,7 +49,7 @@ public enum DeveloperComponentsDetector {
         ),
         DeveloperPathEntry(
             titleKey: "developer.xcode_archives", fallbackTitle: "Xcode Archives",
-            category: .xcode, relativeHomePath: "Library/Developer/Xcode/Archives", isSelected: true,
+            category: .xcode, relativeHomePath: "Library/Developer/Xcode/Archives", isSelected: false,
             matchesApp: { name, id in id == "com.apple.dt.xcode" || name == "xcode" }
         ),
         DeveloperPathEntry(
@@ -71,12 +71,12 @@ public enum DeveloperComponentsDetector {
         ),
         DeveloperPathEntry(
             titleKey: "developer.gradle_cache", fallbackTitle: "Gradle Caches & Wrappers",
-            category: .gradleMaven, relativeHomePath: ".gradle", isSelected: true,
+            category: .gradleMaven, relativeHomePath: ".gradle", isSelected: false,
             matchesApp: { name, id in name.contains("android studio") || id.contains("android.studio") }
         ),
         DeveloperPathEntry(
             titleKey: "developer.android_data", fallbackTitle: "Android Data & AVDs",
-            category: .androidCaches, relativeHomePath: ".android", isSelected: true,
+            category: .androidCaches, relativeHomePath: ".android", isSelected: false,
             matchesApp: { name, id in name.contains("android studio") || id.contains("android.studio") }
         ),
 
@@ -84,28 +84,43 @@ public enum DeveloperComponentsDetector {
         DeveloperPathEntry(
             titleKey: "developer.docker", fallbackTitle: "Docker Containers & Images",
             category: .docker, relativeHomePath: "Library/Containers/com.docker.docker", isSelected: false,
-            matchesApp: { name, id in name.contains("docker") || id == "com.docker.docker" }
+            matchesApp: { name, id in name.contains("docker") || id == "com.docker.docker" || id == "com.electron.dockerdesktop" || id == "com.electron.docker-frontend" }
         ),
         DeveloperPathEntry(
             titleKey: "developer.docker_user", fallbackTitle: "Docker Engine Data",
             category: .docker, relativeHomePath: ".docker", isSelected: false,
-            matchesApp: { name, id in name.contains("docker") || id == "com.docker.docker" }
+            matchesApp: { name, id in name.contains("docker") || id == "com.docker.docker" || id == "com.electron.dockerdesktop" || id == "com.electron.docker-frontend" }
         ),
         DeveloperPathEntry(
             titleKey: "developer.orbstack_data", fallbackTitle: "OrbStack Machines & Data",
             category: .docker, relativeHomePath: ".orbstack", isSelected: false,
-            matchesApp: { name, id in name.contains("orbstack") || id == "dev.orbstack" }
+            matchesApp: { name, id in name.contains("orbstack") || id.hasPrefix("dev.orbstack") || id == "dev.kdrag0n.macvirt" }
+        ),
+        DeveloperPathEntry(
+            titleKey: "developer.rancher_data", fallbackTitle: "Rancher Desktop Data",
+            category: .docker, relativeHomePath: ".rd", isSelected: false,
+            matchesApp: { name, id in name.contains("rancher desktop") || id == "io.rancher.desktop" || id == "io.rancherdesktop.app" }
+        ),
+        DeveloperPathEntry(
+            titleKey: "developer.rancher_share", fallbackTitle: "Rancher Desktop VMs",
+            category: .docker, relativeHomePath: ".local/share/rancher-desktop", isSelected: false,
+            matchesApp: { name, id in name.contains("rancher desktop") || id == "io.rancher.desktop" || id == "io.rancherdesktop.app" }
+        ),
+        DeveloperPathEntry(
+            titleKey: "developer.podman_data", fallbackTitle: "Podman Machines & Images",
+            category: .docker, relativeHomePath: ".local/share/containers/podman", isSelected: false,
+            matchesApp: { name, id in name.contains("podman") || id.hasPrefix("io.podman") }
         ),
 
         // JetBrains
         DeveloperPathEntry(
             titleKey: "developer.jetbrains_support", fallbackTitle: "JetBrains Application Support",
-            category: .ideCaches, relativeHomePath: "Library/Application Support/JetBrains", isSelected: true,
+            category: .ideCaches, relativeHomePath: "Library/Application Support/JetBrains", isSelected: false,
             matchesApp: { name, _ in name.contains("jetbrains") || name.contains("idea") || name.contains("clion") || name.contains("webstorm") || name.contains("pycharm") || name.contains("rider") || name.contains("goland") }
         ),
         DeveloperPathEntry(
             titleKey: "developer.jetbrains_caches", fallbackTitle: "JetBrains IDE Caches",
-            category: .ideCaches, relativeHomePath: "Library/Caches/JetBrains", isSelected: true,
+            category: .ideCaches, relativeHomePath: "Library/Caches/JetBrains", isSelected: false,
             matchesApp: { name, _ in name.contains("jetbrains") || name.contains("idea") || name.contains("clion") || name.contains("webstorm") || name.contains("pycharm") || name.contains("rider") || name.contains("goland") }
         ),
 

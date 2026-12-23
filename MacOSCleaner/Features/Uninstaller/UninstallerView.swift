@@ -34,9 +34,13 @@ struct UninstallerView: View {
     let navigateToCleanup: () -> Void
     var navigateToPrivacy: ((String?) -> Void)? = nil
     var scanLimited: Bool = false
+    @Bindable var permissionsManager: PermissionsManager
+    var navigateToScanModeSettings: (() -> Void)? = nil
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @State private var isTargeted = false
     @State private var showingConfirmation = false
+    @State private var showingResetConfirmation = false
+    @State private var showingResetDataInfo = false
     @State private var versionToUninstall: UninstallerService.AppInfo?
     @State private var showingVersionConfirmation = false
 
@@ -45,13 +49,17 @@ struct UninstallerView: View {
         viewModel: UninstallerViewModel = UninstallerViewModel(),
         navigateToCleanup: @escaping () -> Void,
         navigateToPrivacy: ((String?) -> Void)? = nil,
-        scanLimited: Bool = false
+        scanLimited: Bool = false,
+        permissionsManager: PermissionsManager = PermissionsManager(),
+        navigateToScanModeSettings: (() -> Void)? = nil
     ) {
         self.settings = settings
         self.viewModel = viewModel
         self.navigateToCleanup = navigateToCleanup
         self.navigateToPrivacy = navigateToPrivacy
         self.scanLimited = scanLimited
+        self.permissionsManager = permissionsManager
+        self.navigateToScanModeSettings = navigateToScanModeSettings
     }
 
     private var formatter: ByteCountFormatter {
@@ -66,21 +74,21 @@ struct UninstallerView: View {
 
             Divider()
 
-            if scanLimited {
-                Label("scan_incomplete_without_fda".localized, systemImage: "exclamationmark.triangle")
-                    .font(.callout)
-                    .foregroundStyle(.orange)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+            if !permissionsManager.hasFullDiskAccess {
+                FullDiskAccessBanner(
+                    subtitle: "duplicate_fda_skipped_results".localized,
+                    compact: true
+                ) {
+                    permissionsManager.openFullDiskAccessSettings()
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
             }
             if !viewModel.isSpotlightAvailable {
-                Label("uninstaller_spotlight_disabled".localized, systemImage: "magnifyingglass.circle")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
+                UninstallerCompactBanner(
+                    icon: "magnifyingglass",
+                    text: "uninstaller_spotlight_disabled".localized
+                )
             }
             if viewModel.showingRestartBanner {
                 uninstallerRestartBanner
@@ -100,14 +108,49 @@ struct UninstallerView: View {
                 onDismiss: {
                     viewModel.showingPostUninstallSheet = false
                     viewModel.postUninstallReport = nil
-                }
+                },
+                onOpenAppManagement: { permissionsManager.openAppManagementSettings() },
+                onOpenFullDiskAccess: { permissionsManager.openFullDiskAccessSettings() }
             )
         }
         .onAppear {
+            permissionsManager.refresh()
             if settings.enableAI {
                 AIExplanationService.shared.prewarm()
             }
             viewModel.loadAppsIfNeeded(mode: settings.uninstallerScanMode)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            permissionsManager.refresh()
+        }
+        .confirmationDialog(
+            "uninstaller_reset_confirm_title".localized,
+            isPresented: $showingResetConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(
+                settings.bypassTrashOnUninstall
+                    ? "uninstaller_delete_permanently".localized
+                    : "uninstaller_move_trash".localized,
+                role: .destructive
+            ) {
+                if let app = viewModel.selectedApp {
+                    viewModel.resetApplicationData(app, settings: settings)
+                }
+            }
+            Button("cancel".localized, role: .cancel) { }
+        } message: {
+            if let app = viewModel.selectedApp {
+                let count = app.relatedFiles.filter(\.isSelected).count
+                let base = settings.bypassTrashOnUninstall
+                    ? String(format: "uninstaller_reset_confirm_perm".localized, app.name, Int64(count))
+                    : String(format: "uninstaller_reset_confirm_trash".localized, app.name, Int64(count))
+                if app.relatedFiles.contains(where: { $0.isSelected && $0.isBrowserData }) {
+                    Text(base + "\n\n" + "uninstaller_browser_data_confirm_warning".localized)
+                } else {
+                    Text(base)
+                }
+            }
         }
         .confirmationDialog(
             settings.bypassTrashOnUninstall
@@ -163,23 +206,29 @@ struct UninstallerView: View {
             Button("cancel".localized, role: .cancel) { }
         } message: {
             if let versionApp = versionToUninstall, let parentApp = viewModel.selectedApp {
-                let count = versionApp.relatedFiles.filter(\.isSelected).count + versionApp.developerComponents.filter(\.isSelected).count
-                let sizeToReclaim = settings.showRelatedFiles ? versionApp.totalSize : versionApp.size
-                let formattedSize = ByteCountFormatter.localizedString(fromByteCount: sizeToReclaim, countStyle: .file)
-                let baseWarning = settings.bypassTrashOnUninstall
-                    ? String(format: "uninstaller_uninstall_version_warning_perm".localized, versionApp.version, parentApp.name, Int64(count)) + " (\(formattedSize))"
-                    : String(format: "uninstaller_uninstall_version_warning_trash".localized, versionApp.version, parentApp.name, Int64(count))
-                let hasSelectedBrowserData = versionApp.relatedFiles.contains { $0.isSelected && $0.isBrowserData }
-                if hasSelectedBrowserData {
-                    Text(baseWarning + "\n\n" + "uninstaller_browser_data_confirm_warning".localized)
-                } else {
-                    Text(baseWarning)
-                }
+                let formattedSize = ByteCountFormatter.localizedString(fromByteCount: versionApp.size, countStyle: .file)
+                let key = settings.bypassTrashOnUninstall
+                    ? "uninstaller_version_bundle_only_perm"
+                    : "uninstaller_version_bundle_only_trash"
+                Text(String(format: key.localized, versionApp.version, parentApp.name, formattedSize))
             }
         }
         .alert("error".localized, isPresented: $viewModel.showingUninstallErrorAlert) {
+            if viewModel.uninstallErrorShowsPermissionActions {
+                Button("uninstaller_open_app_management".localized) {
+                    permissionsManager.openAppManagementSettings()
+                    viewModel.uninstallErrorMessage = nil
+                    viewModel.uninstallErrorShowsPermissionActions = false
+                }
+                Button("uninstaller_open_full_disk_access".localized) {
+                    permissionsManager.openFullDiskAccessSettings()
+                    viewModel.uninstallErrorMessage = nil
+                    viewModel.uninstallErrorShowsPermissionActions = false
+                }
+            }
             Button("close".localized, role: .cancel) {
                 viewModel.uninstallErrorMessage = nil
+                viewModel.uninstallErrorShowsPermissionActions = false
             }
         } message: {
             if let message = viewModel.uninstallErrorMessage {
@@ -223,9 +272,18 @@ struct UninstallerView: View {
             .buttonStyle(.plain)
             .help("close".localized)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(Color.orange.opacity(0.08))
+        .background(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .fill(Color.orange.opacity(0.10))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                .strokeBorder(Color.orange.opacity(0.35), lineWidth: 1)
+        )
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
     }
 
     private var uninstallerHeaderBar: some View {
@@ -235,36 +293,19 @@ struct UninstallerView: View {
                     items: UninstallerTab.allCases,
                     selection: $viewModel.selectedTab,
                     icon: { $0.iconName },
-                    label: { $0.localizedTitle }
+                    label: { tab in
+                        if tab == .leftovers, viewModel.hasScannedOrphans, !viewModel.orphanItems.isEmpty {
+                            return "\(tab.localizedTitle) \(viewModel.orphanItems.count)"
+                        }
+                        return tab.localizedTitle
+                    }
                 )
 
                 Spacer()
 
-                HStack(spacing: 4) {
-                    Image(systemName: settings.uninstallerScanMode == .safe ? "shield.checkmark" : "scale.3d")
-                    Text(settings.uninstallerScanMode.localizedName)
-                }
-                .font(.caption)
-                .fontWeight(.medium)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .foregroundStyle(
-                    settings.uninstallerScanMode == .safe ? Color.blue : Color.green
-                )
-                .background(
-                    Capsule().fill(settings.uninstallerScanMode == .safe ? Color.blue.opacity(0.1) : Color.green.opacity(0.1))
-                )
-                .overlay(
-                    Capsule().strokeBorder(settings.uninstallerScanMode == .safe ? Color.blue.opacity(0.3) : Color.green.opacity(0.3), lineWidth: 1)
-                )
+                scanModeCapsule
 
                 if viewModel.selectedTab == .applications {
-                    CompactSearchField(
-                        placeholder: "uninstaller_search".localized,
-                        text: $viewModel.searchText,
-                        width: 200
-                    )
-
                     ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
 
                     Button(action: { viewModel.loadApps(mode: settings.uninstallerScanMode) }) {
@@ -273,6 +314,95 @@ struct UninstallerView: View {
                     .glassButtonStyle()
                     .help("uninstaller_reload".localized)
                 }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var scanModeCapsule: some View {
+        let capsule = HStack(spacing: 4) {
+            Image(systemName: settings.uninstallerScanMode == .safe ? "shield.checkmark" : "scale.3d")
+            Text(settings.uninstallerScanMode.localizedName)
+        }
+        .font(.caption)
+        .fontWeight(.medium)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .foregroundStyle(
+            settings.uninstallerScanMode == .safe ? Color.blue : Color.green
+        )
+        .background(
+            Capsule().fill(settings.uninstallerScanMode == .safe ? Color.blue.opacity(0.1) : Color.green.opacity(0.1))
+        )
+        .overlay(
+            Capsule().strokeBorder(settings.uninstallerScanMode == .safe ? Color.blue.opacity(0.3) : Color.green.opacity(0.3), lineWidth: 1)
+        )
+        .help(settings.uninstallerScanMode.localizedDescription)
+
+        if let navigateToScanModeSettings {
+            Button(action: navigateToScanModeSettings) {
+                capsule
+            }
+            .buttonStyle(.plain)
+        } else {
+            capsule
+        }
+    }
+
+    private var masterToolbar: some View {
+        HStack(spacing: 8) {
+            CompactSearchField(
+                placeholder: "uninstaller_search".localized,
+                text: $viewModel.searchText,
+                width: nil
+            )
+            Menu {
+                ForEach(AppSortOption.allCases) { option in
+                    Button(option.localizedTitle) {
+                        viewModel.sortOption = option
+                    }
+                }
+            } label: {
+                Image(systemName: "arrow.up.arrow.down")
+            }
+            .secondaryGlassButtonStyle()
+            .help(viewModel.sortOption.localizedTitle)
+        }
+        .padding(.horizontal, 8)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
+    }
+
+    private func compactFilterTitle(_ option: AppFilterOption) -> String {
+        switch option {
+        case .all: return "uninstaller_filter_all".localized
+        case .unused(let months): return String(format: "uninstaller_filter_unused_short".localized, Int64(months))
+        case .intelOnly: return "uninstaller_filter_intel_short".localized
+        }
+    }
+
+    @ViewBuilder
+    private var appFilterBar: some View {
+        let chips = viewModel.visibleFilterOptions
+        if chips.count > 1 {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(chips) { option in
+                        let selected = viewModel.filterOption == option
+                        Button {
+                            viewModel.filterOption = option
+                        } label: {
+                            Text("\(compactFilterTitle(option)) (\(viewModel.filterCount(for: option)))")
+                                .font(.caption)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Capsule().fill(selected ? Color.accentColor.opacity(0.18) : Color.primary.opacity(0.06)))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 6)
             }
         }
     }
@@ -307,33 +437,67 @@ struct UninstallerView: View {
                                 .padding(.vertical, 6)
                                 .background(Color(NSColor.controlBackgroundColor).opacity(reduceTransparency ? 1.0 : 0.15))
                             }
-                            List(viewModel.filteredApps) { app in
-                                let unscan = app.scanState != .deepScanned
-                                let isThisAppUninstalling = viewModel.isUninstalling && (viewModel.selectedApp?.id == app.id)
-                                AppRowView(
-                                    app: app,
-                                    formatter: formatter,
-                                    showRelatedFiles: settings.showRelatedFiles,
-                                    isUnscannable: unscan,
-                                    isUninstalling: isThisAppUninstalling
-                                )
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    guard !viewModel.isUninstalling else { return }
-                                    viewModel.selectApp(app, mode: settings.uninstallerScanMode)
+                            masterToolbar
+                            appFilterBar
+                            Text("\(UninstallerLocalizedCount.apps(viewModel.filteredApps.count)) · \(viewModel.filteredAppsTotalBytes.formattedByteCount())")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .monospacedDigit()
+                                .padding(.horizontal, 12)
+                                .padding(.bottom, 6)
+                            ScrollView {
+                                LazyVStack(spacing: 6) {
+                                    ForEach(viewModel.filteredApps) { app in
+                                        let unscan = app.scanState != .deepScanned
+                                        let isThisAppUninstalling = viewModel.isUninstalling && (viewModel.selectedApp?.id == app.id)
+                                        let isSelected = viewModel.selectedApp?.id == app.id
+                                        Button {
+                                            guard !viewModel.isUninstalling else { return }
+                                            viewModel.selectApp(app, mode: settings.uninstallerScanMode)
+                                        } label: {
+                                            AppRowView(
+                                                app: app,
+                                                formatter: formatter,
+                                                showRelatedFiles: settings.showRelatedFiles,
+                                                isUnscannable: unscan,
+                                                isUninstalling: isThisAppUninstalling
+                                            )
+                                            .padding(.horizontal, 8)
+                                            .padding(.vertical, 6)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                            .background(
+                                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                                    .fill(isSelected ? Color.accentColor.opacity(0.16) : Color.primary.opacity(0.03))
+                                            )
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                                    .strokeBorder(isSelected ? Color.accentColor.opacity(0.65) : Color.primary.opacity(0.08), lineWidth: 1)
+                                            )
+                                            .contentShape(Rectangle())
+                                        }
+                                        .buttonStyle(.plain)
+                                        .disabled(viewModel.isUninstalling)
+                                    }
                                 }
-                                .listRowBackground(
-                                    (viewModel.selectedApp?.id == app.id)
-                                        ? Color.accentColor.opacity(0.1)
-                                        : Color.clear
-                                )
+                                .padding(.horizontal, 8)
+                                .padding(.bottom, 8)
                             }
-                            .listStyle(.inset)
-                            .scrollContentBackground(.hidden)
+                        }
+                        .onAppear {
+                            viewModel.ensureValidFilterOption()
+                        }
+                        .onChange(of: viewModel.searchText) { _, _ in
+                            viewModel.ensureValidFilterOption()
+                        }
+                        .onChange(of: viewModel.allApps.count) { _, _ in
+                            viewModel.ensureValidFilterOption()
+                        }
+                        .onChange(of: viewModel.filterOption) { _, _ in
+                            viewModel.syncSelectionWithVisibleApps()
                         }
                     }
                 }
-                .frame(width: max(250, geometry.size.width * 0.3)) // 30% width but min 250
+                .frame(width: max(260, geometry.size.width * 0.3))
                 .background(reduceTransparency ? Color(NSColor.controlBackgroundColor) : Color.clear)
                 .background(.ultraThinMaterial)
 
@@ -380,117 +544,127 @@ struct UninstallerView: View {
     }
 
     private var dropZoneView: some View {
-        VStack(spacing: 20) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 24)
-                    .strokeBorder(style: StrokeStyle(lineWidth: 3, dash: [10]))
-                    .foregroundColor(isTargeted ? .accentColor : .secondary.opacity(0.3))
-                    .background(
-                        RoundedRectangle(cornerRadius: 24)
-                            .fill(isTargeted ? Color.accentColor.opacity(0.1) : Color.clear)
-                    )
-                
-                VStack(spacing: 12) {
+        VStack {
+            Spacer()
+            VStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                        .fill(Color.accentColor)
+                        .frame(width: 60, height: 60)
+                        .shadow(color: Color.accentColor.opacity(0.45), radius: 12, x: 0, y: 4)
                     Image(systemName: "square.and.arrow.down")
-                        .font(.system(size: 40, weight: .light))
-                        .foregroundColor(isTargeted ? .accentColor : .secondary)
-                    
-                    Text("uninstaller_drag_drop".localized)
-                        .font(.headline)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal)
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(.white)
                 }
+
+                Text("uninstaller_drop_title".localized)
+                    .font(.title2.weight(.bold))
+
+                Text("uninstaller_drop_subtitle".localized)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 420)
+
+                Button("uninstaller_choose_app".localized) {
+                    chooseAppBundle()
+                }
+                .secondaryGlassButtonStyle()
             }
-            .frame(maxWidth: 400, maxHeight: 300)
-            .padding(40)
-            .scaleEffect(isTargeted ? 1.05 : 1.0)
-            .animation(.spring(), value: isTargeted)
-            
-            Text("uninstaller_or_select".localized)
-                .font(.caption2)
-                .fontWeight(.bold)
-                .foregroundColor(.secondary.opacity(0.6))
-                .tracking(1)
+            .frame(maxWidth: 520)
+            .padding(.vertical, 36)
+            .padding(.horizontal, 24)
+            .background(
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(isTargeted ? Color.accentColor.opacity(0.08) : Color(NSColor.controlBackgroundColor).opacity(0.55))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .strokeBorder(
+                        isTargeted ? Color.accentColor : Color.secondary.opacity(0.35),
+                        style: StrokeStyle(lineWidth: 1, dash: [5, 4])
+                    )
+            )
+            .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
+                guard let provider = providers.first else { return false }
+                _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                    guard let url, url.pathExtension == "app" else { return }
+                    Task { @MainActor in
+                        viewModel.dropApp(at: url, mode: settings.uninstallerScanMode)
+                    }
+                }
+                return true
+            }
+            Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onDrop(of: [.fileURL], isTargeted: $isTargeted) { providers in
-            guard let provider = providers.first else { return false }
-            _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                guard let url = url, url.pathExtension == "app" else { return }
-                Task { @MainActor in
-                    viewModel.dropApp(at: url, mode: settings.uninstallerScanMode)
-                }
-            }
-            return true
+        .padding(24)
+    }
+
+    private func chooseAppBundle() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = false
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [.application]
+        panel.prompt = "select".localized
+        if panel.runModal() == .OK, let url = panel.url, url.pathExtension == "app" {
+            viewModel.dropApp(at: url, mode: settings.uninstallerScanMode)
         }
     }
 
     private func appDetailView(_ app: UninstallerService.AppInfo) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                // Header
-                AppDetailHeaderView(
-                    app: app,
-                    settings: settings,
-                    onOpenPrivacy: navigateToPrivacy,
-                    badges: {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 8) { badges(for: app) }
-                            VStack(alignment: .leading, spacing: 8) { badges(for: app) }
-                        }
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        AppDetailHeaderView(
+                            app: app,
+                            settings: settings,
+                            onOpenPrivacy: navigateToPrivacy,
+                            badges: {
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(spacing: 8) { badges(for: app) }
+                                    VStack(alignment: .leading, spacing: 8) { badges(for: app) }
+                                }
+                            }
+                        )
+                        .id(app.id)
+
+                        AppMetadataSection(bundleID: app.bundleID)
                     }
-                )
-                .id(app.id)
+                    .padding(14)
+                    .glassCard(cornerRadius: 12)
 
-                AppMetadataSection(bundleID: app.bundleID)
-                
-                Divider()
-
-                if app.isGrouped {
-                    multiVersionSection(app)
-                    Divider()
-                }
-
-                if settings.showRelatedFiles {
-                    if app.scanState != .deepScanned {
-                        HStack(spacing: 8) {
-                            ProgressView().controlSize(.small)
-                            Text("uninstaller.progress.discovering".localized)
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                        }
-                        .padding(.vertical, 4)
-                    } else {
-                        relatedFilesSection(app)
-
-                        if !app.developerComponents.isEmpty {
-                            developerComponentsSection(app)
-                        }
+                    if app.isGrouped {
+                        multiVersionSection(app)
                     }
-                }
-                
-                Spacer()
-                    .frame(height: 8)
-                
-                // Action Area
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .bottom) {
-                        actionInfo
-                        Spacer()
-                        actionButton(for: app)
-                    }
-                    VStack(alignment: .trailing, spacing: 12) {
-                        HStack {
-                            actionInfo
-                            Spacer()
+
+                    if settings.showRelatedFiles {
+                        if app.scanState != .deepScanned {
+                            HStack(spacing: 8) {
+                                ProgressView().controlSize(.small)
+                                Text("uninstaller_discovering_related".localized)
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+                            }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .glassCard(cornerRadius: 12)
+                        } else {
+                            relatedFilesSection(app)
+
+                            if !app.developerComponents.isEmpty {
+                                developerComponentsSection(app)
+                            }
                         }
-                        actionButton(for: app)
                     }
                 }
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
+
+            stickyActionBar(for: app)
         }
     }
 
@@ -613,48 +787,90 @@ struct UninstallerView: View {
         }
     }
 
-    private var actionInfo: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if settings.bypassTrashOnUninstall {
-                Label("uninstaller_action_info_perm".localized, systemImage: "exclamationmark.triangle.fill")
+    private func stickyActionBar(for app: UninstallerService.AppInfo) -> some View {
+        let sizeToReclaim = settings.showRelatedFiles ? app.totalSize : app.size
+        let relatedSelected = displayedRelatedFiles(for: app).filter(\.isSelected).count
+            + displayedDeveloperComponents(for: app).filter(\.isSelected).count
+        return UninstallerStickyBar {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(settings.bypassTrashOnUninstall
+                     ? "uninstaller_badge_permanent".localized
+                     : "uninstaller_badge_reversible".localized)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(settings.bypassTrashOnUninstall ? Color.orange : Color.green)
+                    .padding(.horizontal, 7)
+                    .padding(.vertical, 2)
+                    .background(
+                        Capsule().fill((settings.bypassTrashOnUninstall ? Color.orange : Color.green).opacity(0.14))
+                    )
+                Text(String(format: "uninstaller_reclaim_amount".localized, sizeToReclaim.formattedByteCount()))
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                Text(footerSubtitle(for: app, relatedSelected: relatedSelected))
                     .font(.caption)
-                    .foregroundColor(.orange)
-                Text("uninstaller_action_info_perm_sub".localized)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+        } trailing: {
+            VStack(alignment: .trailing, spacing: 5) {
+                HStack(spacing: 8) {
+                    Button {
+                        showingResetDataInfo.toggle()
+                    } label: {
+                        Image(systemName: "info.circle")
+                            .font(.body)
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("uninstaller_reset_data".localized)
+                    .popover(isPresented: $showingResetDataInfo, arrowEdge: .top) {
+                        Text(resetDataHelp)
+                            .font(.callout)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(width: 280, alignment: .leading)
+                            .padding(12)
+                    }
+
+                    Button("uninstaller_reset_data".localized) {
+                        showingResetConfirmation = true
+                    }
+                    .rowButtonStyle(prominent: false, tint: .orange)
+                    .disabled(viewModel.isUninstalling || app.relatedFiles.filter(\.isSelected).isEmpty)
+
+                    Button {
+                        showingConfirmation = true
+                    } label: {
+                        Label("uninstaller_button_uninstall_short".localized, systemImage: "trash")
+                    }
+                    .rowButtonStyle(prominent: true, tint: .red)
+                    .disabled(viewModel.isUninstalling)
+                }
+
+                Text("uninstaller_reset_data_caption".localized)
                     .font(.caption2)
-                    .foregroundColor(.secondary.opacity(0.8))
-            } else {
-                Label("uninstaller_action_info_trash".localized, systemImage: "arrow.uturn.backward.circle")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                Text("uninstaller_action_info_trash_sub".localized)
-                    .font(.caption2)
-                    .foregroundColor(.secondary.opacity(0.8))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(maxWidth: 420, alignment: .trailing)
             }
         }
     }
 
-    private func actionButton(for app: UninstallerService.AppInfo) -> some View {
-        let sizeToReclaim = settings.showRelatedFiles ? app.totalSize : app.size
-        return VStack(alignment: .trailing, spacing: 8) {
-            Text(String(format: "uninstaller_space_reclaim".localized, ByteCountFormatter.localizedString(fromByteCount: sizeToReclaim, countStyle: .file)))
-                .font(.headline)
-            
-            Button(action: { showingConfirmation = true }) {
-                HStack(spacing: 8) {
-                    if viewModel.isUninstalling {
-                        ProgressView()
-                            .controlSize(.small)
-                    }
-                    Text(viewModel.isUninstalling ? "uninstaller_uninstalling".localized : "uninstaller_button_uninstall".localized)
-                        .font(.headline)
-                }
-                .frame(maxWidth: 300)
-                .frame(height: 32)
-            }
-            .rowButtonStyle(prominent: true, tint: .red)
-            .controlSize(.large)
-            .disabled(viewModel.isUninstalling)
+    private func footerSubtitle(for app: UninstallerService.AppInfo, relatedSelected: Int) -> String {
+        let appSize = app.size.formattedByteCount()
+        if !settings.showRelatedFiles {
+            return "uninstaller_footer_bundle_only".localized
         }
+        if relatedSelected == 0 {
+            return String(format: "uninstaller_footer_app_only".localized, appSize)
+        }
+        return String(format: "uninstaller_footer_app_plus_related".localized, appSize, Int64(relatedSelected))
+    }
+
+    private var resetDataHelp: String {
+        settings.bypassTrashOnUninstall
+            ? "uninstaller_reset_data_help_perm".localized
+            : "uninstaller_reset_data_help_trash".localized
     }
 
     private func displayedRelatedFiles(for app: UninstallerService.AppInfo) -> [UninstallerService.RelatedFile] {
@@ -749,7 +965,6 @@ struct UninstallerView: View {
         let grouped = Dictionary(grouping: displayFiles) { $0.confidence }
         let allTiers = ConfidenceTier.allCases.filter { $0 != .ignore }.sorted(by: >)
         let visibleTiers = allTiers
-        let selectedCount = displayFiles.filter(\.isSelected).count
         return VStack(alignment: .leading, spacing: 8) {
             if displayFiles.contains(where: \.isBrowserData) {
                 Label("uninstaller_browser_data_warning".localized, systemImage: "exclamationmark.shield.fill")
@@ -758,63 +973,81 @@ struct UninstallerView: View {
                     .padding(10)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Color.orange.opacity(0.1)))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10)
+                            .strokeBorder(Color.orange.opacity(0.28), lineWidth: 1)
+                    )
             }
             ForEach(visibleTiers, id: \.self) { tier in
                 let files = grouped[tier] ?? []
                 if !files.isEmpty {
-                    DisclosureGroup(
-                        isExpanded: Binding(
-                            get: { viewModel.expandedConfidenceTiers.contains(tier) },
-                            set: { expanded in
-                                if expanded {
-                                    viewModel.expandedConfidenceTiers.insert(tier)
-                                } else {
-                                    viewModel.expandedConfidenceTiers.remove(tier)
-                                }
-                            }
+                    relatedTierCard(app: app, tier: tier, files: files)
+                }
+            }
+        }
+        .onAppear {
+            if let possible = grouped[.possible], possible.contains(where: \.isSelected) {
+                viewModel.expandedConfidenceTiers.insert(.possible)
+            }
+        }
+    }
+
+    private func relatedTierCard(app: UninstallerService.AppInfo, tier: ConfidenceTier, files: [UninstallerService.RelatedFile]) -> some View {
+        let selected = files.filter(\.isSelected)
+        let selectedSize = selected.reduce(Int64(0)) { $0 + $1.size }
+        let expanded = viewModel.expandedConfidenceTiers.contains(tier)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Button {
+                    if expanded {
+                        viewModel.expandedConfidenceTiers.remove(tier)
+                    } else {
+                        viewModel.expandedConfidenceTiers.insert(tier)
+                    }
+                } label: {
+                    Image(systemName: expanded ? "chevron.down" : "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 14)
+                }
+                .buttonStyle(.plain)
+
+                TriStateCheckbox(value: .from(selected: selected.count, total: files.count)) {
+                    viewModel.setRelatedFilesSelection(in: app, tier: tier, selected: selected.count != files.count)
+                }
+
+                ConfidenceBadgeView(tier: tier)
+
+                Spacer()
+
+                Text(String(format: "uninstaller_tier_selected_summary".localized, Int64(selected.count), Int64(files.count), selectedSize.formattedByteCount()))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+
+            if expanded {
+                Divider()
+                VStack(spacing: 0) {
+                    ForEach(Array(files.enumerated()), id: \.element.id) { index, file in
+                        RelatedFileRow(
+                            file: file,
+                            appName: app.name,
+                            settings: settings,
+                            formatter: formatter,
+                            versionBadge: versionBadgeText(for: file.url, in: app),
+                            onToggle: { viewModel.toggleSelection(file, in: app) }
                         )
-                    ) {
-                        VStack(spacing: 0) {
-                            ForEach(Array(files.enumerated()), id: \.element.id) { index, file in
-                                RelatedFileRow(
-                                    file: file,
-                                    appName: app.name,
-                                    settings: settings,
-                                    formatter: formatter,
-                                    versionBadge: versionBadgeText(for: file.url, in: app),
-                                    onToggle: { viewModel.toggleSelection(file, in: app) }
-                                )
-                                if index < files.count - 1 {
-                                    Divider()
-                                        .opacity(0.2)
-                                }
-                            }
+                        if index < files.count - 1 {
+                            Divider().opacity(0.2)
                         }
-                        .glassCard(cornerRadius: 12)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: tierIcon(tier))
-                                .font(.system(size: 11, weight: .semibold))
-                            Text(tier.displayKey.localized)
-                                .font(.caption)
-                                .fontWeight(.semibold)
-                        }
-                        .foregroundColor(tierColor(tier))
                     }
                 }
             }
-            if selectedCount > 0 {
-                let tierLabels = allTiers.compactMap { t -> String? in
-                    let count = grouped[t]?.count ?? 0
-                    guard count > 0 else { return nil }
-                    return "\(count) \(t.displayKey.localized)"
-                }.joined(separator: ", ")
-                Text(String(format: "uninstaller.footer.summary".localized, Int64(selectedCount), tierLabels))
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
-                    .padding(.top, 4)
-            }
         }
+        .glassCard(cornerRadius: 12)
     }
 
     private func tierIcon(_ tier: ConfidenceTier) -> String {
@@ -853,7 +1086,7 @@ struct UninstallerView: View {
                         Toggle("", isOn: Binding(
                             get: { component.isSelected },
                             set: { newValue in
-                                viewModel.toggleDeveloperComponent(in: app, at: index, value: newValue)
+                                viewModel.toggleDeveloperComponent(in: app, componentID: component.id, value: newValue)
                             }
                         ))
                         .toggleStyle(.checkbox)
@@ -905,7 +1138,7 @@ struct UninstallerView: View {
                     .font(.caption2)
                     .foregroundColor(.secondary)
                 Spacer()
-                Button("uninstaller_open_cleanup".localized) {
+                Button("uninstaller_open_cleanup_chevron".localized) {
                     navigateToCleanup()
                 }
                 .rowButtonStyle()
@@ -976,6 +1209,7 @@ struct AppRowView: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 4)
         .opacity(isUnscannable ? 0.5 : 1.0)
     }
@@ -1075,6 +1309,7 @@ struct RelatedFileRow: View {
                         .foregroundColor(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .latinTechnicalText()
                 }
 
                 Spacer()
@@ -1091,18 +1326,18 @@ struct RelatedFileRow: View {
                 Button {
                     NSWorkspace.shared.activateFileViewerSelecting([file.url])
                 } label: {
-                    Image(systemName: "arrow.up.forward.app")
-                        .foregroundColor(.accentColor)
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("uninstaller_show_in_finder".localized)
+                .help("uninstaller_reveal_in_finder".localized)
 
                 Text(ByteCountFormatter.localizedString(fromByteCount: file.size, countStyle: .file))
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
             
-            if isExpanded {
+            if isExpanded && settings.enableAI && AIExplanationService.shared.availabilityState(for: settings.language.locale).isAvailable {
                 VStack(alignment: .leading, spacing: 4) {
                     Divider().padding(.vertical, 4)
                     HStack(alignment: .top, spacing: 6) {
@@ -1266,6 +1501,8 @@ struct AppDetailHeaderView<BadgeContent: View>: View {
     @State private var errorMessage: String? = nil
     @State private var tccSummary: TCCAppPermissionSummary? = nil
     @State private var showAllTCCPermissions = false
+    @State private var isExplainHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -1294,13 +1531,35 @@ struct AppDetailHeaderView<BadgeContent: View>: View {
                                 .background(Capsule().fill(Color.orange.opacity(0.15)))
                         }
                         
-                        AIExplainButton(isExpanded: isExpanded, isEnabledSetting: settings.enableAI) {
-                            withAnimation(.spring()) {
-                                isExpanded.toggle()
+                        if settings.enableAI && AIExplanationService.shared.availabilityState(for: settings.language.locale).isAvailable {
+                            Button {
+                                withAnimation(.spring()) {
+                                    isExpanded.toggle()
+                                }
+                                if isExpanded && aiExplanation.isEmpty && !isGenerating {
+                                    generateAIExplanation()
+                                }
+                            } label: {
+                                Label("uninstaller_explain".localized, systemImage: "sparkles")
+                                    .font(.caption)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .foregroundStyle(isExplainHovered ? Color.accentColor : Color.secondary)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 3)
+                                    .background(
+                                        Capsule()
+                                            .fill(Color.accentColor.opacity(isExplainHovered ? 0.12 : 0))
+                                    )
+                                    .scaleEffect(isExplainHovered && !reduceMotion ? 1.04 : 1)
                             }
-                            if isExpanded && aiExplanation.isEmpty && !isGenerating {
-                                generateAIExplanation()
+                            .buttonStyle(.plain)
+                            .padding(.leading, 8)
+                            .onHover { hovering in
+                                isExplainHovered = hovering
                             }
+                            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isExplainHovered)
+                            .help("uninstaller_explain_with_ai".localized)
                         }
                     }
                     
@@ -1321,7 +1580,7 @@ struct AppDetailHeaderView<BadgeContent: View>: View {
                 tccPermissionSection(bundleID: bundleID, summary: tccSummary, onOpenPrivacy: onOpenPrivacy)
             }
             
-            if isExpanded {
+            if isExpanded && settings.enableAI && AIExplanationService.shared.availabilityState(for: settings.language.locale).isAvailable {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(alignment: .top, spacing: 6) {
                         Image(systemName: "sparkles")
@@ -1388,7 +1647,7 @@ struct AppDetailHeaderView<BadgeContent: View>: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Button("privacy_uninstaller_manage".localized) {
+                Button("uninstaller_manage_privacy".localized) {
                     onOpenPrivacy(bundleID)
                 }
                 .buttonStyle(.link)
@@ -1453,7 +1712,7 @@ struct AppDetailHeaderView<BadgeContent: View>: View {
         let helpParts: [String] = [
             "\(entry.service.localizedTitle): \(entry.authStatus.localizedTitle)",
             entry.scope.localizedTitle,
-            entry.lastModified.map { String(format: "privacy_tcc_last_modified".localized, $0.formatted(date: .abbreviated, time: .shortened)) }
+            entry.lastModified.map { String(format: "privacy_tcc_last_modified".localized, $0.formattedLocalized(date: .abbreviated, time: .shortened)) }
         ].compactMap { $0 }
 
         return HStack(spacing: 5) {

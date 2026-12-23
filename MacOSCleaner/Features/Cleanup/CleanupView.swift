@@ -1,26 +1,39 @@
+import AppKit
 import SwiftUI
 import Synchronization
 
 public struct CleanupView: View {
     let viewModel: CleanupViewModel
-    let scanLimited: Bool
+    @Bindable var permissionsManager: PermissionsManager
+    var onOpenTrashSettings: (() -> Void)?
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.colorScheme) private var colorScheme
     @State private var showLogs = false
     @State private var showCopiedHint = false
+    @State private var copyHintTask: Task<Void, Never>?
     @State private var scrollTaskBox = ScrollTaskBox()
 
     private var shouldShowFooter: Bool {
         viewModel.state == .preview || (viewModel.settings.isDebugMode && !viewModel.scriptLogs.isEmpty)
     }
+
+    private var scanLimited: Bool {
+        !permissionsManager.hasFullDiskAccess
+    }
     
-    public init(viewModel: CleanupViewModel, scanLimited: Bool = false) {
+    public init(
+        viewModel: CleanupViewModel,
+        permissionsManager: PermissionsManager = PermissionsManager(),
+        onOpenTrashSettings: (() -> Void)? = nil
+    ) {
         self.viewModel = viewModel
-        self.scanLimited = scanLimited
+        self.permissionsManager = permissionsManager
+        self.onOpenTrashSettings = onOpenTrashSettings
     }
     
     public var body: some View {
         VStack(spacing: 0) {
-            if scanLimited {
+            if scanLimited && viewModel.state != .idle {
                 incompleteScanBanner
             }
             if viewModel.settings.isDebugMode && showLogs && !viewModel.scriptLogs.isEmpty && viewModel.state != .failed {
@@ -58,27 +71,37 @@ public struct CleanupView: View {
             }
         }
         .onAppear {
+            permissionsManager.refresh()
             if viewModel.settings.enableAI {
                 AIExplanationService.shared.prewarm()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            permissionsManager.refresh()
         }
     }
     
     @ViewBuilder
     private var incompleteScanBanner: some View {
-        Label("scan_incomplete_without_fda".localized, systemImage: "exclamationmark.triangle")
-            .font(.callout)
-            .foregroundStyle(.orange)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+        FullDiskAccessBanner(
+            subtitle: "duplicate_fda_skipped_results".localized,
+            compact: true
+        ) {
+            permissionsManager.openFullDiskAccessSettings()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
     }
 
     @ViewBuilder
     private var content: some View {
         switch viewModel.state {
         case .idle:
-            idleView
+            CleanupIdleView(
+                viewModel: viewModel,
+                permissionsManager: permissionsManager,
+                onOpenTrashSettings: onOpenTrashSettings
+            )
         case .scanning:
             progressView(title: "cleanup_scanning".localized, subtitle: viewModel.stepTitle)
         case .preview:
@@ -110,251 +133,6 @@ public struct CleanupView: View {
                 action: { viewModel.reset() }
             )
         }
-    }
-    
-    @ViewBuilder
-    private var idleView: some View {
-        @Bindable var vm = viewModel
-
-        ScrollView {
-            VStack(spacing: 24) {
-                // Hero
-                VStack(spacing: 6) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 22, weight: .semibold))
-                            .foregroundStyle(.tint)
-
-                        Text("cleanup_ready".localized)
-                            .font(.title2)
-                            .fontWeight(.semibold)
-                    }
-
-                    Text("cleanup_ready_sub".localized)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 440)
-                }
-                .padding(.top, 16)
-
-                // Central options container
-                VStack(alignment: .leading, spacing: 14) {
-                    // Section 1: Base cleanup (default, always active)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("cleanup_base_section_title".localized)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(.secondary.opacity(0.8))
-
-                        HStack(spacing: 8) {
-                            baseCleanupPill(title: "cleanup_base_system_cache".localized, icon: "internaldrive")
-                            baseCleanupPill(title: "cleanup_base_app_logs".localized, icon: "doc.plaintext")
-                            baseCleanupPill(title: "cleanup_base_browser_cache".localized, icon: "globe")
-                            baseCleanupPill(title: "cleanup_base_trash".localized, icon: "trash", expands: true)
-                        }
-                    }
-
-                    Divider()
-                        .padding(.vertical, 2)
-
-                    // Section 2: Additional options (2-column compact grid with full-width bottom anchor)
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("cleanup_additional_options".localized)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(.secondary.opacity(0.8))
-
-                        let options = additionalOptions(vm: vm)
-                        let isOdd = options.count % 2 != 0
-                        let gridItems = isOdd ? Array(options.dropLast()) : options
-                        let bottomItem = isOdd ? options.last : nil
-
-                        LazyVGrid(columns: additionalOptionsColumns, spacing: 10) {
-                            ForEach(gridItems) { item in
-                                optionCell(for: item)
-                            }
-                        }
-
-                        if let bottomItem {
-                            optionCell(for: bottomItem)
-                        }
-                    }
-                }
-                .padding(16)
-                .glassCard(cornerRadius: 12)
-
-                // Start button
-                Button(action: { viewModel.startScan() }) {
-                    Text("cleanup_start_scan".localized)
-                        .font(.headline)
-                        .frame(maxWidth: 280)
-                        .frame(height: 32)
-                }
-                .rowButtonStyle(prominent: true)
-
-                Spacer()
-            }
-            .frame(maxWidth: 880)
-            .padding(.horizontal, 24)
-            .frame(maxWidth: .infinity)
-        }
-    }
-
-    private let additionalOptionsColumns = [
-        GridItem(.flexible(), spacing: 10),
-        GridItem(.flexible(), spacing: 10)
-    ]
-
-    private func additionalOptions(vm: CleanupViewModel) -> [CleanupOptionItem] {
-        [
-            CleanupOptionItem(
-                title: "cleanup_option_ds_store".localized,
-                subtitle: "cleanup_option_ds_store_sub".localized,
-                icon: "doc",
-                requiresAdmin: false,
-                binding: Binding(
-                    get: { vm.options.cleanDSStore },
-                    set: { vm.options.cleanDSStore = $0 }
-                )
-            ),
-            CleanupOptionItem(
-                title: "cleanup_option_tm_snapshots".localized,
-                subtitle: "cleanup_option_tm_snapshots_sub".localized,
-                icon: "clock.arrow.circlepath",
-                requiresAdmin: true,
-                binding: Binding(
-                    get: { vm.options.cleanTimeMachineSnapshots },
-                    set: { vm.options.cleanTimeMachineSnapshots = $0 }
-                )
-            )
-        ]
-    }
-
-    private func baseCleanupPill(title: String, icon: String, expands: Bool = false) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundColor(.green)
-
-            Image(systemName: icon)
-                .font(.system(size: 11))
-                .foregroundColor(.secondary)
-
-            Text(title)
-                .font(.system(size: 10.5, weight: .medium))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .truncationMode(.tail)
-                .fixedSize(horizontal: !expands, vertical: false)
-        }
-        .frame(maxWidth: expands ? .infinity : nil)
-        .padding(.vertical, 7)
-        .padding(.horizontal, 8)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color.white.opacity(0.04))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
-        )
-        .help(title)
-    }
-
-    private func optionCell(for item: CleanupOptionItem) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: item.icon)
-                .font(.system(size: 15))
-                .foregroundColor(item.isEnabled ? .accentColor : .secondary)
-                .frame(width: 20, height: 20)
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 5) {
-                    Text(item.title)
-                        .font(.system(size: 12, weight: .medium))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-
-                    if item.requiresAdmin {
-                        HStack(spacing: 3) {
-                            Image(systemName: "lock.fill")
-                                .font(.system(size: 8, weight: .bold))
-                            Text("cleanup_badge_password".localized)
-                                .font(.system(size: 9, weight: .semibold))
-                        }
-                        .foregroundColor(.orange)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 1.5)
-                        .background(
-                            Capsule()
-                                .fill(Color.orange.opacity(0.14))
-                        )
-                        .overlay(
-                            Capsule()
-                                .strokeBorder(Color.orange.opacity(0.30), lineWidth: 1)
-                        )
-                    }
-                }
-
-                Text(cleanSubtitle(for: item))
-                    .font(.system(size: 10))
-                    .foregroundColor(.secondary)
-                    .lineLimit(nil)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 4)
-
-            Toggle(isOn: item.binding) {
-                EmptyView()
-            }
-            .toggleStyle(.switch)
-            .scaleEffect(0.8)
-            .labelsHidden()
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(item.isEnabled ? Color.accentColor.opacity(0.06) : Color.white.opacity(0.03))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(item.isEnabled ? Color.accentColor.opacity(0.20) : Color.white.opacity(0.05), lineWidth: 1)
-        )
-        .contentShape(Rectangle())
-        .onTapGesture {
-            item.binding.wrappedValue.toggle()
-        }
-    }
-
-    private func cleanSubtitle(for item: CleanupOptionItem) -> String {
-        guard item.requiresAdmin else { return item.subtitle }
-        return item.subtitle
-            .replacingOccurrences(of: " (Requires password).", with: ".")
-            .replacingOccurrences(of: " (Requires password)", with: "")
-            .replacingOccurrences(of: "(Requires password)", with: "")
-            .replacingOccurrences(of: " (требуется пароль).", with: ".")
-            .replacingOccurrences(of: " (требуется пароль)", with: "")
-            .replacingOccurrences(of: "(требуется пароль)", with: "")
-            .replacingOccurrences(of: " (Passwort erforderlich).", with: ".")
-            .replacingOccurrences(of: " (Passwort erforderlich)", with: "")
-            .replacingOccurrences(of: " (Mot de passe requis).", with: ".")
-            .replacingOccurrences(of: " (Mot de passe requis)", with: "")
-            .replacingOccurrences(of: " (requiere contraseña).", with: ".")
-            .replacingOccurrences(of: " (requiere contraseña)", with: "")
-            .replacingOccurrences(of: " (richiede password).", with: ".")
-            .replacingOccurrences(of: " (richiede password)", with: "")
-            .replacingOccurrences(of: " (パスワードが必要).", with: ".")
-            .replacingOccurrences(of: " (パスワードが必要)", with: "")
-            .replacingOccurrences(of: " (Requer senha).", with: ".")
-            .replacingOccurrences(of: " (Requer senha)", with: "")
-            .replacingOccurrences(of: " (потрібен пароль).", with: ".")
-            .replacingOccurrences(of: " (потрібен пароль)", with: "")
-            .replacingOccurrences(of: "（需要密码）。", with: "。")
-            .replacingOccurrences(of: "（需要密码）", with: "")
-            .replacingOccurrences(of: " (需要密码)", with: "")
-            .trimmingCharacters(in: .whitespaces)
     }
     
     @ViewBuilder
@@ -475,7 +253,7 @@ public struct CleanupView: View {
                                         .foregroundStyle(.secondary)
                                         .frame(width: 20)
 
-                                    Text(item.label)
+                                    Text(item.displayLabel)
                                         .font(.subheadline)
                                         .lineLimit(1)
                                         .truncationMode(.middle)
@@ -516,7 +294,7 @@ public struct CleanupView: View {
                                             .padding(.top, 2)
 
                                         VStack(alignment: .leading, spacing: 2) {
-                                            Text(item.label)
+                                            Text(item.displayLabel)
                                                 .font(.subheadline)
                                             Text(item.reason)
                                                 .font(.caption)
@@ -544,6 +322,10 @@ public struct CleanupView: View {
                     restartRecommendationCard
                 }
 
+                if viewModel.showStarHint {
+                    starHintCard
+                }
+
                 HStack(spacing: 12) {
                     Button("dashboard_view_all_history".localized) {
                         openWindow(id: "cleanup-history")
@@ -565,6 +347,67 @@ public struct CleanupView: View {
             .padding(.horizontal, 24)
         }
         .transition(.opacity.combined(with: .scale(scale: 0.95)))
+        .onAppear { viewModel.presentStarHintIfFirstCleanup() }
+        .onChange(of: viewModel.state) { _, newState in
+            if newState != .completed {
+                viewModel.dismissStarHint()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var starHintCard: some View {
+        let accentColor: Color = colorScheme == .dark ? .yellow : .orange
+
+        HStack(alignment: .center, spacing: 14) {
+            Image(systemName: "star.fill")
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundStyle(accentColor)
+                .frame(width: 28, height: 28)
+
+            Text("cleanup_star_hint_body".localized)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 8)
+
+            Button {
+                if let url = URL(string: "https://github.com/AlexTkDev/MacOSCleaner") {
+                    NSWorkspace.shared.open(url)
+                }
+                viewModel.dismissStarHint()
+            } label: {
+                Text("about_star_github".localized)
+                    .font(.subheadline.weight(.medium))
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+            }
+            .rowButtonStyle(tint: accentColor)
+
+            Button {
+                viewModel.dismissStarHint()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("close".localized)
+            .help("close".localized)
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(accentColor.opacity(0.06))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(accentColor.opacity(0.18), lineWidth: 1)
+        )
     }
 
     @ViewBuilder
@@ -687,6 +530,17 @@ public struct CleanupView: View {
                 }
                 Spacer()
 
+                Picker("cleanup_large_threshold_label".localized, selection: Bindable(viewModel.settings).largeFileSizeThreshold) {
+                    ForEach(LargeFileSizeThreshold.allCases) { threshold in
+                        Text(threshold.localizedName).tag(threshold)
+                    }
+                }
+                .pickerStyle(.menu)
+                .frame(maxWidth: 140)
+                .onChange(of: viewModel.settings.largeFileSizeThreshold) { _, _ in
+                    viewModel.startScan()
+                }
+
                 Button(action: { viewModel.startScan() }) {
                     Label("cleanup_rescan".localized, systemImage: "arrow.clockwise")
                         .fontWeight(.medium)
@@ -742,7 +596,7 @@ public struct CleanupView: View {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
-                        Text(category.label)
+                        Text(category.displayLabel)
                             .font(.system(.subheadline, weight: .semibold))
                             .foregroundColor(.primary)
                         if isDevCategory(category.category) {
@@ -816,7 +670,7 @@ public struct CleanupView: View {
         switch risk {
         case .safe: return .green
         case .rebuildable: return .blue
-        case .userData: return .orange
+        case .userData: return .red
         case .protected: return .secondary
         }
     }
@@ -951,7 +805,10 @@ public struct CleanupView: View {
                         withAnimation {
                             showCopiedHint = true
                         }
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                        copyHintTask?.cancel()
+                        copyHintTask = Task {
+                            try? await Task.sleep(for: .seconds(2))
+                            guard !Task.isCancelled else { return }
                             withAnimation {
                                 showCopiedHint = false
                             }
@@ -965,6 +822,10 @@ public struct CleanupView: View {
                         .foregroundColor(showCopiedHint ? .green : .secondary)
                     }
                     .buttonStyle(.plain)
+                    .onDisappear {
+                        copyHintTask?.cancel()
+                        copyHintTask = nil
+                    }
                 }
             }
             
@@ -1008,6 +869,7 @@ struct CleanupFileRow: View {
     @State private var verdict: AIExplanationResult.Verdict? = nil
     @State private var isGenerating = false
     @State private var errorMessage: String? = nil
+    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -1029,11 +891,12 @@ struct CleanupFileRow: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.path ?? item.label)
+                    Text(item.path ?? item.displayLabel)
                         .font(.system(.caption, design: .monospaced))
-                        .foregroundColor(.primary)
+                        .foregroundColor(item.risk == .userData ? .red : .primary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .environment(\.layoutDirection, item.path == nil ? layoutDirection : .leftToRight)
 
                     if let date = item.modificationDate {
                         Text(date.formatted(.dateTime.day().month().year().locale(LanguageManager.shared.currentLocale)))
@@ -1166,34 +1029,4 @@ struct CleanupFileRow: View {
 
 private final class ScrollTaskBox {
     var task: Task<Void, Never>?
-}
-
-public struct CleanupOptionItem: Identifiable {
-    public let id: UUID
-    public let title: String
-    public let subtitle: String
-    public let icon: String
-    public let requiresAdmin: Bool
-    public var binding: Binding<Bool>
-
-    public var isEnabled: Bool {
-        get { binding.wrappedValue }
-        nonmutating set { binding.wrappedValue = newValue }
-    }
-
-    public init(
-        id: UUID = UUID(),
-        title: String,
-        subtitle: String,
-        icon: String,
-        requiresAdmin: Bool = false,
-        binding: Binding<Bool>
-    ) {
-        self.id = id
-        self.title = title
-        self.subtitle = subtitle
-        self.icon = icon
-        self.requiresAdmin = requiresAdmin
-        self.binding = binding
-    }
 }

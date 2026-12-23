@@ -144,7 +144,7 @@ final class AppIntentsTests: XCTestCase {
 
     func test_shortcutsProvider_containsAllIntents() {
         let shortcuts = MacOSCleanerShortcuts.appShortcuts
-        XCTAssertEqual(shortcuts.count, 5, "MacOSCleanerShortcuts should define 5 shortcuts")
+        XCTAssertEqual(shortcuts.count, 6, "MacOSCleanerShortcuts should define 6 shortcuts")
     }
 
     // MARK: - CustomSiriCommand & AppSettings Synchronization

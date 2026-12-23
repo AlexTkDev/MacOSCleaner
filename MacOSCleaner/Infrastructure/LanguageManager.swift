@@ -85,6 +85,15 @@ public final class LanguageManager: @unchecked Sendable {
         return nil
     }
 
+    /// Every bundled translation of `key`. Lets stored labels be matched after a language switch.
+    static func allTranslations(of key: String) -> Set<String> {
+        Set(AppLanguage.allCases.compactMap { language in
+            guard let bundle = localizationBundle(for: language.rawValue, in: .main) else { return nil }
+            let value = bundle.localizedString(forKey: key, value: "\u{0}", table: nil)
+            return value == "\u{0}" ? nil : value
+        })
+    }
+
     public func localizedString(_ key: String) -> String {
         let selected = bundle
         let value = selected.localizedString(forKey: key, value: "\u{0}", table: nil)

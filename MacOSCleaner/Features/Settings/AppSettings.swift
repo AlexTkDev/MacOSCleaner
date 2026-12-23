@@ -102,6 +102,22 @@ public enum RefreshInterval: String, CaseIterable, Identifiable {
     }
 }
 
+public enum LargeFileSizeThreshold: Int64, CaseIterable, Identifiable, Sendable {
+    case mb50 = 52_428_800
+    case mb100 = 104_857_600
+    case mb500 = 524_288_000
+
+    public var id: Int64 { rawValue }
+
+    public var localizedName: String {
+        switch self {
+        case .mb50: return "cleanup_large_threshold_50".localized
+        case .mb100: return "cleanup_large_threshold_100".localized
+        case .mb500: return "cleanup_large_threshold_500".localized
+        }
+    }
+}
+
 public enum ScanMode: String, CaseIterable, Identifiable, Sendable {
     case safe
     case balanced
@@ -156,6 +172,8 @@ public enum ProjectArtifactsAgeLimit: Int, CaseIterable, Identifiable, Sendable 
 
 public enum SettingsNavigationTarget: Equatable, Sendable {
     case cleanupScanPerformance
+    case cleanupTrash
+    case uninstallerScanMode
 }
 
 @MainActor
@@ -175,11 +193,13 @@ public final class AppSettings {
         static let automaticallyCheckForUpdates = "settings_automaticallyCheckForUpdates"
         static let processRefreshInterval = "settings_processRefreshInterval"
         static let processSortOption = "settings_processSortOption"
+        static let aiProcessIdleThreshold = "settings_aiProcessIdleThreshold"
         static let uninstallerScanMode = "settings_uninstallerScanMode"
         static let projectArtifactsOlderThanDays = "settings_projectArtifactsOlderThanDays"
         static let scanResourceMode = "settings_scanResourceMode"
         static let scanResourceModeAutoAssigned = "settings_scanResourceModeAutoAssigned"
         static let hasShownResourceModeBanner = "settings_hasShownResourceModeBanner"
+        static let hasShownStarHint = "starHintShown"
         static let enableAI = "settings_enableAI"
         static let enableSiri = "settings_enableSiri"
         static let enableShortcutsAndAutomator = "settings_enableShortcutsAndAutomator"
@@ -190,6 +210,8 @@ public final class AppSettings {
         static let enableEmptyTrashCommand = "settings_cmd_empty_trash"
         static let customSiriCommands = "settings_custom_siri_commands"
         static let isDebugMode = "settings_isDebugMode"
+        static let userExcludedPaths = UserScanExclusions.defaultsKey
+        static let largeFileSizeThreshold = "settings_largeFileSizeThreshold"
     }
 
     private let defaults: UserDefaults
@@ -198,6 +220,30 @@ public final class AppSettings {
 
     /// Transient navigation request (not persisted) used to jump directly to a settings section.
     public var pendingSettingsNavigation: SettingsNavigationTarget? = nil
+
+    public var userExcludedPaths: [String] = [] {
+        didSet {
+            let normalized = UserScanExclusions.normalize(userExcludedPaths)
+            if normalized != userExcludedPaths {
+                userExcludedPaths = normalized
+                return
+            }
+            UserScanExclusions.replace(normalized, defaults: defaults)
+        }
+    }
+
+    public func addUserExcludedPath(_ path: String) {
+        userExcludedPaths = UserScanExclusions.normalize(userExcludedPaths + [path])
+    }
+
+    public func removeUserExcludedPath(_ path: String) {
+        let key = UserScanExclusions.normalizeOne(path)
+        userExcludedPaths.removeAll { $0 == key }
+    }
+
+    public var largeFileSizeThreshold: LargeFileSizeThreshold = .mb100 {
+        didSet { defaults.set(largeFileSizeThreshold.rawValue, forKey: Keys.largeFileSizeThreshold) }
+    }
 
     public var recommendedResourceMode: ScanResourceMode {
         ScanResourceMode.recommended(for: hardwareProfile)
@@ -344,6 +390,10 @@ public final class AppSettings {
         didSet { defaults.set(hasShownResourceModeBanner, forKey: Keys.hasShownResourceModeBanner) }
     }
 
+    public var hasShownStarHint: Bool {
+        didSet { defaults.set(hasShownStarHint, forKey: Keys.hasShownStarHint) }
+    }
+
     /// Manual mode selection from Settings: clears the auto-assigned flag and suppresses the one-time banner.
     public func selectScanResourceMode(_ mode: ScanResourceMode) {
         scanResourceMode = mode
@@ -393,6 +443,12 @@ public final class AppSettings {
         }
     }
 
+    public var aiProcessIdleThreshold: AIProcessIdleThreshold {
+        didSet {
+            defaults.set(aiProcessIdleThreshold.rawValue, forKey: Keys.aiProcessIdleThreshold)
+        }
+    }
+
     // MARK: - Init
 
     public init(
@@ -427,6 +483,7 @@ public final class AppSettings {
             defaults.set(true, forKey: Keys.scanResourceModeAutoAssigned)
         }
         self.hasShownResourceModeBanner = defaults.bool(forKey: Keys.hasShownResourceModeBanner)
+        self.hasShownStarHint = defaults.bool(forKey: Keys.hasShownStarHint)
         policyCenter?.setConfiguredMode(resolvedResourceMode)
 
         self.bypassTrashOnUninstall = defaults.bool(forKey: Keys.bypassTrashOnUninstall)
@@ -435,8 +492,14 @@ public final class AppSettings {
         self.automaticallyCheckForUpdates = defaults.object(forKey: Keys.automaticallyCheckForUpdates) as? Bool ?? true
         self.processRefreshInterval = RefreshInterval(rawValue: defaults.string(forKey: Keys.processRefreshInterval) ?? "") ?? .manual
         self.processSortOption = ProcessSortOption(rawValue: defaults.string(forKey: Keys.processSortOption) ?? "") ?? .cpu
+        if let rawIdle = defaults.object(forKey: Keys.aiProcessIdleThreshold) as? Int,
+           let parsedIdle = AIProcessIdleThreshold(rawValue: rawIdle) {
+            self.aiProcessIdleThreshold = parsedIdle
+        } else {
+            self.aiProcessIdleThreshold = .hours4
+        }
         self.uninstallerScanMode = ScanMode(rawValue: defaults.string(forKey: Keys.uninstallerScanMode) ?? "") ?? .balanced
-        self.enableAI = defaults.object(forKey: Keys.enableAI) as? Bool ?? true
+        self.enableAI = defaults.object(forKey: Keys.enableAI) as? Bool ?? false
         self.enableSiri = defaults.object(forKey: Keys.enableSiri) as? Bool ?? true
         self.enableShortcutsAndAutomator = defaults.object(forKey: Keys.enableShortcutsAndAutomator) as? Bool ?? true
         self.enableDeveloperCachesCommand = defaults.object(forKey: Keys.enableDeveloperCachesCommand) as? Bool ?? true
@@ -471,6 +534,14 @@ public final class AppSettings {
         if self.showNotifications {
             NotificationManager.shared.requestAuthorization()
         }
+
+        self.userExcludedPaths = UserScanExclusions.normalize(defaults.stringArray(forKey: Keys.userExcludedPaths) ?? [])
+        UserScanExclusions.replace(self.userExcludedPaths, defaults: defaults)
+        if let stored = defaults.object(forKey: Keys.largeFileSizeThreshold) as? Int64
+            ?? (defaults.object(forKey: Keys.largeFileSizeThreshold) as? Int).map(Int64.init),
+           let threshold = LargeFileSizeThreshold(rawValue: stored) {
+            self.largeFileSizeThreshold = threshold
+        }
     }
 
     // MARK: - Reset
@@ -481,14 +552,17 @@ public final class AppSettings {
             Keys.autoScanOnStartup, Keys.emptyTrashDuringCleanup, Keys.bypassTrashOnUninstall,
             Keys.showRelatedFiles, Keys.removeFromDockOnUninstall, Keys.automaticallyCheckForUpdates,
             Keys.isDebugMode,
-            Keys.processRefreshInterval, Keys.processSortOption, Keys.uninstallerScanMode,
+            Keys.processRefreshInterval, Keys.processSortOption, Keys.aiProcessIdleThreshold, Keys.uninstallerScanMode,
             Keys.projectArtifactsOlderThanDays,
             Keys.scanResourceMode, Keys.scanResourceModeAutoAssigned, Keys.hasShownResourceModeBanner,
+            Keys.hasShownStarHint,
             Keys.enableAI, Keys.enableSiri, Keys.enableShortcutsAndAutomator,
             Keys.enableDeveloperCachesCommand, Keys.enableStorageStatusCommand,
             Keys.enableCleanCategoryCommand, Keys.enableScheduledCleanupCommand,
             Keys.enableEmptyTrashCommand,
             Keys.customSiriCommands,
+            Keys.userExcludedPaths,
+            Keys.largeFileSizeThreshold,
             "settings_emptyTrashImmediately",
             "settings_startupVendorPrefixes"
         ]
@@ -506,6 +580,7 @@ public final class AppSettings {
         scanResourceMode = recommended
         scanResourceModeAutoAssigned = true
         hasShownResourceModeBanner = false
+        hasShownStarHint = false
         bypassTrashOnUninstall = false
         showRelatedFiles = true
         removeFromDockOnUninstall = true
@@ -513,8 +588,9 @@ public final class AppSettings {
         isDebugMode = false
         processRefreshInterval = .manual
         processSortOption = .cpu
+        aiProcessIdleThreshold = .hours4
         uninstallerScanMode = .balanced
-        enableAI = true
+        enableAI = false
         enableSiri = true
         enableShortcutsAndAutomator = true
         enableDeveloperCachesCommand = true
@@ -523,6 +599,8 @@ public final class AppSettings {
         enableScheduledCleanupCommand = true
         enableEmptyTrashCommand = true
         customSiriCommands = CustomSiriCommand.makeDefaultCommands()
+        userExcludedPaths = []
+        largeFileSizeThreshold = .mb100
 
         LanguageManager.shared.setLanguage(.english)
     }

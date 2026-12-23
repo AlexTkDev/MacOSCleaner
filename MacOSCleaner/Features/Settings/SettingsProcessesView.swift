@@ -44,6 +44,20 @@ struct SettingsProcessesView: View {
                         }
                         .labelsHidden()
                     }
+
+                    SettingsDivider()
+
+                    SettingsLabeledControl(
+                        "settings_ai_idle_title".localized,
+                        subtitle: "settings_ai_idle_sub".localized
+                    ) {
+                        Picker("", selection: $settings.aiProcessIdleThreshold) {
+                            ForEach(AIProcessIdleThreshold.allCases) { threshold in
+                                Text(threshold.localizedName).tag(threshold)
+                            }
+                        }
+                        .labelsHidden()
+                    }
                 }
             }
         )

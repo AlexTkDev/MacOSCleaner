@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct SettingsCleanupView: View {
     @Bindable var settings: AppSettings
@@ -11,7 +12,10 @@ struct SettingsCleanupView: View {
                     scanPerformanceSection
                         .id("scanPerformance")
                     scanSection
+                        .id("uninstallerScanMode")
+                    exclusionsSection
                     deletionSection
+                        .id("emptyTrash")
                 }
                 .padding(20)
             }
@@ -25,9 +29,16 @@ struct SettingsCleanupView: View {
     }
 
     private func scrollIfRequested(proxy: ScrollViewProxy) {
-        guard settings.pendingSettingsNavigation == .cleanupScanPerformance else { return }
+        let target: String?
+        switch settings.pendingSettingsNavigation {
+        case .cleanupScanPerformance: target = "scanPerformance"
+        case .cleanupTrash: target = "emptyTrash"
+        case .uninstallerScanMode: target = "uninstallerScanMode"
+        case nil: target = nil
+        }
+        guard let target else { return }
         withAnimation(.easeInOut(duration: 0.2)) {
-            proxy.scrollTo("scanPerformance", anchor: .top)
+            proxy.scrollTo(target, anchor: .top)
         }
         settings.pendingSettingsNavigation = nil
     }
@@ -252,6 +263,18 @@ struct SettingsCleanupView: View {
                         )
                     }
 
+                    SettingsLabeledControl(
+                        "cleanup_large_threshold_label".localized,
+                        subtitle: "cleanup_large_threshold_sub".localized
+                    ) {
+                        GlassPillPicker(
+                            items: LargeFileSizeThreshold.allCases,
+                            selection: $settings.largeFileSizeThreshold,
+                            surface: .content,
+                            label: { $0.localizedName }
+                        )
+                    }
+
                     SettingsDivider()
 
                     SettingsToggleRow(
@@ -262,6 +285,84 @@ struct SettingsCleanupView: View {
                 }
             }
         )
+    }
+
+    private var exclusionsSection: some View {
+        GlassCard(
+            header: {
+                SettingsSectionHeader(
+                    "settings_scan_exclusions_title".localized,
+                    subtitle: "settings_scan_exclusions_sub".localized,
+                    iconName: "folder.badge.minus",
+                    iconColor: .orange
+                )
+            },
+            content: {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 8) {
+                        Button("settings_scan_exclusions_add".localized) {
+                            addExclusionFolder()
+                        }
+                        .rowButtonStyle(prominent: true, tint: .accentColor)
+
+                        Menu("settings_scan_exclusions_presets".localized) {
+                            ForEach(Self.partialFDAPresets, id: \.self) { path in
+                                Button(path) {
+                                    settings.addUserExcludedPath(path)
+                                }
+                            }
+                        }
+                    }
+
+                    if settings.userExcludedPaths.isEmpty {
+                        Text("settings_scan_exclusions_empty".localized)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(settings.userExcludedPaths, id: \.self) { path in
+                            HStack {
+                                Text(path)
+                                    .font(.caption.monospaced())
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                Spacer()
+                                Button {
+                                    settings.removeUserExcludedPath(path)
+                                } label: {
+                                    Image(systemName: "minus.circle.fill")
+                                        .foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                                .help("settings_scan_exclusions_remove".localized)
+                            }
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    private static var partialFDAPresets: [String] {
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return [
+            FDAScope.mail.rootPath(homeDirectory: home),
+            FDAScope.messages.rootPath(homeDirectory: home),
+            FDAScope.iosBackups.rootPath(homeDirectory: home),
+            FDAScope.appContainers.rootPath(homeDirectory: home),
+        ]
+    }
+
+    private func addExclusionFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = true
+        panel.prompt = "settings_scan_exclusions_add".localized
+        if panel.runModal() == .OK {
+            for url in panel.urls {
+                settings.addUserExcludedPath(url.path)
+            }
+        }
     }
 
     private var deletionSection: some View {

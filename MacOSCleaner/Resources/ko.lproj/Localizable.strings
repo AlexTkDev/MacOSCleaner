@@ -138,7 +138,7 @@
 "about_website" = "웹사이트";
 "about_star_github" = "GitHub에서 별표 주기 ⭐";
 "settings_about_star_github" = "GitHub에서 별표 주기 ⭐";
-"about_copyright" = "© 2026 AlexTkDev. All rights reserved.";
+"about_copyright" = "© 2027 AlexTkDev. All rights reserved.";
 "about_orcid" = "ORCID 0009-0002-8907-5406";
 
 /* Dashboard View */
@@ -321,16 +321,16 @@
 "cleanup_rescan" = "다시 스캔";
 "cleanup_cleaning" = "정리 중…";
 "cleanup_ready" = "정리 준비됨";
-"cleanup_ready_sub" = "안전하게 제거할 수 있는 캐시와 임시 파일을 찾으려면 시스템을 스캔하세요.";
-"cleanup_base_section_title" = "기본 정리 (기본값)";
+"cleanup_ready_sub" = "안전하게 제거할 수 있는 캐시, 로그, 임시 파일을 찾도록 시스템을 스캔하세요";
+"cleanup_base_section_title" = "기본 정리 · 기본값";
 "cleanup_base_system_cache" = "시스템 캐시";
 "cleanup_base_app_logs" = "앱 로그";
 "cleanup_base_browser_cache" = "브라우저 캐시";
-"cleanup_base_trash" = "휴지통 (설정에서 켠 경우)";
+"cleanup_base_trash" = "휴지통";
 "cleanup_badge_password" = "암호";
-"cleanup_additional_options" = "추가 정리 옵션";
+"cleanup_additional_options" = "추가 옵션";
 "cleanup_option_ds_store" = ".DS_Store 파일 정리";
-"cleanup_option_ds_store_sub" = "디렉터리에 시스템이 만든 메타데이터 파일을 제거합니다.";
+"cleanup_option_ds_store_sub" = "폴더에서 macOS 메타데이터 파일을 제거합니다";
 "cleanup_option_maven" = "Maven 저장소 정리 (~/.m2/repository)";
 "cleanup_option_maven_sub" = "내려받은 Maven 의존성을 제거합니다. 다음 빌드 때 다시 받습니다.";
 "cleanup_option_modcache" = "Go 모듈 캐시 정리 (GOMODCACHE)";
@@ -437,10 +437,10 @@
 "uninstaller_tab_apps" = "앱";
 "uninstaller_tab_leftovers" = "잔여 파일";
 "uninstaller_leftovers_hero_title" = "남은 파일 스캔";
-"uninstaller_leftovers_hero_subtitle" = "제거된 앱이 남긴 캐시, 환경설정, 지원 파일을 찾아 제거합니다.";
+"uninstaller_leftovers_hero_subtitle" = "제거된 앱이 남긴 캐시, 환경설정, 지원 파일을 찾아 삭제합니다";
 "uninstaller_start_leftover_scan" = "잔여 파일 스캔";
 "uninstaller_scanning_leftovers" = "남은 파일 스캔 중…";
-"uninstaller_no_leftovers_title" = "잔여 파일 없음";
+"uninstaller_no_leftovers_title" = "남은 파일을 찾지 못했습니다";
 "uninstaller_no_leftovers_subtitle" = "시스템에 고아 앱 잔여 파일이 없습니다.";
 "uninstaller_leftovers_found_count" = "잔여 항목 %lld개 발견";
 "uninstaller_filter_all" = "전체";
@@ -453,6 +453,8 @@
 "uninstaller_evidence_why_flagged" = "왜 표시되었나요?";
 "uninstaller_leftovers_cleaned_notification" = "잔여 항목 %lld개 정리 (%@ 확보)";
 "orphaned_cleanup_failed_count" = "잔여 항목 %lld개를 제거하지 못했습니다.";
+"orphaned_cleanup_requires_admin" = "\"%@\"은(는) 시스템 위치에 있어 관리자 권한이 필요합니다.";
+"uninstaller_orphan_group_items" = "%lld개 항목";
 
 /* Processes View */
 "menu_processes" = "프로세스";
@@ -492,10 +494,12 @@
 "permissions_subtitle" = "MacOSCleaner가 정리하려면 시스템 폴더 접근이 필요합니다.";
 "permissions_fda_description" = "~/Library/Caches, ~/Library/Application Support 및 기타 시스템 폴더에 접근하는 데 필요합니다.";
 "permissions_instructions_title" = "전체 디스크 접근 권한을 허용하는 방법:";
-"permissions_step1" = "아래의 ‘시스템 설정 열기’를 클릭하세요.";
-"permissions_step2" = "목록에서 MacOSCleaner를 찾으세요.";
-"permissions_step3" = "스위치를 켬으로 전환하세요.";
-"permissions_step4" = "MacOSCleaner로 돌아와 ‘상태 확인’을 클릭하세요.";
+"permissions_step1" = "아래의 ‘시스템 설정 열기’를 클릭하고 ‘전체 디스크 접근 권한’을 여세요.";
+"permissions_step2" = "위의 MacOSCleaner를 목록으로 드래그하거나 ‘+’를 클릭해 응용 프로그램에서 MacOSCleaner를 선택하세요.";
+"permissions_step3" = "스위치를 켬으로 전환하고 macOS가 요청하면 ‘종료 및 다시 열기’를 선택하세요.";
+"permissions_step4" = "앱이 자동으로 다시 열리지 않으면 돌아와서 ‘상태 확인’을 클릭하세요.";
+"permissions_drag_hint" = "이 앱 아이콘을 전체 디스크 접근 권한 목록으로 바로 드래그하세요";
+"permissions_update_tip" = "업데이트 후 이미 목록에 있다면 MacOSCleaner를 선택해 ‘−’로 제거한 다음 다시 추가하세요.";
 "permissions_open_settings" = "시스템 설정 열기";
 "permissions_check_status" = "상태 확인";
 "permissions_dismiss_temp" = "나중에 알림";
@@ -807,7 +811,7 @@
 "uninstaller_ai_failed" = "AI를 사용할 수 없거나 설명을 생성하지 못했습니다.";
 
 "cleanup_option_tm_snapshots" = "Time Machine 스냅샷";
-"cleanup_option_tm_snapshots_sub" = "지울 수 있는 공간을 확보하려고 로컬 APFS 스냅샷을 안전하게 삭제합니다 (암호 필요).";
+"cleanup_option_tm_snapshots_sub" = "로컬 APFS 스냅샷을 삭제해 퍼지 가능 공간을 확보합니다";
 
 /* New Settings Redesign */
 "settings_category_overview" = "개요";
@@ -967,7 +971,7 @@
 "settings_privacy_item_7_title" = "선택적 영구 삭제";
 "settings_privacy_item_7_desc" = "영구 삭제와 자동 휴지통 비우기는 선택 사항이며 UI에 분명히 표시됩니다.";
 "settings_privacy_item_8_title" = "앱을 부드럽게 종료";
-"settings_privacy_item_8_desc" = "정리 전에 앱을 닫습니다 (정상 종료 후 3초 뒤 강제 종료).";
+"settings_privacy_item_8_desc" = "정리 전에 앱에 종료를 요청합니다. 강제로 종료하지 않으므로 저장하지 않은 작업이 유지됩니다.";
 "settings_privacy_item_9_title" = "전체 디스크 접근 권한";
 "settings_privacy_item_9_desc" = "완전한 스캔을 위해 시작 시 전체 디스크 접근 권한을 요청합니다.";
 "settings_about_privacy_policy_sub" = "100% 로컬, 원격 측정 없음";
@@ -1152,6 +1156,17 @@
 "privacy_net_ats_exceptions" = "ATS 예외 도메인: %@";
 "privacy_net_url_schemes" = "URL 스킴: %@";
 "privacy_net_helpers" = "내장 헬퍼: %@";
+"privacy_net_state_closed" = "닫힘";
+"privacy_net_state_listen" = "수신 대기";
+"privacy_net_state_syn_sent" = "SYN 전송됨";
+"privacy_net_state_syn_rcvd" = "SYN 수신됨";
+"privacy_net_state_established" = "연결됨";
+"privacy_net_state_close_wait" = "종료 대기";
+"privacy_net_state_fin_wait_1" = "FIN 대기 1";
+"privacy_net_state_closing" = "종료 중";
+"privacy_net_state_last_ack" = "마지막 ACK";
+"privacy_net_state_fin_wait_2" = "FIN 대기 2";
+"privacy_net_state_time_wait" = "시간 대기";
 "privacy_ext_source_store" = "스토어";
 "privacy_ext_source_sideload" = "사이드로드";
 "privacy_ext_source_system" = "시스템";
@@ -1165,6 +1180,8 @@
 "privacy_ext_browser_not_found" = "%@을(를) 찾을 수 없습니다.";
 "privacy_ext_scanning" = "브라우저 확장 프로그램 스캔 중…";
 "privacy_ext_empty" = "브라우저 확장 프로그램을 찾을 수 없음";
+"privacy_ext_fda_banner_sub" = "브라우저 확장 프로그램 폴더에 대한 접근이 거부되었습니다(%@).";
+"privacy_ext_empty_no_fda_sub" = "Chrome, Edge, Brave, Arc 및 Firefox 확장 프로그램을 읽으려면 시스템 설정에서 전체 디스크 접근 권한을 허용하세요.";
 "privacy_ext_readonly_note" = "읽기 전용입니다. 확장 프로그램을 클릭하면 브라우저에서 직접 제거할 수 있는 페이지가 열립니다.";
 "privacy_ext_enabled" = "활성화됨";
 "privacy_ext_disabled" = "비활성화됨";
@@ -1199,6 +1216,7 @@
 "scan_updated_just_now" = "방금 전";
 "cleanup_restart_recommended_title" = "재시동 권장";
 "cleanup_restart_recommended_body" = "macOS 백그라운드 서비스가 삭제된 캐시에 대한 핸들을 메모리에 유지할 수 있습니다. 재시동하면 남은 APFS 블록이 해제되고 시스템 인덱스가 새로고침됩니다.";
+"cleanup_star_hint_body" = "MacOS Cleaner가 도움이 되었다면 GitHub에서 별을 눌러 주세요. 다른 사람들이 앱을 찾는 데 도움이 됩니다.";
 "uninstaller_restart_recommended_title" = "재시동 권장";
 "uninstaller_restart_recommended_body" = "시스템 구성 요소(데몬, 확장 프로그램 또는 플러그인)가 제거되었습니다. 메모리에서 완전히 언로드하려면 Mac을 재시동하세요.";
 "restart_mac_button" = "Mac 재시동…";
@@ -1212,6 +1230,8 @@
 "uninstaller_orphan_cat_containers" = "컨테이너";
 "uninstaller_orphan_cat_developer" = "개발자";
 "uninstaller_orphan_cat_launch_agents" = "실행 에이전트";
+"uninstaller_orphan_cat_cookies" = "쿠키";
+"uninstaller_orphan_cat_receipts" = "영수증";
 "uninstaller_orphan_cat_other" = "기타";
 "uninstaller_evidence_score" = "점수: %lld";
 
@@ -1235,3 +1255,221 @@
 "settings_scan_perf_limit_disk" = "스캔 속도는 디스크와 파일 시스템 I/O의 영향을 받으므로, 기본형 Apple Silicon이나 Intel Mac에서는 Power 모드가 속도를 크게 높이지 못하면서 부하만 크게 늘릴 수 있습니다.";
 "settings_scan_perf_limit_fda" = "전체 디스크 접근 권한이 없으면 어떤 모드에서도 보호된 영역을 스캔할 수 없습니다.";
 "settings_scan_perf_limit_next_scan" = "스캔 중 모드를 변경하면 다음 스캔부터 적용됩니다.";
+
+/* Disk Analyzer Deletion Feedback (3.2.0) */
+"disk_analyzer_deleted_to_trash" = "\"%1$@\" 항목을 휴지통으로 이동했습니다(%2$@)";
+"disk_analyzer_deleted_permanently" = "\"%1$@\" 항목을 영구 삭제했습니다(%2$@)";
+"disk_analyzer_delete_failed" = "\"%1$@\" 항목을 삭제할 수 없습니다: %2$@";
+"disk_analyzer_error_app_running" = "앱이 현재 실행 중입니다. 종료한 후 다시 시도하세요.";
+"disk_analyzer_error_dmg_mounted" = "디스크 이미지가 현재 마운트되어 있습니다. Finder에서 추출한 후 다시 시도하세요.";
+"disk_analyzer_error_in_use" = "파일이 macOS 또는 다른 프로세스에서 사용 중입니다.";
+"disk_analyzer_error_protected_path" = "안전 규칙에 의해 보호됩니다(%@).";
+"disk_analyzer_error_permission_denied" = "이 항목을 수정할 권한이 부족합니다.";
+
+/* Uninstaller deletion errors & App Management (3.2.0) */
+"trash_error_application_running" = "응용 프로그램이 실행 중입니다: %@";
+"trash_error_disk_image_mounted" = "디스크 이미지가 마운트되어 있습니다: %@";
+"trash_error_item_in_use" = "항목이 사용 중입니다: %@";
+"trash_error_permission_denied" = "권한이 부족합니다: %@";
+"trash_error_app_management_required" = "%@을(를) 수정하려면 앱 관리 권한이 필요합니다.";
+"trash_error_protected_path" = "보호된 경로: %@";
+"trash_error_item_not_found" = "항목이 없습니다: %@";
+"trash_error_admin_cancelled" = "관리자 인증이 취소되었습니다.";
+"uninstaller_permission_hint" = "macOS가 이 변경을 차단했습니다. 앱 관리에서 이 앱을 허용하고 필요하면 전체 디스크 접근 권한을 부여한 뒤 다시 시도하십시오.";
+"uninstaller_open_app_management" = "앱 관리 열기";
+"uninstaller_open_full_disk_access" = "전체 디스크 접근 권한 열기";
+"privacy_tcc_service_app_management" = "앱 관리";
+
+/* FDA matrix and scan exclusions (3.2.0) */
+"fda_matrix_title" = "보호된 영역";
+"fda_scope_safari" = "Safari";
+"fda_scope_mail" = "메일";
+"fda_scope_messages" = "메시지";
+"fda_scope_iosBackups" = "iPhone 백업";
+"fda_scope_appContainers" = "앱 컨테이너";
+"fda_scope_systemTCC" = "시스템 개인정보 데이터베이스";
+"settings_scan_exclusions_title" = "스캔 제외(폴더 및 볼륨)";
+"settings_scan_exclusions_sub" = "스캔 및 인덱싱 중 선택한 폴더, 부분 FDA 영역, 외장 볼륨을 건너뜁니다";
+"settings_scan_exclusions_add" = "폴더 또는 볼륨 추가…";
+"settings_scan_exclusions_presets" = "부분 FDA 사전 설정";
+"settings_scan_exclusions_empty" = "제외된 폴더 또는 볼륨이 없습니다.";
+"settings_scan_exclusions_remove" = "제외 제거";
+"disk_analyzer_skipped_exclusions" = "제외된 폴더 또는 볼륨 %lld개를 건너뛰었습니다.";
+"cleanup_ios_backup_encrypted" = "암호화됨";
+"cleanup_large_file_unused_days" = "%lld일 동안 열지 않음";
+"cleanup_large_file_unused_months" = "%lld개월 동안 열지 않음";
+"cleanup_large_threshold_label" = "대용량 파일 기준";
+"cleanup_large_threshold_sub" = "이 크기 이상인 파일을 크고 오래된 파일에 표시합니다";
+"cleanup_large_threshold_50" = "50 MB";
+"cleanup_large_threshold_100" = "100 MB";
+"cleanup_large_threshold_500" = "500 MB";
+"dashboard_available" = "사용 가능";
+"dashboard_disk_breakdown" = "여유 %@ · 제거 가능 %@";
+"dashboard_purgeable_help" = "제거 가능: Time Machine 스냅샷 및 시스템 캐시. 사용 가능 = 여유 + 제거 가능.";
+"fda_banner_open" = "전체 디스크 접근 열기";
+"disk_analyzer_inaccessible_folders" = "권한 부족으로 건너뛴 폴더";
+"disk_analyzer_inaccessible_count" = "권한 없이 건너뛴 폴더 %lld개";
+"disk_analyzer_hidden_space" = "검사하지 않은 공간: %@";
+"duplicate_badge_clone" = "APFS Clone";
+"duplicate_badge_hardlink" = "Hardlink";
+"duplicate_clone_help" = "이 파일은 다른 복사본과 APFS 블록을 공유합니다. 모든 클론을 삭제하기 전에는 고유 바이트만 확보됩니다.";
+"duplicate_hardlink_help" = "이 경로는 같은 inode의 다른 이름입니다. 모든 링크를 삭제하기 전에는 하드링크 하나를 지워도 0 B만 확보됩니다.";
+"dashboard_purgeable" = "제거 가능";
+"uninstaller_sort_size" = "크기";
+"uninstaller_sort_last_used" = "최근 사용";
+"uninstaller_sort_name" = "이름";
+"uninstaller_filter_unused" = "미사용 %lld개월";
+"uninstaller_filter_intel" = "Intel / Rosetta";
+"uninstaller_reset_data" = "데이터 재설정…";
+"uninstaller_reset_confirm_title" = "앱 데이터를 재설정할까요?";
+"uninstaller_reset_confirm_trash" = "%1$@을(를) 종료하고 선택한 관련 파일 %2$lld개(캐시, 환경설정, 컨테이너)를 휴지통으로 옮길까요? 앱 자체는 유지됩니다.";
+"uninstaller_reset_confirm_perm" = "%1$@을(를) 종료하고 선택한 관련 파일 %2$lld개(캐시, 환경설정, 컨테이너)를 영구 삭제할까요? 앱 자체는 유지됩니다.";
+"dashboard_manage_storage" = "저장 공간 관리";
+"dashboard_manage_storage_help" = "macOS 저장 공간 설정 열기";
+"dashboard_clean" = "정리";
+"dashboard_clean_help" = "캐시와 스냅샷을 확보하려면 정리를 엽니다";
+"dashboard_reclaimable" = "확보 가능";
+"dashboard_total_free" = "전체 여유";
+"dashboard_free_help" = "물리적으로 빈 공간입니다. 사용 가능 = 여유 + 제거 가능.";
+"dashboard_available_help" = "사용 가능 = 여유 + 제거 가능. Finder와 같습니다.";
+"dashboard_deleted_format" = "%@ 삭제됨";
+"dashboard_deleted_of_format" = "%1$@ 삭제됨 (%3$@의 %2$lld%%)";
+"dashboard_bar_percent_of_scope" = "%2$@의 %1$lld%%";
+"dashboard_bar_percent_of_scanned" = "검사한 용량의 %lld%%";
+"dashboard_bar_percent_of_used" = "사용 중인 용량의 %lld%%";
+"dashboard_scope_cache" = "캐시";
+"dashboard_scope_total" = "전체";
+"dashboard_breakdown_line" = "• %1$@ %2$@";
+
+/* Disk Analyzer idle redesign */
+"disk_analyzer_idle_title" = "디스크 공간 분석";
+"disk_analyzer_idle_subtitle" = "폴더를 여기에 놓거나 아래에서 위치를 선택해 큰 파일과 폴더를 확인하세요";
+"disk_analyzer_scan_home" = "홈 폴더 스캔";
+"disk_analyzer_quick_locations" = "빠른 위치";
+"disk_analyzer_fda_disabled" = "전체 디스크 접근이 꺼져 있습니다.";
+"disk_analyzer_fda_skipped" = "보호된 시스템 및 앱 폴더는 건너뜁니다.";
+"disk_analyzer_open_settings" = "설정 열기";
+"disk_analyzer_home_directory" = "홈 디렉터리";
+"disk_analyzer_applications" = "응용 프로그램";
+"disk_analyzer_volume_used" = "%@ 사용 · /";
+"disk_analyzer_volume_fallback" = "Macintosh HD";
+"disk_analyzer_new_analysis" = "새 분석";
+"disk_analyzer_location_unavailable" = "이 폴더를 사용할 수 없습니다.";
+
+/* Duplicate Finder redesign */
+"duplicate_idle_title" = "중복 파일 찾기";
+"duplicate_idle_subtitle" = "폴더를 여기에 놓거나 아래에서 위치를 선택해 동일한 파일을 찾고 공간을 확보하세요";
+"duplicate_folder_pictures" = "사진";
+"duplicate_rescan" = "다시 스캔";
+"duplicate_choose_another" = "다른 폴더 선택...";
+"duplicate_new_search" = "새 검색";
+"duplicate_empty_scanned" = "스캔됨: %@";
+"duplicate_fda_skipped_results" = "일부 보호된 폴더는 건너뛰었습니다.";
+"duplicate_groups_header_one" = "그룹 1개";
+"duplicate_groups_header_few" = "그룹 %ld개";
+"duplicate_groups_header_other" = "그룹 %ld개";
+"duplicate_files_selected_none" = "선택된 파일 없음";
+"duplicate_files_selected_one" = "파일 1개 선택됨";
+"duplicate_files_selected_few" = "파일 %ld개 선택됨";
+"duplicate_files_selected_other" = "파일 %ld개 선택됨";
+"duplicate_select_copies_hint" = "휴지통으로 옮길 복사본을 선택하세요";
+"duplicate_reclaimable" = "%@ 확보 가능";
+"duplicate_reclaimable_clone_one" = "%@ 확보 가능(APFS 클론)";
+"duplicate_reclaimable_clone_other" = "%@ 확보 가능(APFS 클론)";
+"duplicate_clone_shared_blocks" = "APFS 클론은 디스크 블록을 공유합니다(%@ 확보 가능)";
+"duplicate_copies_header" = "복사본 (%ld)";
+"duplicate_copies_selected" = "%ld개 선택됨";
+"duplicate_clear_selection" = "지우기";
+"duplicate_clear_filter" = "필터 지우기";
+"duplicate_filter_empty_title" = "일치하는 중복 항목 없음";
+"duplicate_copy_size_one" = "복사본 1개 · %@";
+"duplicate_copy_size_few" = "복사본 %ld개 · %@";
+"duplicate_copy_size_other" = "복사본 %ld개 · %@";
+
+/* Uninstaller Reset Data explanation */
+"uninstaller_reset_data_caption" = "선택한 캐시, 환경설정, 컨테이너를 제거합니다. 앱 자체는 유지됩니다.";
+"uninstaller_reset_data_help_trash" = "선택한 관련 파일(캐시, 환경설정, 컨테이너 등)을 제거하고 앱 자체는 유지합니다. 먼저 앱을 종료합니다. 설정에서 영구 삭제가 켜져 있지 않으면 파일은 휴지통으로 이동합니다.";
+"uninstaller_reset_data_help_perm" = "선택한 관련 파일(캐시, 환경설정, 컨테이너 등)을 제거하고 앱 자체는 유지합니다. 먼저 앱을 종료합니다. 해당 설정이 켜져 있어 파일이 영구 삭제됩니다.";
+
+/* Cleanup idle redesign */
+"cleanup_base_system_cache_sub" = "시스템 및 앱 캐시";
+"cleanup_base_app_logs_sub" = "진단 로그";
+"cleanup_base_browser_cache_sub" = "웹 브라우저 데이터";
+"cleanup_base_trash_enabled" = "설정에서 켜짐";
+"cleanup_base_trash_disabled" = "설정에서 꺼짐";
+"cleanup_base_trash_help" = "설정에서 변경";
+"cleanup_categories_count_one" = "카테고리 1개";
+"cleanup_categories_count_few" = "카테고리 %ld개";
+"cleanup_categories_count_other" = "카테고리 %ld개";
+"cleanup_categories_active_of" = "%lld / %lld 활성";
+
+/* Uninstaller redesign */
+"uninstaller_filter_unused_short" = "%lld개월 미사용";
+"uninstaller_filter_intel_short" = "Intel";
+"uninstaller_drop_title" = ".app을 여기에 놓아 스캔";
+"uninstaller_drop_subtitle" = "또는 왼쪽 목록에서 앱을 선택하세요";
+"uninstaller_choose_app" = ".app 선택...";
+"uninstaller_discovering_related" = "관련 파일 찾는 중…";
+"uninstaller_tier_selected_summary" = "%lld / %lld 선택 · %@";
+"uninstaller_reveal_in_finder" = "Finder에서 보기";
+"uninstaller_open_cleanup_chevron" = "Smart Cleanup 열기 >";
+"uninstaller_badge_permanent" = "영구 · 휴지통 건너뜀";
+"uninstaller_badge_reversible" = "복구 가능 · 휴지통으로";
+"uninstaller_reclaim_amount" = "%@ 확보 가능";
+"uninstaller_footer_bundle_only" = "앱 번들만";
+"uninstaller_footer_app_only" = "앱 %@만";
+"uninstaller_footer_app_plus_related" = "앱 %@ + 관련 %lld개";
+"uninstaller_button_uninstall_short" = "제거";
+"uninstaller_explain" = "설명";
+"uninstaller_manage_privacy" = "관리 >";
+"uninstaller_item_count_one" = "항목 1개";
+"uninstaller_item_count_few" = "항목 %ld개";
+"uninstaller_item_count_other" = "항목 %ld개";
+"uninstaller_items_selected_none" = "선택된 항목 없음";
+"uninstaller_items_selected_one" = "항목 1개 선택됨";
+"uninstaller_items_selected_few" = "항목 %ld개 선택됨";
+"uninstaller_items_selected_other" = "항목 %ld개 선택됨";
+"uninstaller_apps_count_one" = "앱 1개";
+"uninstaller_apps_count_few" = "앱 %ld개";
+"uninstaller_apps_count_other" = "앱 %ld개";
+"uninstaller_confidence_levels" = "신뢰 수준";
+"uninstaller_confidence_guaranteed_sub" = "확인된 고아 앱 파일";
+"uninstaller_confidence_likely_sub" = "제거된 앱 데이터와 일치";
+"uninstaller_confidence_possible_sub" = "삭제 전에 주의해서 검토";
+"uninstaller_leftovers_search" = "이름, bundle ID 또는 경로로 잔여 항목 검색...";
+"uninstaller_rescan" = "다시 스캔";
+"uninstaller_sort_confidence" = "신뢰도";
+"uninstaller_bypasses_trash" = "휴지통 건너뜀";
+"uninstaller_clean_selected" = "선택 항목 정리";
+
+/* AI & MCP process diagnostics */
+"settings_ai_idle_title" = "AI 에이전트 유휴 기준";
+"settings_ai_idle_sub" = "대화형 CLI AI 에이전트의 터미널에 이 시간 동안 입력이 없으면 유휴로 표시합니다";
+"settings_ai_idle_hours" = "%d시간";
+"settings_ai_idle_never" = "안 함";
+"processes_ai_orphans_pill_format" = "AI 및 MCP 고아 프로세스 (%d · %@)";
+"processes_ai_back_to_all" = "모든 프로세스";
+"processes_ai_clean_orphans_format" = "고아 프로세스 정리 (%d)";
+"processes_ai_graceful_quit" = "정상 종료";
+"processes_ai_badge_orphaned_mcp" = "고아 MCP";
+"processes_ai_badge_orphaned_worker" = "고아 워커";
+"processes_ai_badge_idle_agent" = "유휴 에이전트";
+"processes_ai_badge_active" = "활성";
+"processes_ai_children_format" = "자식 프로세스 (%d)";
+"processes_ai_reclaimed_format" = "AI/MCP 프로세스 %d개 종료 · %@ 회수";
+
+/* Data safety */
+"leftover_review_license" = "라이선스가 포함되어 있을 수 있음";
+"leftover_review_saves" = "게임 저장 데이터가 포함되어 있을 수 있음";
+"leftover_review_credentials" = "키 또는 암호가 포함되어 있을 수 있음";
+"leftover_review_virtualMachine" = "가상 머신이 포함되어 있음";
+"leftover_review_documents" = "사용자 문서가 포함되어 있을 수 있음";
+"leftover_review_database" = "앱 데이터가 포함되어 있을 수 있음";
+"leftover_review_vendorStillInstalled" = "이 개발자의 다른 앱이 설치되어 있음";
+"leftover_review_unverified" = "내용을 완전히 확인할 수 없음";
+"leftover_review_help" = "자동으로 선택되지 않습니다. 삭제하기 전에 내용을 확인하세요.";
+"uninstaller_version_bundle_only_trash" = "버전 %@의 %@(%@)만 휴지통으로 이동합니다. 설치된 다른 버전과 공유하는 설정과 데이터는 유지됩니다.";
+"uninstaller_version_bundle_only_perm" = "버전 %@의 %@(%@)만 영구적으로 삭제합니다. 설치된 다른 버전과 공유하는 설정과 데이터는 유지됩니다.";
+"duplicate_trash_kept" = "유지됨: %ld(변경됨, 보호됨 또는 마지막 사본).";
+"safety_error_invalid_path" = "이 경로를 확인할 수 없어 아무것도 삭제하지 않았습니다.";
+"safety_error_symlink_escape" = "이 링크가 허용된 위치 밖을 가리켜 아무것도 삭제하지 않았습니다.";

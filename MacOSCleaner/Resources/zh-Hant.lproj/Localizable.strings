@@ -137,7 +137,7 @@
 "about_website" = "官方網站";
 "about_star_github" = "在 GitHub 上點贊 ⭐";
 "settings_about_star_github" = "在 GitHub 上點贊 ⭐";
-"about_copyright" = "© 2026 AlexTkDev. 保留所有權利。";
+"about_copyright" = "© 2027 AlexTkDev. 保留所有權利。";
 "about_orcid" = "ORCID 0009-0002-8907-5406";
 
 /* Dashboard View */
@@ -310,16 +310,16 @@
 "cleanup_rescan" = "重新掃描";
 "cleanup_cleaning" = "正在清理...";
 "cleanup_ready" = "準備清理";
-"cleanup_ready_sub" = "掃描系統以尋找可安全刪除的臨時檔案。";
-"cleanup_base_section_title" = "基礎清理（預設）";
+"cleanup_ready_sub" = "掃描系統以尋找可安全刪除的快取、日誌和暫存檔";
+"cleanup_base_section_title" = "基礎清理 · 預設";
 "cleanup_base_system_cache" = "系統快取";
 "cleanup_base_app_logs" = "應用日誌";
 "cleanup_base_browser_cache" = "瀏覽器快取";
-"cleanup_base_trash" = "垃圾桶（若在設定中啟用）";
+"cleanup_base_trash" = "垃圾桶";
 "cleanup_badge_password" = "密碼";
-"cleanup_additional_options" = "附加清理選項";
+"cleanup_additional_options" = "附加選項";
 "cleanup_option_ds_store" = "清理 .DS_Store 檔案";
-"cleanup_option_ds_store_sub" = "清理系統中自動生成的資料夾後設資料檔案。";
+"cleanup_option_ds_store_sub" = "從檔案夾移除 macOS 中繼資料檔";
 "cleanup_option_maven" = "清理 Maven 依賴倉庫 (~/.m2/repository)";
 "cleanup_option_maven_sub" = "刪除下載的 Maven 依賴包。下次構建時將重新下載。";
 "cleanup_option_modcache" = "清理 Go 模組快取 (GOMODCACHE)";
@@ -424,10 +424,10 @@
 "uninstaller_tab_apps" = "應用程式";
 "uninstaller_tab_leftovers" = "殘留檔案";
 "uninstaller_leftovers_hero_title" = "掃描殘留檔案";
-"uninstaller_leftovers_hero_subtitle" = "查詢並清理已被手動或外部解除安裝應用程式遺留的快取、偏好設定和支援檔案。";
+"uninstaller_leftovers_hero_subtitle" = "尋找並移除已解除安裝 App 留下的快取、偏好設定和支援檔案";
 "uninstaller_start_leftover_scan" = "掃描殘留檔案";
 "uninstaller_scanning_leftovers" = "正在掃描殘留檔案...";
-"uninstaller_no_leftovers_title" = "未發現殘留檔案";
+"uninstaller_no_leftovers_title" = "找不到殘留檔案";
 "uninstaller_no_leftovers_subtitle" = "您的系統中沒有孤立的應用程式殘留檔案。";
 "uninstaller_leftovers_found_count" = "找到 %lld 項殘留檔案";
 "uninstaller_filter_all" = "全部";
@@ -440,6 +440,8 @@
 "uninstaller_evidence_why_flagged" = "為什麼標記此檔案？";
 "uninstaller_leftovers_cleaned_notification" = "已清理 %lld 項殘留檔案 (釋放 %@)";
 "orphaned_cleanup_failed_count" = "未能刪除 %lld 項殘留檔案。";
+"orphaned_cleanup_requires_admin" = "「%@」位於系統位置，需要管理者權限。";
+"uninstaller_orphan_group_items" = "%lld 個項目";
 
 /* Processes View */
 "menu_processes" = "進程管理";
@@ -479,10 +481,12 @@
 "permissions_subtitle" = "MacOSCleaner 需要取用系統資料夾以執行清理。";
 "permissions_fda_description" = "需要此權限以取用 ~/Library/Caches 及其他系統偏好資料夾。";
 "permissions_instructions_title" = "如何授予完整磁碟取用權限：";
-"permissions_step1" = "點選下方的“開啟系統設定”。";
-"permissions_step2" = "在列表中找到 MacOSCleaner。";
-"permissions_step3" = "將開關切換為【開啟】狀態。";
-"permissions_step4" = "返回 MacOSCleaner 並點選“檢查權限狀態”。";
+"permissions_step1" = "點選下方的“開啟系統設定”，並進入“完全取用磁碟”。";
+"permissions_step2" = "將上方的 MacOSCleaner 拖入列表，或點選“+”並在“應用程式”中選擇 MacOSCleaner。";
+"permissions_step3" = "開啟開關；若 macOS 提示，請選擇“結束並重新開啟”。";
+"permissions_step4" = "若應用程式未自動重新啟動，請返回 MacOSCleaner 並點選“檢查權限狀態”。";
+"permissions_drag_hint" = "將此應用程式圖示直接拖入“完全取用磁碟”列表";
+"permissions_update_tip" = "更新後列表中已存在？請選取 MacOSCleaner，點選“−”移除舊項目後再重新加入。";
 "permissions_open_settings" = "開啟系統設定";
 "permissions_check_status" = "檢查權限狀態";
 "permissions_dismiss_temp" = "稍後提醒我";
@@ -700,7 +704,7 @@
 "uninstaller_ai_failed" = "AI 服務不可用或無法生成描述。";
 
 "cleanup_option_tm_snapshots" = "Time Machine 本地快照";
-"cleanup_option_tm_snapshots_sub" = "安全清理 APFS 本地快照以釋放可清除空間。";
+"cleanup_option_tm_snapshots_sub" = "刪除本機 APFS 快照以釋放可清除空間";
 
 "settings_category_overview" = "總覽";
 "settings_category_general" = "通用";
@@ -858,7 +862,7 @@
 "settings_privacy_item_7_title" = "可選的永久徹底刪除";
 "settings_privacy_item_7_desc" = "永久徹底刪除和自動清空垃圾桶功能預設為關閉，需手動開啟。";
 "settings_privacy_item_8_title" = "應用平滑關閉";
-"settings_privacy_item_8_desc" = "清理前會關閉應用程式（先正常結束，3 秒後強制結束）。";
+"settings_privacy_item_8_desc" = "清理前會要求應用程式結束，絕不強制結束，因此未儲存的工作不會遺失。";
 "settings_privacy_item_9_title" = "完整磁碟取用權限";
 "settings_privacy_item_9_desc" = "啟動時請求完整磁碟取用權限，以確保徹底掃描。";
 "settings_about_privacy_policy_sub" = "100% 本地化，零遙測隱私保證";
@@ -1115,6 +1119,17 @@
 "privacy_net_ats_exceptions" = "ATS 例外網域：%@";
 "privacy_net_url_schemes" = "URL Schemes：%@";
 "privacy_net_helpers" = "內嵌輔助元件：%@";
+"privacy_net_state_closed" = "已關閉";
+"privacy_net_state_listen" = "監聽";
+"privacy_net_state_syn_sent" = "已傳送 SYN";
+"privacy_net_state_syn_rcvd" = "已接收 SYN";
+"privacy_net_state_established" = "已建立";
+"privacy_net_state_close_wait" = "等待關閉";
+"privacy_net_state_fin_wait_1" = "FIN 等待 1";
+"privacy_net_state_closing" = "正在關閉";
+"privacy_net_state_last_ack" = "最後 ACK";
+"privacy_net_state_fin_wait_2" = "FIN 等待 2";
+"privacy_net_state_time_wait" = "逾時等待";
 "privacy_ext_source_store" = "商店";
 "privacy_ext_source_sideload" = "側載";
 "privacy_ext_source_system" = "系統";
@@ -1128,6 +1143,8 @@
 "privacy_ext_browser_not_found" = "找不到 %@。";
 "privacy_ext_scanning" = "正在掃描瀏覽器擴充功能…";
 "privacy_ext_empty" = "找不到瀏覽器擴充功能";
+"privacy_ext_fda_banner_sub" = "無法存取瀏覽器擴充功能資料夾（%@）。";
+"privacy_ext_empty_no_fda_sub" = "請在系統設定中授予完整磁碟取用權限，以讀取 Chrome、Edge、Brave、Arc 和 Firefox 擴充功能。";
 "privacy_ext_readonly_note" = "僅唯讀檢視。點擊擴充功能可在瀏覽器中開啟管理頁面以原生方式移除。";
 "privacy_ext_enabled" = "已啟用";
 "privacy_ext_disabled" = "已停用";
@@ -1162,6 +1179,7 @@
 "scan_updated_just_now" = "剛剛";
 "cleanup_restart_recommended_title" = "建議重新啟動";
 "cleanup_restart_recommended_body" = "macOS 背景服務可能仍在記憶體中保留已刪除快取的參照。重新啟動可徹底釋放剩餘的 APFS 區塊並更新系統索引。";
+"cleanup_star_hint_body" = "如果 MacOS Cleaner 對你有幫助，在 GitHub 上點個星標能讓更多人發現它。";
 "uninstaller_restart_recommended_title" = "建議重新啟動";
 "uninstaller_restart_recommended_body" = "已移除系統元件（守護程式、延伸功能或外掛程式）。請重新啟動 Mac 以將其從記憶體完全卸載。";
 "restart_mac_button" = "重新啟動 Mac…";
@@ -1175,6 +1193,8 @@
 "uninstaller_orphan_cat_containers" = "容器";
 "uninstaller_orphan_cat_developer" = "開發者";
 "uninstaller_orphan_cat_launch_agents" = "啟動代理程式";
+"uninstaller_orphan_cat_cookies" = "Cookie";
+"uninstaller_orphan_cat_receipts" = "收據";
 "uninstaller_orphan_cat_other" = "其他";
 "uninstaller_evidence_score" = "評分：%lld";
 
@@ -1198,3 +1218,221 @@
 "settings_scan_perf_limit_disk" = "掃描速度受磁碟與檔案系統 I/O 限制，因此在基本款 Apple Silicon 或 Intel Mac 上，Power 模式通常加速有限，但負載會明顯增加。";
 "settings_scan_perf_limit_fda" = "未授予完整磁碟取用權時，任何模式都無法掃描受保護的位置。";
 "settings_scan_perf_limit_next_scan" = "掃描進行中切換模式將於下一次掃描時生效。";
+
+/* Disk Analyzer Deletion Feedback (3.2.0) */
+"disk_analyzer_deleted_to_trash" = "已將「%1$@」移至垃圾桶（%2$@）";
+"disk_analyzer_deleted_permanently" = "已永久刪除「%1$@」（%2$@）";
+"disk_analyzer_delete_failed" = "無法刪除「%1$@」：%2$@";
+"disk_analyzer_error_app_running" = "應用程式正在執行中。請結束後重試。";
+"disk_analyzer_error_dmg_mounted" = "磁碟映像檔目前已裝載。請在 Finder 中退出後重試。";
+"disk_analyzer_error_in_use" = "檔案正由 macOS 或其他程序使用中。";
+"disk_analyzer_error_protected_path" = "受安全規則保護（%@）。";
+"disk_analyzer_error_permission_denied" = "沒有足夠的權限修改此項目。";
+
+/* Uninstaller deletion errors & App Management (3.2.0) */
+"trash_error_application_running" = "應用程式正在執行：%@";
+"trash_error_disk_image_mounted" = "磁碟映像已裝載：%@";
+"trash_error_item_in_use" = "項目正在使用中：%@";
+"trash_error_permission_denied" = "權限不足：%@";
+"trash_error_app_management_required" = "修改 %@ 需要「App 管理」權限。";
+"trash_error_protected_path" = "受保護的路徑：%@";
+"trash_error_item_not_found" = "項目不存在：%@";
+"trash_error_admin_cancelled" = "已取消管理員授權。";
+"uninstaller_permission_hint" = "macOS 封鎖了這項變更。請在「App 管理」中允許此 App，必要時授予「完整磁碟取用權」，然後再試一次。";
+"uninstaller_open_app_management" = "打開 App 管理";
+"uninstaller_open_full_disk_access" = "打開完整磁碟取用權";
+"privacy_tcc_service_app_management" = "App 管理";
+
+/* FDA matrix and scan exclusions (3.2.0) */
+"fda_matrix_title" = "受保護區域";
+"fda_scope_safari" = "Safari";
+"fda_scope_mail" = "郵件";
+"fda_scope_messages" = "訊息";
+"fda_scope_iosBackups" = "iPhone 備份";
+"fda_scope_appContainers" = "App 容器";
+"fda_scope_systemTCC" = "系統隱私權資料庫";
+"settings_scan_exclusions_title" = "掃描排除項目（檔案夾和卷宗）";
+"settings_scan_exclusions_sub" = "掃描與索引時略過所選檔案夾、部分完整磁碟取用區域和外部卷宗";
+"settings_scan_exclusions_add" = "加入檔案夾或卷宗…";
+"settings_scan_exclusions_presets" = "部分 FDA 預設";
+"settings_scan_exclusions_empty" = "尚未排除任何檔案夾或卷宗。";
+"settings_scan_exclusions_remove" = "移除排除項目";
+"disk_analyzer_skipped_exclusions" = "已略過 %lld 個排除的檔案夾或卷宗。";
+"cleanup_ios_backup_encrypted" = "已加密";
+"cleanup_large_file_unused_days" = "已有 %lld 天未開啟";
+"cleanup_large_file_unused_months" = "已有 %lld 個月未開啟";
+"cleanup_large_threshold_label" = "大型檔案門檻";
+"cleanup_large_threshold_sub" = "在「大型與舊檔案」中顯示達到或超過此大小的檔案";
+"cleanup_large_threshold_50" = "50 MB";
+"cleanup_large_threshold_100" = "100 MB";
+"cleanup_large_threshold_500" = "500 MB";
+"dashboard_available" = "可用";
+"dashboard_disk_breakdown" = "可用空間 %@ · 可清除 %@";
+"dashboard_purgeable_help" = "可清除：時光機快照與系統快取。可用 = 可用空間 + 可清除。";
+"fda_banner_open" = "打開完整磁碟取用權限";
+"disk_analyzer_inaccessible_folders" = "因權限不足而略過的檔案夾";
+"disk_analyzer_inaccessible_count" = "因無權限略過 %lld 個檔案夾";
+"disk_analyzer_hidden_space" = "未掃描空間：%@";
+"duplicate_badge_clone" = "APFS Clone";
+"duplicate_badge_hardlink" = "Hardlink";
+"duplicate_clone_help" = "此檔案與另一份副本共用 APFS 區塊。在刪除全部複製之前，刪除一個複製只會釋放獨有位元組。";
+"duplicate_hardlink_help" = "此路徑是同一 inode 的另一個名稱。在刪除全部連結之前，刪除一個硬連結只會釋放 0 B。";
+"dashboard_purgeable" = "可清除";
+"uninstaller_sort_size" = "大小";
+"uninstaller_sort_last_used" = "上次使用";
+"uninstaller_sort_name" = "名稱";
+"uninstaller_filter_unused" = "未使用 %lld 個月";
+"uninstaller_filter_intel" = "Intel / Rosetta";
+"uninstaller_reset_data" = "重置資料…";
+"uninstaller_reset_confirm_title" = "重置 App 資料？";
+"uninstaller_reset_confirm_trash" = "結束 %1$@ 並將 %2$lld 個所選相關檔案（快取、偏好設定、容器）移到垃圾桶？App 本身會保留。";
+"uninstaller_reset_confirm_perm" = "結束 %1$@ 並永久刪除 %2$lld 個所選相關檔案（快取、偏好設定、容器）？App 本身會保留。";
+"dashboard_manage_storage" = "管理儲存空間";
+"dashboard_manage_storage_help" = "打開 macOS 儲存空間設定";
+"dashboard_clean" = "清理";
+"dashboard_clean_help" = "打開清理以回收快取與快照";
+"dashboard_reclaimable" = "可回收";
+"dashboard_total_free" = "總計可用";
+"dashboard_free_help" = "實體可用空間。可用 = 可用空間 + 可清除。";
+"dashboard_available_help" = "可用 = 可用空間 + 可清除。與 Finder 一致。";
+"dashboard_deleted_format" = "已刪除 %@";
+"dashboard_deleted_of_format" = "已刪除 %1$@（佔%3$@的 %2$lld%%）";
+"dashboard_bar_percent_of_scope" = "佔%2$@的 %1$lld%%";
+"dashboard_bar_percent_of_scanned" = "已掃描的 %lld%%";
+"dashboard_bar_percent_of_used" = "已用空間的 %lld%%";
+"dashboard_scope_cache" = "快取";
+"dashboard_scope_total" = "總計";
+"dashboard_breakdown_line" = "• %1$@ %2$@";
+
+/* Disk Analyzer idle redesign */
+"disk_analyzer_idle_title" = "分析磁碟空間";
+"disk_analyzer_idle_subtitle" = "將任何檔案夾拖到這裡，或在下方選擇位置，以檢查大型檔案與檔案夾";
+"disk_analyzer_scan_home" = "掃描個人檔案夾";
+"disk_analyzer_quick_locations" = "快速位置";
+"disk_analyzer_fda_disabled" = "完整磁碟取用權限已關閉。";
+"disk_analyzer_fda_skipped" = "受保護的系統檔案夾與 App 檔案夾將被略過。";
+"disk_analyzer_open_settings" = "打開設定";
+"disk_analyzer_home_directory" = "個人目錄";
+"disk_analyzer_applications" = "應用程式";
+"disk_analyzer_volume_used" = "已用 %@ · /";
+"disk_analyzer_volume_fallback" = "Macintosh HD";
+"disk_analyzer_new_analysis" = "重新分析";
+"disk_analyzer_location_unavailable" = "此檔案夾無法使用。";
+
+/* Duplicate Finder redesign */
+"duplicate_idle_title" = "尋找重複檔案";
+"duplicate_idle_subtitle" = "將檔案夾拖到這裡，或在下方選擇位置，以偵測相同檔案並釋放空間";
+"duplicate_folder_pictures" = "圖片";
+"duplicate_rescan" = "重新掃描";
+"duplicate_choose_another" = "選擇其他檔案夾...";
+"duplicate_new_search" = "新搜尋";
+"duplicate_empty_scanned" = "已掃描 %@";
+"duplicate_fda_skipped_results" = "部分受保護的檔案夾已略過。";
+"duplicate_groups_header_one" = "1 組";
+"duplicate_groups_header_few" = "%ld 組";
+"duplicate_groups_header_other" = "%ld 組";
+"duplicate_files_selected_none" = "未選擇檔案";
+"duplicate_files_selected_one" = "已選擇 1 個檔案";
+"duplicate_files_selected_few" = "已選擇 %ld 個檔案";
+"duplicate_files_selected_other" = "已選擇 %ld 個檔案";
+"duplicate_select_copies_hint" = "選擇要移到垃圾桶的副本";
+"duplicate_reclaimable" = "可釋放 %@";
+"duplicate_reclaimable_clone_one" = "可釋放 %@（APFS 複製）";
+"duplicate_reclaimable_clone_other" = "可釋放 %@（APFS 複製）";
+"duplicate_clone_shared_blocks" = "APFS 複製共用磁碟區塊（可釋放 %@）";
+"duplicate_copies_header" = "副本 (%ld)";
+"duplicate_copies_selected" = "已選擇 %ld";
+"duplicate_clear_selection" = "清除";
+"duplicate_clear_filter" = "清除過濾";
+"duplicate_filter_empty_title" = "沒有符合的重複項目";
+"duplicate_copy_size_one" = "1 個副本 · %@";
+"duplicate_copy_size_few" = "%ld 個副本 · %@";
+"duplicate_copy_size_other" = "%ld 個副本 · %@";
+
+/* Uninstaller Reset Data explanation */
+"uninstaller_reset_data_caption" = "刪除所選快取、偏好設定和容器。App 本身會保留。";
+"uninstaller_reset_data_help_trash" = "刪除所選相關檔案（快取、偏好設定、容器等），並保留 App 本身。會先結束 App。除非在設定中啟用永久刪除，否則檔案會移到垃圾桶。";
+"uninstaller_reset_data_help_perm" = "刪除所選相關檔案（快取、偏好設定、容器等），並保留 App 本身。會先結束 App。由於已啟用該設定，檔案會被永久刪除。";
+
+/* Cleanup idle redesign */
+"cleanup_base_system_cache_sub" = "系統與 App 快取";
+"cleanup_base_app_logs_sub" = "診斷日誌";
+"cleanup_base_browser_cache_sub" = "瀏覽器資料";
+"cleanup_base_trash_enabled" = "已在設定中啟用";
+"cleanup_base_trash_disabled" = "已在設定中關閉";
+"cleanup_base_trash_help" = "在設定中更改";
+"cleanup_categories_count_one" = "1 個類別";
+"cleanup_categories_count_few" = "%ld 個類別";
+"cleanup_categories_count_other" = "%ld 個類別";
+"cleanup_categories_active_of" = "%lld / %lld 已啟用";
+
+/* Uninstaller redesign */
+"uninstaller_filter_unused_short" = "未使用 %lld 個月";
+"uninstaller_filter_intel_short" = "Intel";
+"uninstaller_drop_title" = "將 .app 拖到這裡掃描";
+"uninstaller_drop_subtitle" = "或從左側列表選擇 App";
+"uninstaller_choose_app" = "選擇 .app...";
+"uninstaller_discovering_related" = "正在尋找相關檔案…";
+"uninstaller_tier_selected_summary" = "已選 %lld / %lld · %@";
+"uninstaller_reveal_in_finder" = "在 Finder 中顯示";
+"uninstaller_open_cleanup_chevron" = "打開 Smart Cleanup >";
+"uninstaller_badge_permanent" = "永久 · 不經垃圾桶";
+"uninstaller_badge_reversible" = "可復原 · 移到垃圾桶";
+"uninstaller_reclaim_amount" = "可釋放 %@";
+"uninstaller_footer_bundle_only" = "僅 App 套件";
+"uninstaller_footer_app_only" = "僅 App %@";
+"uninstaller_footer_app_plus_related" = "App %@ + %lld 個相關項目";
+"uninstaller_button_uninstall_short" = "解除安裝";
+"uninstaller_explain" = "說明";
+"uninstaller_manage_privacy" = "管理 >";
+"uninstaller_item_count_one" = "1 個項目";
+"uninstaller_item_count_few" = "%ld 個項目";
+"uninstaller_item_count_other" = "%ld 個項目";
+"uninstaller_items_selected_none" = "未選擇項目";
+"uninstaller_items_selected_one" = "已選擇 1 個項目";
+"uninstaller_items_selected_few" = "已選擇 %ld 個項目";
+"uninstaller_items_selected_other" = "已選擇 %ld 個項目";
+"uninstaller_apps_count_one" = "1 個 App";
+"uninstaller_apps_count_few" = "%ld 個 App";
+"uninstaller_apps_count_other" = "%ld 個 App";
+"uninstaller_confidence_levels" = "置信等級";
+"uninstaller_confidence_guaranteed_sub" = "已確認的孤立 App 檔案";
+"uninstaller_confidence_likely_sub" = "符合的已解除安裝 App 資料";
+"uninstaller_confidence_possible_sub" = "刪除前請仔細檢查";
+"uninstaller_leftovers_search" = "依名稱、bundle ID 或路徑搜尋殘留...";
+"uninstaller_rescan" = "重新掃描";
+"uninstaller_sort_confidence" = "置信度";
+"uninstaller_bypasses_trash" = "不經垃圾桶";
+"uninstaller_clean_selected" = "清理所選";
+
+/* AI & MCP process diagnostics */
+"settings_ai_idle_title" = "AI 代理閒置門檻";
+"settings_ai_idle_sub" = "若互動式 CLI AI 代理的終端機在此時長內沒有輸入，則標示為閒置";
+"settings_ai_idle_hours" = "%d 小時";
+"settings_ai_idle_never" = "永不";
+"processes_ai_orphans_pill_format" = "AI 與 MCP 孤兒行程 (%d · %@)";
+"processes_ai_back_to_all" = "所有行程";
+"processes_ai_clean_orphans_format" = "清理孤兒行程 (%d)";
+"processes_ai_graceful_quit" = "正常結束";
+"processes_ai_badge_orphaned_mcp" = "孤兒 MCP";
+"processes_ai_badge_orphaned_worker" = "孤兒 Worker";
+"processes_ai_badge_idle_agent" = "閒置代理";
+"processes_ai_badge_active" = "作用中";
+"processes_ai_children_format" = "子行程 (%d)";
+"processes_ai_reclaimed_format" = "已終止 %d 個 AI/MCP 行程 · 已回收 %@";
+
+/* Data safety */
+"leftover_review_license" = "可能包含授權";
+"leftover_review_saves" = "可能包含遊戲存檔";
+"leftover_review_credentials" = "可能包含金鑰或密碼";
+"leftover_review_virtualMachine" = "包含虛擬機器";
+"leftover_review_documents" = "可能包含你的文件";
+"leftover_review_database" = "可能包含 App 資料";
+"leftover_review_vendorStillInstalled" = "已安裝此開發者的其他 App";
+"leftover_review_unverified" = "無法完整檢查內容";
+"leftover_review_help" = "不會自動選取。刪除前請檢查內容。";
+"uninstaller_version_bundle_only_trash" = "只會將版本 %@ 的 %@（%@）移到垃圾桶。與其他已安裝版本共用的設定和資料會保留。";
+"uninstaller_version_bundle_only_perm" = "只會永久刪除版本 %@ 的 %@（%@）。與其他已安裝版本共用的設定和資料會保留。";
+"duplicate_trash_kept" = "已保留：%ld（已更改、受保護或最後一份副本）。";
+"safety_error_invalid_path" = "無法檢查此路徑，因此未刪除任何內容。";
+"safety_error_symlink_escape" = "此連結指向允許位置之外，因此未刪除任何內容。";

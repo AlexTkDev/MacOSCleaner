@@ -250,6 +250,27 @@ final class PrivacyTests: XCTestCase {
         XCTAssertEqual(BrowserExtensionScanner.launchPlan(for: ffItems[0]).arguments, ["about:addons"])
     }
 
+    func test_browserExtensionScanner_detectsPermissionDeniedErrors() {
+        let cocoaNoPerm = NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError)
+        XCTAssertTrue(BrowserExtensionScanner.isPermissionDeniedError(cocoaNoPerm))
+
+        let posixEperm = NSError(domain: NSPOSIXErrorDomain, code: Int(EPERM))
+        XCTAssertTrue(BrowserExtensionScanner.isPermissionDeniedError(posixEperm))
+
+        let posixEacces = NSError(domain: NSPOSIXErrorDomain, code: Int(EACCES))
+        XCTAssertTrue(BrowserExtensionScanner.isPermissionDeniedError(posixEacces))
+
+        let wrapped = NSError(
+            domain: NSCocoaErrorDomain,
+            code: NSFileReadUnknownError,
+            userInfo: [NSUnderlyingErrorKey: posixEperm]
+        )
+        XCTAssertTrue(BrowserExtensionScanner.isPermissionDeniedError(wrapped))
+
+        let missing = NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoSuchFileError)
+        XCTAssertFalse(BrowserExtensionScanner.isPermissionDeniedError(missing))
+    }
+
     // MARK: - 1.4 Dynamic Localization & Language Switch
 
     func test_privacyNotice_localizesDynamicallyOnLanguageSwitch() {

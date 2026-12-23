@@ -82,7 +82,9 @@ public final class PrivacyViewModel {
 
     // Extensions
     public var extensions: [BrowserExtensionItem] = []
+    public var extensionDeniedBrowsers: [ExtensionBrowser] = []
     public var isLoadingExtensions: Bool = false
+    public var hasLoadedExtensions: Bool = false
     public var browserFilter: ExtensionBrowser? = nil
 
     // Feedback
@@ -285,7 +287,7 @@ public final class PrivacyViewModel {
     }
 
     public func loadExtensionsIfNeeded() async {
-        if extensions.isEmpty && !isLoadingExtensions {
+        if !hasLoadedExtensions && !isLoadingExtensions {
             await loadExtensions()
         }
     }
@@ -293,7 +295,10 @@ public final class PrivacyViewModel {
     public func loadExtensions() async {
         isLoadingExtensions = true
         errorMessage = nil
-        extensions = await extensionScanner.scanAll()
+        let result = await extensionScanner.scanAllWithStatus()
+        extensions = result.items
+        extensionDeniedBrowsers = result.deniedBrowsers
+        hasLoadedExtensions = true
         isLoadingExtensions = false
     }
 

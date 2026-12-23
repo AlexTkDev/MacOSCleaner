@@ -17,7 +17,8 @@ final class AppSettingsTests: XCTestCase {
             "settings_showRelatedFiles", "settings_removeFromDockOnUninstall",
             "settings_automaticallyCheckForUpdates",
             "settings_enableAI", "settings_isDebugMode",
-            "settings_projectArtifactsOlderThanDays"
+            "settings_projectArtifactsOlderThanDays",
+            "starHintShown"
         ]
         keysToReset.forEach { UserDefaults.standard.removeObject(forKey: $0) }
     }
@@ -30,7 +31,8 @@ final class AppSettingsTests: XCTestCase {
             "settings_showRelatedFiles", "settings_removeFromDockOnUninstall",
             "settings_automaticallyCheckForUpdates",
             "settings_enableAI", "settings_isDebugMode",
-            "settings_projectArtifactsOlderThanDays"
+            "settings_projectArtifactsOlderThanDays",
+            "starHintShown"
         ]
         keysToReset.forEach { UserDefaults.standard.removeObject(forKey: $0) }
     }
@@ -48,9 +50,22 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertTrue(settings.showRelatedFiles)
         XCTAssertTrue(settings.removeFromDockOnUninstall)
         XCTAssertTrue(settings.automaticallyCheckForUpdates)
-        XCTAssertTrue(settings.enableAI)
+        XCTAssertFalse(settings.enableAI)
         XCTAssertFalse(settings.isDebugMode)
+        XCTAssertFalse(settings.hasShownStarHint)
         XCTAssertEqual(settings.projectArtifactsOlderThanDays, 60)
+    }
+
+    func testHasShownStarHintPersistedAndReset() {
+        let settings = AppSettings()
+        XCTAssertFalse(settings.hasShownStarHint)
+
+        settings.hasShownStarHint = true
+        XCTAssertTrue(UserDefaults.standard.bool(forKey: "starHintShown"))
+
+        settings.resetAll()
+        XCTAssertFalse(settings.hasShownStarHint)
+        XCTAssertFalse(UserDefaults.standard.bool(forKey: "starHintShown"))
     }
 
     func testProjectArtifactsAgePersisted() {
@@ -81,7 +96,7 @@ final class AppSettingsTests: XCTestCase {
         settings.showRelatedFiles = false
         settings.removeFromDockOnUninstall = false
         settings.automaticallyCheckForUpdates = false
-        settings.enableAI = false
+        settings.enableAI = true
         settings.isDebugMode = true
  
         XCTAssertTrue(UserDefaults.standard.bool(forKey: "settings_autoScanOnStartup"))
@@ -90,7 +105,7 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertFalse(UserDefaults.standard.bool(forKey: "settings_showRelatedFiles"))
         XCTAssertFalse(UserDefaults.standard.bool(forKey: "settings_removeFromDockOnUninstall"))
         XCTAssertFalse(UserDefaults.standard.bool(forKey: "settings_automaticallyCheckForUpdates"))
-        XCTAssertFalse(UserDefaults.standard.bool(forKey: "settings_enableAI"))
+        XCTAssertTrue(UserDefaults.standard.bool(forKey: "settings_enableAI"))
         XCTAssertTrue(UserDefaults.standard.bool(forKey: "settings_isDebugMode"))
     }
 
@@ -107,8 +122,9 @@ final class AppSettingsTests: XCTestCase {
         settings.showRelatedFiles = false
         settings.removeFromDockOnUninstall = false
         settings.automaticallyCheckForUpdates = false
-        settings.enableAI = false
+        settings.enableAI = true
         settings.isDebugMode = true
+        settings.hasShownStarHint = true
         settings.projectArtifactsOlderThanDays = 180
  
         settings.resetAll()
@@ -122,8 +138,9 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertTrue(settings.showRelatedFiles)
         XCTAssertTrue(settings.removeFromDockOnUninstall)
         XCTAssertTrue(settings.automaticallyCheckForUpdates)
-        XCTAssertTrue(settings.enableAI)
+        XCTAssertFalse(settings.enableAI)
         XCTAssertFalse(settings.isDebugMode)
+        XCTAssertFalse(settings.hasShownStarHint)
         XCTAssertEqual(settings.projectArtifactsOlderThanDays, 60)
     }
 }

@@ -50,6 +50,28 @@ public extension View {
             .tint(.red)
     }
 
+    /// Sizing and typography for primary/secondary hero CTA labels in idle workspace views.
+    func heroActionButtonLabel() -> some View {
+        self
+            .font(.system(size: 14, weight: .semibold))
+            .lineLimit(1)
+            .padding(.horizontal, 16)
+            .frame(minWidth: 172, minHeight: 28)
+    }
+
+    /// Prominent Liquid Glass CTA matching card geometry (`cornerRadius: 12`) and hero glow.
+    func heroProminentButtonStyle(tint: Color = .accentColor) -> some View {
+        modifier(HeroProminentButtonModifier(tint: tint))
+    }
+
+    /// Secondary Liquid Glass CTA matching hero button dimensions and corner geometry.
+    func heroSecondaryButtonStyle() -> some View {
+        self
+            .buttonStyle(.glass)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
+            .controlSize(.large)
+    }
+
     /// Content-layer button style for rows and cards inside ScrollView/List.
     /// Avoids Liquid Glass on scrolling content (macOS 27 HIG) and prevents ScrollView clip overflow.
     @ViewBuilder
@@ -63,6 +85,27 @@ public extension View {
         } else {
             self.buttonStyle(.bordered)
         }
+    }
+}
+
+private struct HeroProminentButtonModifier: ViewModifier {
+    let tint: Color
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.glassProminent)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
+            .controlSize(.large)
+            .tint(tint)
+            // Matches hero icon / active rail glow; omitted when disabled so inactive buttons stay flat.
+            .shadow(
+                color: isEnabled ? tint.opacity(colorScheme == .dark ? 0.38 : 0.24) : .clear,
+                radius: isEnabled ? 10 : 0,
+                x: 0,
+                y: isEnabled ? 4 : 0
+            )
     }
 }
 

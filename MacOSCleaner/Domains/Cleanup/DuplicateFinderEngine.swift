@@ -4,6 +4,7 @@
 
 import Foundation
 import CryptoKit
+import Darwin
 import OSLog
 
 private extension Logger {
@@ -152,7 +153,7 @@ public actor DuplicateFinderEngine {
             progress?(Progress(stage: .collectingFiles, filesScanned: 0, duplicateGroupsFound: 0))
 
             let homePath = fm.homeDirectoryForCurrentUser.path
-            let rawGroups: [(fileSize: Int64, hash: String, items: [(url: URL, date: Date?)])] = try await BlockingIO.runThrowing(qos: policy.dispatchQoS) { cancelFlag in
+            let rawGroups: [(fileSize: Int64, hash: String, items: [(url: URL, date: Date?, storage: APFSStorageIdentity)])] = try await BlockingIO.runThrowing(qos: policy.dispatchQoS) { cancelFlag in
             let localFM = FileManager.default
             var filesBySize: [Int64: [URL]] = [:]
             var totalScanned = 0
@@ -188,11 +189,14 @@ public actor DuplicateFinderEngine {
                 if resourceValues.isDirectory == true {
                     if Self.excludedDirectoryNames.contains(dirName)
                         || Self.excludedDirectoryExtensions.contains(dirExt)
+                        || UserScanExclusions.isExcluded(fileURL)
                         || !Self.isSafeUserFilePath(path, home: homePath, allowExternalVolumes: allowExternalVolumes) {
                         enumerator.skipDescendants()
                     }
                     continue
                 }
+
+                if UserScanExclusions.isExcluded(fileURL) { continue }
 
                 if resourceValues.isSymbolicLink == true || resourceValues.isPackage == true {
                     continue
@@ -279,10 +283,13 @@ public actor DuplicateFinderEngine {
                 }
             }
 
-            var grouped: [(Int64, String, [(url: URL, date: Date?)])] = []
+            var grouped: [(Int64, String, [(url: URL, date: Date?, storage: APFSStorageIdentity)])] = []
             for (hash, items) in fullHashGroups where items.count > 1 {
                 let fileSize = Int64((try? items.first?.url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
-                grouped.append((fileSize, hash, items))
+                let probed = items.map { item in
+                    (url: item.url, date: item.date, storage: APFSStorageIdentity.probe(url: item.url, logicalSize: fileSize))
+                }
+                grouped.append((fileSize, hash, probed))
             }
             grouped.sort { $0.0 > $1.0 }
             progress?(Progress(
@@ -297,9 +304,17 @@ public actor DuplicateFinderEngine {
 
         var resultGroups: [DuplicateGroup] = rawGroups.map { entry in
             let duplicateItems = entry.items.map { item in
-                DuplicateFileItem(
+                let storage = item.storage
+                return DuplicateFileItem(
                     url: item.url,
                     sizeBytes: entry.fileSize,
+                    allocatedSizeBytes: storage.allocatedSizeBytes,
+                    deviceID: storage.deviceID,
+                    inode: storage.inode,
+                    linkCount: storage.linkCount,
+                    cloneID: storage.cloneID,
+                    privateSizeBytes: storage.privateSizeBytes,
+                    cloneRefCount: storage.cloneRefCount,
                     modificationDate: item.date,
                     isSelected: false
                 )
@@ -335,8 +350,10 @@ public actor DuplicateFinderEngine {
 
         while true {
             if cancelFlag.isCancelled { return nil }
-            guard let data = try? handle.read(upToCount: chunkSize), !data.isEmpty else { break }
-            hasher.update(data: data)
+            // A read error must not look like end of file: a partial hash can match a different file.
+            guard let chunk = try? handle.read(upToCount: chunkSize) ?? Data() else { return nil }
+            if chunk.isEmpty { break }
+            hasher.update(data: chunk)
         }
 
         let digest = hasher.finalize()
@@ -392,34 +409,162 @@ public actor DuplicateFinderEngine {
         groups: [DuplicateGroup],
         bypassTrash: Bool = false,
         progress: (@Sendable (Int, Int) -> Void)? = nil
-    ) async throws -> (removedCount: Int, freedBytes: Int64) {
-        var removedCount = 0
-        var freedBytes: Int64 = 0
+    ) async throws -> TrashOutcome {
+        var removedIDs = Set<UUID>()
+        var keptIDs = Set<UUID>()
+        let total = groups.reduce(0) { $0 + $1.items.filter(\.isSelected).count }
+        var position = 0
 
-        let selectedItems = groups.flatMap { $0.items.filter(\.isSelected) }
-        let total = selectedItems.count
-
-        for (index, item) in selectedItems.enumerated() {
-            try Task.checkCancellation()
-            progress?(index + 1, total)
-
-            let url = item.url
-            guard isSafeUserFilePath(url.path, allowExternalVolumes: true) else {
-                Logger.duplicateEngine.warning("Refused to trash unsafe path: \(url.path, privacy: .public)")
-                continue
+        for group in groups {
+            let selected = group.items.filter(\.isSelected)
+            guard !selected.isEmpty else { continue }
+            // The last intact copy always survives, even when every copy is selected or the
+            // unselected ones changed since the scan.
+            var hasSurvivor = false
+            for item in group.items where !item.isSelected && !hasSurvivor {
+                hasSurvivor = await matchesScannedContent(item, in: group)
             }
-            if fm.fileExists(atPath: url.path) {
+
+            for item in selected {
+                try Task.checkCancellation()
+                position += 1
+                progress?(position, total)
+
+                let url = item.url
+                guard isSafeUserFilePath(url.path, allowExternalVolumes: true) else {
+                    Logger.duplicateEngine.warning("Refused to trash unsafe path: \(url.path, privacy: .public)")
+                    keptIDs.insert(item.id)
+                    continue
+                }
+                guard await matchesScannedContent(item, in: group) else {
+                    Logger.duplicateEngine.warning("Skipped file changed since the scan: \(url.path, privacy: .public)")
+                    keptIDs.insert(item.id)
+                    continue
+                }
+                guard hasSurvivor else {
+                    hasSurvivor = true
+                    keptIDs.insert(item.id)
+                    continue
+                }
                 do {
                     try await trashManager.removeItem(at: url, bypassTrash: bypassTrash, policy: .userSelected)
-                    removedCount += 1
-                    freedBytes += item.sizeBytes
+                    removedIDs.insert(item.id)
                     Logger.duplicateEngine.info("Removed duplicate file: \(url.path, privacy: .public)")
                 } catch {
+                    keptIDs.insert(item.id)
                     Logger.duplicateEngine.error("Failed to remove duplicate file \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 }
             }
         }
 
-        return (removedCount, freedBytes)
+        let actualFreed = groups.reduce(Int64(0)) { sum, group in
+            let removed = group.items.filter { removedIDs.contains($0.id) }
+            return sum + DuplicateGroup.reclaimBytes(deleting: removed, in: group.items)
+        }
+        return TrashOutcome(removedIDs: removedIDs, keptIDs: keptIDs, freedBytes: actualFreed)
+    }
+
+    public struct TrashOutcome: Sendable {
+        public let removedIDs: Set<UUID>
+        /// Selected files still on disk: protected, changed since the scan, last copy, or not removable.
+        public let keptIDs: Set<UUID>
+        public let freedBytes: Int64
+        public var removedCount: Int { removedIDs.count }
+    }
+
+    private func matchesScannedContent(_ item: DuplicateFileItem, in group: DuplicateGroup) async -> Bool {
+        let url = item.url
+        let expected: String = group.hashValue
+        return await BlockingIO.run(qos: ScanResourcePolicy.current.dispatchQoS) { cancelFlag in
+            Self.computeFullHashStatic(fileURL: url, cancelFlag: cancelFlag) == expected
+        }
+    }
+}
+
+struct APFSStorageIdentity: Sendable {
+    let allocatedSizeBytes: Int64
+    let deviceID: UInt64
+    let inode: UInt64
+    let linkCount: UInt32
+    let cloneID: UInt64
+    let privateSizeBytes: Int64
+    let cloneRefCount: UInt32
+
+    static func probe(url: URL, logicalSize: Int64) -> APFSStorageIdentity {
+        let values = try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .fileSizeKey])
+        let allocated = Int64(values?.totalFileAllocatedSize ?? values?.fileSize ?? Int(logicalSize))
+
+        var st = stat()
+        let statOK = url.path.withCString { lstat($0, &st) } == 0
+        let clone = readCloneAttributes(path: url.path)
+
+        return APFSStorageIdentity(
+            allocatedSizeBytes: max(0, allocated),
+            deviceID: statOK ? UInt64(st.st_dev) : 0,
+            inode: statOK ? UInt64(st.st_ino) : 0,
+            linkCount: statOK ? UInt32(st.st_nlink) : 1,
+            cloneID: clone.cloneID,
+            privateSizeBytes: clone.privateSize ?? max(0, allocated),
+            cloneRefCount: clone.refCount
+        )
+    }
+
+    private static func readCloneAttributes(path: String) -> (cloneID: UInt64, privateSize: Int64?, refCount: UInt32) {
+        var request = attrlist()
+        request.bitmapcount = u_short(ATTR_BIT_MAP_COUNT)
+        request.commonattr = UInt32(ATTR_CMN_RETURNED_ATTRS)
+        request.forkattr = UInt32(ATTR_CMNEXT_PRIVATESIZE) | UInt32(ATTR_CMNEXT_CLONEID) | UInt32(ATTR_CMNEXT_CLONE_REFCNT)
+
+        var buffer = [UInt8](repeating: 0, count: 256)
+        let status = path.withCString { cPath in
+            buffer.withUnsafeMutableBytes { raw in
+                getattrlist(
+                    cPath,
+                    &request,
+                    raw.baseAddress,
+                    raw.count,
+                    UInt32(FSOPT_ATTR_CMN_EXTENDED) | UInt32(FSOPT_NOFOLLOW)
+                )
+            }
+        }
+        guard status == 0 else { return (0, nil, 1) }
+
+        return buffer.withUnsafeBytes { raw in
+            guard raw.count >= 4 else { return (0, nil, 1) }
+            var offset = 4 // length prefix
+            guard offset + MemoryLayout<attribute_set_t>.size <= raw.count else { return (0, nil, 1) }
+            let returned = raw.loadUnaligned(fromByteOffset: offset, as: attribute_set_t.self)
+            offset += MemoryLayout<attribute_set_t>.size
+
+            var privateSize: Int64?
+            var cloneID: UInt64 = 0
+            var refCount: UInt32 = 1
+
+            if returned.forkattr & UInt32(ATTR_CMNEXT_PRIVATESIZE) != 0 {
+                offset = align4(offset)
+                if offset + 8 <= raw.count {
+                    privateSize = raw.loadUnaligned(fromByteOffset: offset, as: Int64.self)
+                    offset += 8
+                }
+            }
+            if returned.forkattr & UInt32(ATTR_CMNEXT_CLONEID) != 0 {
+                offset = align4(offset)
+                if offset + 8 <= raw.count {
+                    cloneID = raw.loadUnaligned(fromByteOffset: offset, as: UInt64.self)
+                    offset += 8
+                }
+            }
+            if returned.forkattr & UInt32(ATTR_CMNEXT_CLONE_REFCNT) != 0 {
+                offset = align4(offset)
+                if offset + 4 <= raw.count {
+                    refCount = max(1, raw.loadUnaligned(fromByteOffset: offset, as: UInt32.self))
+                }
+            }
+            return (cloneID, privateSize, refCount)
+        }
+    }
+
+    private static func align4(_ offset: Int) -> Int {
+        (offset + 3) & ~3
     }
 }

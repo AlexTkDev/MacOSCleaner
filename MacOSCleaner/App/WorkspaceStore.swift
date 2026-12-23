@@ -21,6 +21,6 @@ final class WorkspaceStore {
         self.processesViewModel = ProcessesViewModel()
         self.startupServicesViewModel = StartupServicesViewModel()
         self.privacyViewModel = PrivacyViewModel()
-        self.uninstallerViewModel = UninstallerViewModel()
+        self.uninstallerViewModel = UninstallerViewModel(journal: journal)
     }
 }

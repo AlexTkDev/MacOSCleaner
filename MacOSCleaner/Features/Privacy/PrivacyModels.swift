@@ -133,6 +133,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
     case listenEvent
     case postEvent
     case fullDiskAccess
+    case appManagement
     case documentsFolder
     case desktopFolder
     case downloadsFolder
@@ -162,6 +163,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case "kTCCServiceListenEvent": self = .listenEvent
         case "kTCCServicePostEvent": self = .postEvent
         case "kTCCServiceSystemPolicyAllFiles": self = .fullDiskAccess
+        case "kTCCServiceSystemPolicyAppBundles": self = .appManagement
         case "kTCCServiceSystemPolicyDocumentsFolder": self = .documentsFolder
         case "kTCCServiceSystemPolicyDesktopFolder": self = .desktopFolder
         case "kTCCServiceSystemPolicyDownloadsFolder": self = .downloadsFolder
@@ -191,6 +193,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case .listenEvent: return "kTCCServiceListenEvent"
         case .postEvent: return "kTCCServicePostEvent"
         case .fullDiskAccess: return "kTCCServiceSystemPolicyAllFiles"
+        case .appManagement: return "kTCCServiceSystemPolicyAppBundles"
         case .documentsFolder: return "kTCCServiceSystemPolicyDocumentsFolder"
         case .desktopFolder: return "kTCCServiceSystemPolicyDesktopFolder"
         case .downloadsFolder: return "kTCCServiceSystemPolicyDownloadsFolder"
@@ -232,7 +235,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case .speechRecognition: return "SpeechRecognition"
         case .mediaLibrary: return "MediaLibrary"
         case .screenCapture, .accessibility, .listenEvent, .postEvent,
-             .fullDiskAccess, .sysAdminFiles, .developerTool, .other:
+             .fullDiskAccess, .appManagement, .sysAdminFiles, .developerTool, .other:
             return nil
         }
     }
@@ -245,6 +248,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case .accessibility: return "Privacy_Accessibility"
         case .listenEvent, .postEvent: return "Privacy_ListenEvent"
         case .fullDiskAccess: return "Privacy_AllFiles"
+        case .appManagement: return "Privacy_AppBundles"
         case .documentsFolder, .desktopFolder, .downloadsFolder, .networkVolumes, .removableVolumes, .sysAdminFiles:
             return "Privacy_FilesAndFolders"
         case .contacts: return "Privacy_Contacts"
@@ -269,6 +273,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case .listenEvent: return "privacy_tcc_service_input_monitoring".localized
         case .postEvent: return "privacy_tcc_service_post_event".localized
         case .fullDiskAccess: return "privacy_tcc_service_fda".localized
+        case .appManagement: return "privacy_tcc_service_app_management".localized
         case .documentsFolder, .desktopFolder, .downloadsFolder, .networkVolumes, .removableVolumes:
             return "privacy_tcc_service_files_folders".localized
         case .sysAdminFiles: return "privacy_tcc_service_sys_admin_files".localized
@@ -294,6 +299,7 @@ public enum TCCPermissionService: Sendable, Hashable, Identifiable {
         case .accessibility: return "accessibility"
         case .listenEvent, .postEvent: return "keyboard"
         case .fullDiskAccess: return "externaldrive.badge.checkmark"
+        case .appManagement: return "app.badge.checkmark"
         case .documentsFolder, .desktopFolder, .downloadsFolder, .networkVolumes, .removableVolumes, .sysAdminFiles:
             return "folder.badge.person.crop"
         case .contacts: return "person.crop.circle"
@@ -448,6 +454,32 @@ public struct NetworkSocketItem: Identifiable, Sendable, Hashable {
         self.remote = remote
         self.state = state
     }
+
+    public var localizedState: String? {
+        guard let state else { return nil }
+        return NetworkTCPState.localizedName(for: state)
+    }
+}
+
+enum NetworkTCPState {
+    static func localizedName(for raw: String) -> String {
+        let key: String
+        switch raw {
+        case "CLOSED": key = "privacy_net_state_closed"
+        case "LISTEN": key = "privacy_net_state_listen"
+        case "SYN_SENT": key = "privacy_net_state_syn_sent"
+        case "SYN_RCVD": key = "privacy_net_state_syn_rcvd"
+        case "ESTABLISHED": key = "privacy_net_state_established"
+        case "CLOSE_WAIT": key = "privacy_net_state_close_wait"
+        case "FIN_WAIT_1": key = "privacy_net_state_fin_wait_1"
+        case "CLOSING": key = "privacy_net_state_closing"
+        case "LAST_ACK": key = "privacy_net_state_last_ack"
+        case "FIN_WAIT_2": key = "privacy_net_state_fin_wait_2"
+        case "TIME_WAIT": key = "privacy_net_state_time_wait"
+        default: return raw
+        }
+        return key.localized
+    }
 }
 
 public struct StaticNetworkProfile: Sendable, Hashable {
@@ -586,4 +618,18 @@ public struct BrowserExtensionItem: Identifiable, Sendable, Hashable {
     public let risk: ExtensionPermissionRisk
     public let bundleOrManifestURL: URL?
     public let parentAppURL: URL?
+}
+
+public struct BrowserExtensionScanResult: Sendable, Equatable {
+    public let items: [BrowserExtensionItem]
+    public let deniedBrowsers: [ExtensionBrowser]
+
+    public init(items: [BrowserExtensionItem], deniedBrowsers: [ExtensionBrowser] = []) {
+        self.items = items
+        self.deniedBrowsers = deniedBrowsers
+    }
+
+    public var hasPermissionDenied: Bool {
+        !deniedBrowsers.isEmpty
+    }
 }

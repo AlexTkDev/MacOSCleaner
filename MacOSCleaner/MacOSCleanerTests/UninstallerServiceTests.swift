@@ -139,6 +139,44 @@ final class UninstallerServiceTests: XCTestCase {
 
     // MARK: - Trash & Bypass Trash Behavior
 
+    func testResetApplicationData_removesSelectedRelatedFiles_keepsAppBundle() async throws {
+        let ctx = try FileSystemContext.isolatedTestRoot()
+        defer {
+            if let root = ctx.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+        let safety = SafetyManager(homeDirectory: ctx.homePath, fileSystemContext: ctx)
+        let trashDir = ctx.homeDirectory.appendingPathComponent(".Trash", isDirectory: true)
+        try FileManager.default.createDirectory(at: trashDir, withIntermediateDirectories: true)
+        let trash = TrashManager(safetyManager: safety, trashDirectoryURL: trashDir)
+        let testService = UninstallerService(safetyManager: safety, trashManager: trash)
+
+        let appDir = ctx.homeDirectory.appendingPathComponent("Applications/ResetDemo.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: appDir, withIntermediateDirectories: true)
+        try "binary".data(using: .utf8)!.write(to: appDir.appendingPathComponent("ResetDemo"))
+
+        let selectedCache = ctx.homeDirectory.appendingPathComponent("Library/Caches/com.reset.demo", isDirectory: true)
+        try FileManager.default.createDirectory(at: selectedCache, withIntermediateDirectories: true)
+        try "cache".data(using: .utf8)!.write(to: selectedCache.appendingPathComponent("cache.db"))
+
+        let keptPrefs = ctx.homeDirectory.appendingPathComponent("Library/Preferences/com.reset.demo.plist")
+        try FileManager.default.createDirectory(at: keptPrefs.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "prefs".data(using: .utf8)!.write(to: keptPrefs)
+
+        var app = UninstallerService.AppInfo(url: appDir, bundleID: "com.reset.demo", name: "ResetDemo")
+        app.relatedFiles = [
+            UninstallerService.RelatedFile(url: selectedCache, isSelected: true, size: 5),
+            UninstallerService.RelatedFile(url: keptPrefs, isSelected: false, size: 5),
+        ]
+
+        let result = try await testService.resetApplicationData(app, bypassTrash: true)
+        XCTAssertGreaterThanOrEqual(result.removedCount, 1)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: appDir.path), "Reset must leave the .app bundle")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: selectedCache.path), "Selected related files must be removed")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: keptPrefs.path), "Unselected related files must stay")
+    }
+
     func testUninstall_bypassTrash_deletesDirectly_preservesThirdPartyTrash() async throws {
         let ctx = try FileSystemContext.isolatedTestRoot()
         defer {
@@ -256,6 +294,134 @@ final class UninstallerServiceTests: XCTestCase {
                       "Finder trash files must never be touched")
     }
 
+    func testUninstall_appBundleFailureDoesNotDeleteRelatedFiles() async throws {
+        let ctx = try FileSystemContext.isolatedTestRoot()
+        defer {
+            if let root = ctx.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+        let safety = SafetyManager(homeDirectory: ctx.homePath, fileSystemContext: ctx)
+        let trashDir = ctx.homeDirectory.appendingPathComponent(".Trash", isDirectory: true)
+        try FileManager.default.createDirectory(at: trashDir, withIntermediateDirectories: true)
+        let trash = TrashManager(safetyManager: safety, trashDirectoryURL: trashDir)
+        let testService = UninstallerService(safetyManager: safety, trashManager: trash, fileSystemContext: ctx)
+
+        let locked = ctx.homeDirectory.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        let appDir = locked.appendingPathComponent("Locked.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: appDir, withIntermediateDirectories: true)
+        try "binary".write(to: appDir.appendingPathComponent("Locked"), atomically: true, encoding: .utf8)
+
+        let cacheFile = ctx.homeDirectory.appendingPathComponent("Library/Caches/com.locked.app/cache.db")
+        try FileManager.default.createDirectory(at: cacheFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "cache".write(to: cacheFile, atomically: true, encoding: .utf8)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+
+        var app = UninstallerService.AppInfo(url: appDir, bundleID: "com.locked.app", name: "Locked")
+        app.relatedFiles = [UninstallerService.RelatedFile(url: cacheFile, isSelected: true, size: 5)]
+
+        do {
+            _ = try await testService.uninstall(app: app, bypassTrash: false, emptyTrashImmediately: false, removeFromDock: true)
+            XCTFail("Expected uninstall to fail when the app bundle cannot be removed")
+        } catch {
+            let text = error.localizedDescription
+            XCTAssertFalse(text.contains("TrashError error 0"), text)
+            XCTAssertNotEqual(text, "cleanup_skip_reason_permission".localized)
+            XCTAssertFalse(text.isEmpty)
+        }
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: appDir.path), "App bundle must remain when removal fails")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: cacheFile.path), "Related files must stay if the app bundle was not removed")
+    }
+
+    func testUninstall_protectedRelatedPathDoesNotAbortAppRemoval() async throws {
+        let ctx = try FileSystemContext.isolatedTestRoot()
+        defer {
+            if let root = ctx.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+        let safety = SafetyManager(homeDirectory: ctx.homePath, fileSystemContext: ctx)
+        let trashDir = ctx.homeDirectory.appendingPathComponent(".Trash", isDirectory: true)
+        try FileManager.default.createDirectory(at: trashDir, withIntermediateDirectories: true)
+        let trash = TrashManager(safetyManager: safety, trashDirectoryURL: trashDir)
+        let testService = UninstallerService(safetyManager: safety, trashManager: trash, fileSystemContext: ctx)
+
+        let appDir = ctx.homeDirectory.appendingPathComponent("Applications/Safe.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: appDir, withIntermediateDirectories: true)
+        try "binary".write(to: appDir.appendingPathComponent("Safe"), atomically: true, encoding: .utf8)
+
+        let protected = ctx.homeDirectory.appendingPathComponent("Library", isDirectory: true)
+        try FileManager.default.createDirectory(at: protected, withIntermediateDirectories: true)
+        var app = UninstallerService.AppInfo(url: appDir, bundleID: "com.safe.app", name: "Safe")
+        app.relatedFiles = [
+            UninstallerService.RelatedFile(url: protected, isSelected: true, size: 1)
+        ]
+        app.developerComponents = [
+            UninstallerService.RelatedCleanupComponent(
+                title: "CLT",
+                category: .xcode,
+                sizeBytes: 1,
+                url: URL(fileURLWithPath: "/Library/Developer/CommandLineTools"),
+                isSelected: true
+            )
+        ]
+
+        let report = try await testService.uninstall(app: app, bypassTrash: false, emptyTrashImmediately: false)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: appDir.path), "Protected related path must not abort app removal")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: protected.path))
+        let failed = report?.failedDeletions ?? []
+        XCTAssertTrue(failed.contains(where: { $0.url.standardizedFileURL.path == protected.standardizedFileURL.path }))
+        XCTAssertFalse(failed.contains(where: { $0.reason == "cleanup_skip_reason_permission".localized }))
+    }
+
+    func testUninstall_multiVersionContinuesAfterFirstFailure() async throws {
+        let ctx = try FileSystemContext.isolatedTestRoot()
+        defer {
+            if let root = ctx.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+        let safety = SafetyManager(homeDirectory: ctx.homePath, fileSystemContext: ctx)
+        let trashDir = ctx.homeDirectory.appendingPathComponent(".Trash", isDirectory: true)
+        try FileManager.default.createDirectory(at: trashDir, withIntermediateDirectories: true)
+        let trash = TrashManager(safetyManager: safety, trashDirectoryURL: trashDir)
+        let testService = UninstallerService(safetyManager: safety, trashManager: trash, fileSystemContext: ctx)
+
+        let locked = ctx.homeDirectory.appendingPathComponent("LockedApps", isDirectory: true)
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        let app1 = locked.appendingPathComponent("Demo.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: app1, withIntermediateDirectories: true)
+        try "v1".write(to: app1.appendingPathComponent("Demo"), atomically: true, encoding: .utf8)
+
+        let openDir = ctx.homeDirectory.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: openDir, withIntermediateDirectories: true)
+        let app2 = openDir.appendingPathComponent("Demo.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: app2, withIntermediateDirectories: true)
+        try "v2".write(to: app2.appendingPathComponent("Demo"), atomically: true, encoding: .utf8)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+
+        let version1 = UninstallerService.AppInfo(url: app1, bundleID: "com.demo.app", name: "Demo", version: "1.0")
+        let version2 = UninstallerService.AppInfo(url: app2, bundleID: "com.demo.app", name: "Demo", version: "2.0")
+        let grouped = UninstallerService.AppInfo(
+            url: app1,
+            bundleID: "com.demo.app",
+            name: "Demo",
+            versions: [version1, version2]
+        )
+
+        let report = try await testService.uninstall(app: grouped, bypassTrash: false, emptyTrashImmediately: false)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app1.path), "Failed first version must remain")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: app2.path), "Second version must still be uninstalled")
+        XCTAssertFalse(report?.failedDeletions.isEmpty ?? true)
+        XCTAssertTrue(report?.failedDeletions.contains(where: { $0.url.standardizedFileURL.path == app1.standardizedFileURL.path }) ?? false)
+    }
+
     func testIsApplicationConfigurationPath() {
         XCTAssertTrue(UninstallerService.isApplicationConfigurationPath("/Users/alex/Library/Preferences/com.example.app.plist"))
         XCTAssertTrue(UninstallerService.isApplicationConfigurationPath("/Users/alex/.config/nvim/init.vim"))
@@ -298,6 +464,115 @@ final class UninstallerServiceTests: XCTestCase {
         XCTAssertEqual(result.failedItems.count, 0)
         XCTAssertEqual(result.freed, 11)
         XCTAssertFalse(FileManager.default.fileExists(atPath: orphanFile.path))
+    }
+
+    func testRemoveOrphanedResiduals_continuesAfterSingleFailure() async throws {
+        let ctx = try FileSystemContext.isolatedTestRoot()
+        defer {
+            if let root = ctx.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+        let safety = SafetyManager(homeDirectory: ctx.homePath, fileSystemContext: ctx)
+        let trashDir = ctx.homeDirectory.appendingPathComponent(".Trash", isDirectory: true)
+        try FileManager.default.createDirectory(at: trashDir, withIntermediateDirectories: true)
+        let trash = TrashManager(safetyManager: safety, trashDirectoryURL: trashDir)
+        let testService = UninstallerService(
+            safetyManager: safety,
+            trashManager: trash,
+            fileSystemContext: ctx
+        )
+
+        let goodFile = ctx.homeDirectory.appendingPathComponent("Library/Caches/good.orphan")
+        try FileManager.default.createDirectory(at: goodFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("good".utf8).write(to: goodFile)
+
+        let missing = ctx.homeDirectory.appendingPathComponent("Library/Caches/missing.orphan")
+        let items = [
+            OrphanItem(url: missing, name: "Missing", bundleID: "com.example.missing", sizeBytes: 4, category: "Caches"),
+            OrphanItem(url: goodFile, name: "Good", bundleID: "com.example.good", sizeBytes: 4, category: "Caches"),
+        ]
+
+        let result = try await testService.removeOrphanedResiduals(items, bypassTrash: false)
+        XCTAssertEqual(result.succeededItems.count, 1)
+        XCTAssertEqual(result.failedItems.count, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: goodFile.path))
+    }
+
+    func testOrphanRemovalFailureReason_systemPathRequiresAdmin() {
+        let item = OrphanItem(
+            url: URL(fileURLWithPath: "/Library/LaunchDaemons/com.example.helper.plist"),
+            name: "Helper",
+            bundleID: "com.example.helper",
+            sizeBytes: 10,
+            category: "Launch Agents"
+        )
+        let reason = UninstallerService.orphanRemovalFailureReason(for: item, error: TrashError.permissionDenied("com.example.helper.plist"))
+        XCTAssertTrue(reason.localizedCaseInsensitiveContains("administrator") || reason.contains("администратор") || reason.contains("com.example.helper.plist"))
+    }
+
+    func testOrphanRemovalFailureReason_preservesCancelledAndProtectedErrorsOnSystemPaths() {
+        let item = OrphanItem(
+            url: URL(fileURLWithPath: "/Library/LaunchDaemons/com.example.helper.plist"),
+            name: "Helper",
+            bundleID: "com.example.helper",
+            sizeBytes: 10,
+            category: "Launch Agents"
+        )
+        let cancelled = UninstallerService.orphanRemovalFailureReason(for: item, error: TrashError.adminCancelled)
+        XCTAssertEqual(cancelled, "com.example.helper.plist: \(TrashError.adminCancelled.localizedDescription)")
+
+        let protected = SafetyError.protectedPath("/Library/LaunchDaemons/com.example.helper.plist")
+        let protectedReason = UninstallerService.orphanRemovalFailureReason(for: item, error: protected)
+        XCTAssertEqual(protectedReason, "com.example.helper.plist: \(protected.localizedDescription)")
+    }
+
+    func testRemoveOrphanedResiduals_batchesPermissionFailuresIntoOnePrivilegedCall() async throws {
+        let ctx = try FileSystemContext.isolatedTestRoot()
+        defer {
+            if let root = ctx.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+        let lockedDir = ctx.homeDirectory.appendingPathComponent("Library/Caches/LockedOrphans", isDirectory: true)
+        try FileManager.default.createDirectory(at: lockedDir, withIntermediateDirectories: true)
+        let fileA = lockedDir.appendingPathComponent("a.cache")
+        let fileB = lockedDir.appendingPathComponent("b.cache")
+        try Data("aaa".utf8).write(to: fileA)
+        try Data("bbb".utf8).write(to: fileB)
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: lockedDir.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: lockedDir.path)
+        }
+
+        final class CallCounter: @unchecked Sendable {
+            private let lock = NSLock()
+            var count = 0
+            func bump() { lock.withLock { count += 1 } }
+        }
+        let counter = CallCounter()
+        let safety = SafetyManager(homeDirectory: ctx.homePath, fileSystemContext: ctx)
+        let trash = TrashManager(
+            safetyManager: safety,
+            privilegedRunner: { _ in
+                counter.bump()
+                throw PrivilegedTaskRunner.PrivilegedError.cancelled
+            }
+        )
+        let service = UninstallerService(
+            safetyManager: safety,
+            trashManager: trash,
+            fileSystemContext: ctx
+        )
+
+        let items = [
+            OrphanItem(url: fileA, name: "A", bundleID: "com.example.a", sizeBytes: 3, category: "Caches"),
+            OrphanItem(url: fileB, name: "B", bundleID: "com.example.b", sizeBytes: 3, category: "Caches"),
+        ]
+
+        let result = try await service.removeOrphanedResiduals(items, bypassTrash: false)
+        XCTAssertEqual(counter.count, 1)
+        XCTAssertEqual(result.failedItems.count, 2)
     }
 
     func testAppNameMatchesFileName_twoLetterNames() {
@@ -691,5 +966,144 @@ final class UninstallerServiceTests: XCTestCase {
     func testAppQuitter_isRunningUnderTests_blocksLiveAppTermination() {
         XCTAssertTrue(AppQuitter.isRunningUnderTests)
         XCTAssertTrue(AppQuitter.cleanupTargets().isEmpty)
+    }
+
+    func testDeepScan_findsOrbStackVMDataUnderDocumentsAsUnselectedRelatedFile() async throws {
+        let ctx = try FileSystemContext.isolatedTestRoot()
+        defer {
+            if let root = ctx.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+        let fm = FileManager.default
+        let projectDir = ctx.homeDirectory.appendingPathComponent("Documents/my_project", isDirectory: true)
+        let vmDir = projectDir.appendingPathComponent("Orbstack_files", isDirectory: true)
+        try fm.createDirectory(at: vmDir, withIntermediateDirectories: true)
+        try Data(repeating: 0x11, count: 4096).write(to: vmDir.appendingPathComponent("data.img.raw"))
+        let sourceFile = projectDir.appendingPathComponent("source.swift")
+        try Data("print(1)".utf8).write(to: sourceFile)
+
+        let appURL = ctx.allowedRoots[0].appendingPathComponent("OrbStack.app", isDirectory: true)
+        let contents = appURL.appendingPathComponent("Contents", isDirectory: true)
+        try fm.createDirectory(at: contents, withIntermediateDirectories: true)
+        let plist: [String: Any] = [
+            "CFBundleIdentifier": "dev.kdrag0n.MacVirt",
+            "CFBundleName": "OrbStack",
+            "CFBundleExecutable": "OrbStack",
+        ]
+        try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            .write(to: contents.appendingPathComponent("Info.plist"))
+
+        let safety = SafetyManager(homeDirectory: ctx.homePath, fileSystemContext: ctx)
+        let localService = UninstallerService(safetyManager: safety, fileSystemContext: ctx)
+        let app = UninstallerService.AppInfo(
+            url: appURL,
+            bundleID: "dev.kdrag0n.MacVirt",
+            name: "OrbStack"
+        )
+
+        let scanned = try await localService.deepScan(app, mode: .balanced)
+        let vmEntry = try XCTUnwrap(scanned.relatedFiles.first {
+            $0.url.standardizedFileURL.path == vmDir.standardizedFileURL.path
+        })
+        XCTAssertFalse(vmEntry.isSelected)
+        XCTAssertEqual(vmEntry.deletionRisk, .normal)
+        XCTAssertFalse(scanned.relatedFiles.contains {
+            $0.url.standardizedFileURL.path == sourceFile.standardizedFileURL.path
+        })
+    }
+
+    func testDeepScan_virtualizationAppsFindOnlyOwnVMDataUnselected() async throws {
+        let ctx = try FileSystemContext.isolatedTestRoot()
+        defer {
+            if let root = ctx.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+        let fm = FileManager.default
+        let docs = ctx.homeDirectory.appendingPathComponent("Documents", isDirectory: true)
+        let vms = docs.appendingPathComponent("VMs", isDirectory: true)
+        let dockerSource = docs.appendingPathComponent("my_project/docker", isDirectory: true)
+        try fm.createDirectory(at: vms, withIntermediateDirectories: true)
+        try fm.createDirectory(at: dockerSource, withIntermediateDirectories: true)
+        try Data("FROM alpine".utf8).write(to: dockerSource.appendingPathComponent("Dockerfile"))
+
+        func makeDir(_ url: URL) throws -> URL {
+            try fm.createDirectory(at: url, withIntermediateDirectories: true)
+            try Data(repeating: 0x22, count: 1024).write(to: url.appendingPathComponent("disk.bin"))
+            return url
+        }
+        func makeFile(_ url: URL) throws -> URL {
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Data(repeating: 0x33, count: 1024).write(to: url)
+            return url
+        }
+
+        let orbHome = try makeDir(ctx.homeDirectory.appendingPathComponent("OrbStack", isDirectory: true))
+        let orbDocs = try makeDir(docs.appendingPathComponent("my_project/Orbstack_files", isDirectory: true))
+        let dockerRaw = try makeFile(vms.appendingPathComponent("Docker.raw"))
+        let utmPkg = try makeDir(vms.appendingPathComponent("Ubuntu.utm", isDirectory: true))
+        let parallelsHome = try makeDir(ctx.homeDirectory.appendingPathComponent("Parallels/Win11.pvm", isDirectory: true))
+        let parallelsDocs = try makeDir(docs.appendingPathComponent("Win.pvm", isDirectory: true))
+        let vmwareHome = try makeDir(ctx.homeDirectory.appendingPathComponent("Virtual Machines.localized", isDirectory: true))
+        let vmwareDocs = try makeDir(docs.appendingPathComponent("Linux.vmwarevm", isDirectory: true))
+        let vboxHome = try makeDir(ctx.homeDirectory.appendingPathComponent("VirtualBox VMs", isDirectory: true))
+        let vboxDocs = try makeDir(docs.appendingPathComponent("VirtualBox VMs", isDirectory: true))
+        let podmanDocs = try makeDir(docs.appendingPathComponent("podman-machine", isDirectory: true))
+        let rancherDocs = try makeDir(docs.appendingPathComponent("rancher-desktop", isDirectory: true))
+
+        struct Case {
+            let name: String
+            let bundleID: String
+            let expected: [URL]
+            let forbidden: [URL]
+        }
+        let cases: [Case] = [
+            Case(name: "OrbStack", bundleID: "dev.kdrag0n.MacVirt", expected: [orbHome, orbDocs], forbidden: [parallelsDocs, utmPkg]),
+            Case(name: "Docker Desktop", bundleID: "com.docker.docker", expected: [dockerRaw], forbidden: [dockerSource, dockerSource.appendingPathComponent("Dockerfile")]),
+            Case(name: "UTM", bundleID: "com.utmapp.UTM", expected: [utmPkg], forbidden: [parallelsDocs, orbDocs]),
+            Case(name: "Parallels Desktop", bundleID: "com.parallels.desktop.console", expected: [parallelsHome.deletingLastPathComponent(), parallelsDocs], forbidden: [orbDocs, utmPkg]),
+            Case(name: "VMware Fusion", bundleID: "com.vmware.fusion", expected: [vmwareHome, vmwareDocs], forbidden: [parallelsDocs, orbDocs]),
+            Case(name: "VirtualBox", bundleID: "org.virtualbox.app.VirtualBox", expected: [vboxHome, vboxDocs], forbidden: [vmwareDocs, utmPkg]),
+            Case(name: "Podman Desktop", bundleID: "io.podmandesktop.PodmanDesktop", expected: [podmanDocs], forbidden: [rancherDocs, dockerRaw]),
+            Case(name: "Podman Desktop Legacy", bundleID: "io.podman_desktop.PodmanDesktop", expected: [podmanDocs], forbidden: [rancherDocs, dockerRaw]),
+            Case(name: "Rancher Desktop", bundleID: "io.rancherdesktop.app", expected: [rancherDocs], forbidden: [podmanDocs, dockerRaw]),
+            Case(name: "Rancher Desktop Legacy", bundleID: "io.rancher.desktop", expected: [rancherDocs], forbidden: [podmanDocs, dockerRaw]),
+        ]
+
+        let safety = SafetyManager(homeDirectory: ctx.homePath, fileSystemContext: ctx)
+        let localService = UninstallerService(safetyManager: safety, fileSystemContext: ctx)
+
+        for testCase in cases {
+            let appURL = ctx.allowedRoots[0].appendingPathComponent("\(testCase.name).app", isDirectory: true)
+            let contents = appURL.appendingPathComponent("Contents", isDirectory: true)
+            try fm.createDirectory(at: contents, withIntermediateDirectories: true)
+            try PropertyListSerialization.data(
+                fromPropertyList: [
+                    "CFBundleIdentifier": testCase.bundleID,
+                    "CFBundleName": testCase.name,
+                    "CFBundleExecutable": testCase.name,
+                ],
+                format: .xml,
+                options: 0
+            ).write(to: contents.appendingPathComponent("Info.plist"))
+
+            let app = UninstallerService.AppInfo(url: appURL, bundleID: testCase.bundleID, name: testCase.name)
+            let scanned = try await localService.deepScan(app, mode: .balanced)
+            let foundPaths = Set(scanned.relatedFiles.map { $0.url.standardizedFileURL.path })
+
+            for url in testCase.expected {
+                let entry = scanned.relatedFiles.first { $0.url.standardizedFileURL.path == url.standardizedFileURL.path }
+                XCTAssertNotNil(entry, "\(testCase.name) should find \(url.path); found=\(foundPaths)")
+                XCTAssertEqual(entry?.isSelected, false, "\(testCase.name) VM data must not be auto-selected: \(url.path)")
+                XCTAssertEqual(entry?.deletionRisk, .normal, "\(testCase.name) VM data must be .normal risk: \(url.path)")
+            }
+            for url in testCase.forbidden {
+                XCTAssertFalse(
+                    foundPaths.contains(url.standardizedFileURL.path),
+                    "\(testCase.name) must not include \(url.path)"
+                )
+            }
+        }
     }
 }

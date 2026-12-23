@@ -57,23 +57,64 @@ public struct CleanupRecord: Identifiable, Codable, Sendable, Equatable {
     public let freedBytes: Int64
     public let trigger: Trigger
     public let category: Category
+    public let scannedBytes: Int64?
+    public let scopeName: String?
+    public let breakdown: [OperationBreakdownItem]?
     
     public init(
         id: UUID = UUID(),
         date: Date = Date(),
         freedBytes: Int64,
         trigger: Trigger = .manual,
-        category: Category = .general
+        category: Category = .general,
+        scannedBytes: Int64? = nil,
+        scopeName: String? = nil,
+        breakdown: [OperationBreakdownItem]? = nil
     ) {
         self.id = id
         self.date = date
         self.freedBytes = freedBytes
         self.trigger = trigger
         self.category = category
+        self.scannedBytes = scannedBytes
+        self.scopeName = scopeName
+        self.breakdown = breakdown
     }
     
     public var formattedSize: String {
         "+\(freedBytes.formattedByteCount())"
+    }
+
+    /// Share of the original scanned/selected size, clamped to 0...100.
+    public var deletionPercent: Int? {
+        Self.deletionPercent(freedBytes: freedBytes, scannedBytes: scannedBytes)
+    }
+
+    public static func deletionPercent(freedBytes: Int64, scannedBytes: Int64?) -> Int? {
+        guard let scannedBytes, scannedBytes > 0 else { return nil }
+        let raw = (Double(max(0, freedBytes)) / Double(scannedBytes)) * 100
+        return min(100, max(0, Int(raw.rounded())))
+    }
+
+    public var localizedScopeName: String? {
+        switch scopeName {
+        case "cache": return "dashboard_scope_cache".localized
+        case "total": return "dashboard_scope_total".localized
+        case let value? where !value.isEmpty: return value
+        default: return nil
+        }
+    }
+
+    public var deletedStatusText: String {
+        let size = freedBytes.formattedByteCount()
+        if let percent = deletionPercent, let scope = localizedScopeName {
+            return "dashboard_deleted_of_format".localizedWithArgs(size, Int64(percent), scope)
+        }
+        return "dashboard_deleted_format".localizedWithArgs(size)
+    }
+
+    public var sortedBreakdown: [OperationBreakdownItem] {
+        (breakdown ?? []).filter { $0.bytes > 0 && !$0.name.isEmpty }.sorted { $0.bytes > $1.bytes }
     }
 }
 
@@ -103,6 +144,14 @@ public extension CleanupRecord {
         }
         self.category = inferredCategory
         self.trigger = transaction.trigger ?? .manual
+        self.scannedBytes = transaction.scannedBytes
+        self.scopeName = transaction.scopeName
+        // Old journal rows have no stored breakdown; do not invent one from operations.
+        if let stored = transaction.breakdown, !stored.isEmpty {
+            self.breakdown = stored
+        } else {
+            self.breakdown = nil
+        }
     }
 
     private static func historyCategory(forCode code: String) -> Category? {

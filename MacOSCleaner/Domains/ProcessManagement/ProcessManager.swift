@@ -4,7 +4,10 @@ import os
 public actor ProcessManager {
     private let commandRunner: CommandRunner
     private let processInfoProvider: ProcessInfoProvider
-    private var safetyPolicy: ProcessSafetyPolicy
+    private var safetyPolicy: ProcessSafetyPolicy {
+        didSet { if persistsLists { safetyPolicy.store() } }
+    }
+    private let persistsLists: Bool
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "input.MacOSCleaner",
         category: "ProcessManager"
@@ -13,8 +16,10 @@ public actor ProcessManager {
     public init(
         commandRunner: CommandRunner = CommandRunner(),
         processInfoProvider: ProcessInfoProvider = ProcessInfoProvider(),
-        safetyPolicy: ProcessSafetyPolicy = ProcessSafetyPolicy()
+        safetyPolicy: ProcessSafetyPolicy = ProcessSafetyPolicy(),
+        persistsLists: Bool = false
     ) {
+        self.persistsLists = persistsLists
         self.commandRunner = commandRunner
         self.processInfoProvider = processInfoProvider
         self.safetyPolicy = safetyPolicy

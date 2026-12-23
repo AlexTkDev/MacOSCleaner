@@ -76,26 +76,40 @@ struct PrivacyTCCView: View {
     }
 
     private func statusHeader(_ snapshot: TCCSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                dbStatusPill(title: "privacy_tcc_scope_user".localized, status: snapshot.userDBStatus)
-                dbStatusPill(title: "privacy_tcc_scope_system".localized, status: snapshot.systemDBStatus)
+        let pills = HStack(spacing: 10) {
+            dbStatusPill(title: "privacy_tcc_scope_user".localized, status: snapshot.userDBStatus)
+            dbStatusPill(title: "privacy_tcc_scope_system".localized, status: snapshot.systemDBStatus)
+        }
 
-                Spacer()
-
-                if case .requiresFullDiskAccess = snapshot.userDBStatus {
-                    Button("permissions_open_settings".localized) {
-                        permissionsManager.openFullDiskAccessSettings()
-                    }
-                    .rowButtonStyle()
-                    .controlSize(.small)
+        let actionButton = Group {
+            if case .requiresFullDiskAccess = snapshot.userDBStatus {
+                Button("fda_banner_open".localized) {
+                    permissionsManager.openFullDiskAccessSettings()
                 }
-
+                .rowButtonStyle()
+                .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+            } else {
                 Button("privacy_open_system_settings".localized) {
                     permissionsManager.openPrivacySettings()
                 }
                 .rowButtonStyle()
                 .controlSize(.small)
+                .fixedSize(horizontal: true, vertical: false)
+            }
+        }
+
+        return VStack(alignment: .leading, spacing: 8) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    pills
+                    Spacer(minLength: 8)
+                    actionButton
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    pills
+                    actionButton
+                }
             }
 
             Text("privacy_tcc_reset_semantics_note".localized)
@@ -235,7 +249,7 @@ struct PrivacyTCCView: View {
                 }
 
                 if let date = entry.lastModified {
-                    Text(String(format: "privacy_tcc_last_modified".localized, date.formatted(date: .abbreviated, time: .shortened)))
+                    Text(String(format: "privacy_tcc_last_modified".localized, date.formattedLocalized(date: .abbreviated, time: .shortened)))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -279,7 +293,7 @@ struct PrivacyTCCView: View {
                             Image(systemName: log.succeeded ? "checkmark.circle.fill" : "xmark.circle.fill")
                                 .foregroundStyle(log.succeeded ? .green : .red)
                                 .font(.caption)
-                            Text(log.timestamp.formatted(date: .omitted, time: .standard))
+                            Text(log.timestamp.formattedLocalized(date: .omitted, time: .standard))
                                 .font(.system(.caption2, design: .monospaced))
                                 .foregroundStyle(.secondary)
                             Text(log.displayMessage)

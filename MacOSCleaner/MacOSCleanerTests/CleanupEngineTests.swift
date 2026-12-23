@@ -38,6 +38,8 @@ struct CleanupEngineTests {
 
     @Test("Timeout error description")
     func timeoutErrorDescription() {
+        LanguageManager.testingLock.lock()
+        defer { LanguageManager.testingLock.unlock() }
         LanguageManager.shared.setLanguage(.english)
         let error = CleanupEngineError.timeout
         #expect(error.errorDescription != nil)
@@ -46,6 +48,8 @@ struct CleanupEngineTests {
 
     @Test("Safety violation error description")
     func safetyViolationErrorDescription() {
+        LanguageManager.testingLock.lock()
+        defer { LanguageManager.testingLock.unlock() }
         LanguageManager.shared.setLanguage(.english)
         let error = CleanupEngineError.safetyViolation("/System")
         #expect(error.errorDescription == "Safety violation: /System")
@@ -53,6 +57,8 @@ struct CleanupEngineTests {
 
     @Test("Command failed error description")
     func commandFailedErrorDescription() {
+        LanguageManager.testingLock.lock()
+        defer { LanguageManager.testingLock.unlock() }
         LanguageManager.shared.setLanguage(.english)
         let error = CleanupEngineError.commandFailed("brew not found")
         #expect(error.errorDescription == "Command failed: brew not found")
@@ -296,8 +302,6 @@ struct CleanupEngineTests {
 
     @Test("Cancellation between categories")
     func cancellationBetweenCategories() async throws {
-        let engine = CleanupEngine()
-
         let task = Task { () -> [CleanupCategory] in
             var completed: [CleanupCategory] = []
             for category in [CleanupCategory.appCaches, .packageManagers, .browserCaches] {
@@ -1198,6 +1202,186 @@ extension CleanupEngineTests {
         #expect(!reviewLabels.contains { $0.hasPrefix("Google") })
         #expect(!reviewLabels.contains { $0.hasPrefix("Homebrew") })
         #expect(!reviewLabels.contains { $0.hasPrefix("CloudKit") })
+    }
+
+    @Test("iOS backups emit per-device metadata and IPSW firmware")
+    func iosBackupsPerDeviceAndIPSW() async throws {
+        let ctx = try FileSystemContext.isolatedTestRoot()
+        defer { try? FileManager.default.removeItem(at: ctx.allowedRoots[0]) }
+        let fm = FileManager.default
+
+        func writeBackup(udid: String, name: String, product: String, version: String, encrypted: Bool) throws {
+            let dir = ctx.homeDirectory.appendingPathComponent("Library/Application Support/MobileSync/Backup/\(udid)", isDirectory: true)
+            try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+            try Data(repeating: 1, count: 4096).write(to: dir.appendingPathComponent("payload.bin"))
+            let info: [String: Any] = [
+                "Device Name": name,
+                "Product Type": product,
+                "Product Version": version,
+                "Last Backup Date": Date(timeIntervalSince1970: 1_700_000_000),
+                "IsEncrypted": encrypted,
+            ]
+            let data = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            try data.write(to: dir.appendingPathComponent("Info.plist"))
+            let manifest: [String: Any] = ["IsEncrypted": encrypted]
+            try PropertyListSerialization.data(fromPropertyList: manifest, format: .xml, options: 0)
+                .write(to: dir.appendingPathComponent("Manifest.plist"))
+        }
+        try writeBackup(udid: "UDID-A", name: "Alex iPhone", product: "iPhone16,1", version: "18.2", encrypted: true)
+        try writeBackup(udid: "UDID-B", name: "Alex iPad", product: "iPad14,3", version: "18.1", encrypted: false)
+
+        let ipswDir = ctx.homeDirectory.appendingPathComponent("Library/iTunes/iPhone Software Updates", isDirectory: true)
+        try fm.createDirectory(at: ipswDir, withIntermediateDirectories: true)
+        let ipsw = ipswDir.appendingPathComponent("iPhone_Restore.ipsw")
+        try Data(repeating: 2, count: 2048).write(to: ipsw)
+
+        let engine = CleanupEngine(fileSystemContext: ctx)
+        final class Collector: @unchecked Sendable {
+            private let lock = NSLock()
+            private var items: [(String, String?, Bool)] = []
+            func append(_ path: String, _ description: String?, _ selected: Bool) {
+                lock.withLock { items.append((path, description, selected)) }
+            }
+            func snapshot() -> [(String, String?, Bool)] { lock.withLock { items } }
+        }
+        let box = Collector()
+        _ = try await engine.cleanIOSBackups(dryRun: true) { event in
+            if case .fileItem(let path, _, _, _, _, _, let selected, _, let description, _) = event {
+                box.append(path, description, selected)
+            }
+        }
+        let items = box.snapshot()
+        #expect(items.contains { $0.0.hasSuffix("UDID-A") && ($0.1 ?? "").contains("Alex iPhone") && $0.2 == false })
+        #expect(items.contains { $0.0.hasSuffix("UDID-B") && ($0.1 ?? "").contains("Alex iPad") && $0.2 == false })
+        #expect(items.contains { $0.0.hasSuffix(".ipsw") && $0.2 == false })
+    }
+
+    @Test("Large files honor 50/100/500 MB thresholds and skip Library, bundles, installers")
+    func largeFilesThresholdsAndSkips() async throws {
+        let ctx = try FileSystemContext.isolatedTestRoot()
+        defer { try? FileManager.default.removeItem(at: ctx.allowedRoots[0]) }
+        let fm = FileManager.default
+        let downloads = ctx.homeDirectory.appendingPathComponent("Downloads", isDirectory: true)
+        try fm.createDirectory(at: downloads, withIntermediateDirectories: true)
+
+        let file60 = downloads.appendingPathComponent("clip-60.bin")
+        let file120 = downloads.appendingPathComponent("clip-120.bin")
+        try Self.writeAllocatedFile(at: file60, size: 51 * 1024 * 1024)
+        try Self.writeAllocatedFile(at: file120, size: 101 * 1024 * 1024)
+
+        let libraryFile = ctx.homeDirectory.appendingPathComponent("Library/Caches/huge.bin")
+        try fm.createDirectory(at: libraryFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Self.writeAllocatedFile(at: libraryFile, size: 51 * 1024 * 1024)
+
+        let appBundle = ctx.homeDirectory.appendingPathComponent("Apps/Demo.app", isDirectory: true)
+        try fm.createDirectory(at: appBundle, withIntermediateDirectories: true)
+        try Self.writeAllocatedFile(at: appBundle.appendingPathComponent("payload.bin"), size: 51 * 1024 * 1024)
+
+        let sparseBundle = ctx.homeDirectory.appendingPathComponent("Apps/Archive.sparsebundle", isDirectory: true)
+        try fm.createDirectory(at: sparseBundle, withIntermediateDirectories: true)
+        try Self.writeAllocatedFile(at: sparseBundle.appendingPathComponent("bands.bin"), size: 51 * 1024 * 1024)
+
+        let symlink = downloads.appendingPathComponent("link-to-120.bin")
+        try fm.createSymbolicLink(at: symlink, withDestinationURL: file120)
+
+        let dmg = downloads.appendingPathComponent("Installer.dmg")
+        try Self.writeAllocatedFile(at: dmg, size: 51 * 1024 * 1024)
+
+        let vmDirectory = ctx.homeDirectory.appendingPathComponent("Documents/Orbstack_files", isDirectory: true)
+        try fm.createDirectory(at: vmDirectory, withIntermediateDirectories: true)
+        let vmDisks = [
+            vmDirectory.appendingPathComponent("disk.bin"),
+            downloads.appendingPathComponent("data.img.raw"),
+        ]
+        for disk in vmDisks {
+            try Self.writeAllocatedFile(at: disk, size: 51 * 1024 * 1024)
+        }
+
+        let project = ctx.homeDirectory.appendingPathComponent("Documents/work/app", isDirectory: true)
+        let buildOutput = project.appendingPathComponent("build/app.apk")
+        let dartOutput = project.appendingPathComponent(".dart_tool/app.dill")
+        let unmarkedBuildFile = ctx.homeDirectory.appendingPathComponent("Documents/work/house/build/video.bin")
+        for file in [buildOutput, dartOutput, unmarkedBuildFile] {
+            try fm.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try Self.writeAllocatedFile(at: file, size: 51 * 1024 * 1024)
+        }
+        try Data().write(to: project.appendingPathComponent("pubspec.yaml"))
+
+        let engine = CleanupEngine(fileSystemContext: ctx)
+        final class PathBox: @unchecked Sendable {
+            private let lock = NSLock()
+            private var paths: [String] = []
+            private var selected: [Bool] = []
+            func append(_ p: String, _ s: Bool) { lock.withLock { paths.append(p); selected.append(s) } }
+            func snapshot() -> (paths: [String], selected: [Bool]) { lock.withLock { (paths, selected) } }
+        }
+
+        func scan(minBytes: Int64) async throws -> (paths: [String], selected: [Bool]) {
+            let box = PathBox()
+            _ = try await engine.cleanLargeFiles(dryRun: true, minBytes: minBytes) { event in
+                if case .fileItem(let path, _, _, _, _, _, let isSelected, _, _, _) = event {
+                    box.append(path, isSelected)
+                }
+            }
+            return box.snapshot()
+        }
+
+        let at50 = try await scan(minBytes: LargeFileSizeThreshold.mb50.rawValue)
+        #expect(at50.paths.contains(file60.path))
+        #expect(at50.paths.contains(file120.path))
+        #expect(!at50.paths.contains(libraryFile.path))
+        #expect(!at50.paths.contains { $0.contains("Demo.app") })
+        #expect(!at50.paths.contains { $0.contains("Archive.sparsebundle") })
+        #expect(!at50.paths.contains(symlink.path))
+        #expect(!at50.paths.contains(dmg.path))
+        #expect(vmDisks.allSatisfy { !at50.paths.contains($0.path) })
+        #expect(!at50.paths.contains(buildOutput.path))
+        #expect(!at50.paths.contains(dartOutput.path))
+        #expect(at50.paths.contains(unmarkedBuildFile.path))
+        #expect(at50.selected.allSatisfy { $0 == false })
+        #expect(CleanupEngine.largeFileUsageDescription(lastUsed: Date()) == nil)
+
+        let at100 = try await scan(minBytes: LargeFileSizeThreshold.mb100.rawValue)
+        #expect(!at100.paths.contains(file60.path))
+        #expect(at100.paths.contains(file120.path))
+
+        let at500 = try await scan(minBytes: LargeFileSizeThreshold.mb500.rawValue)
+        #expect(!at500.paths.contains(file120.path))
+    }
+
+    @Test("brew autoremove dry-run parser extracts formula names")
+    func brewAutoremoveDryRunParser() {
+        let output = """
+        ==> Would autoremove 2 unneeded formulae:
+        openssl@3
+        python@3.12
+        """
+        let parsed = CleanupEngine.parseBrewAutoremoveDryRun(output)
+        #expect(parsed == ["openssl@3", "python@3.12"])
+    }
+}
+
+private extension CleanupEngineTests {
+    static func writeAllocatedFile(at url: URL, size: Int) throws {
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+        let handle = try FileHandle(forWritingTo: url)
+        defer { try? handle.close() }
+        var chunk = Data(count: 64 * 1024)
+        chunk.withUnsafeMutableBytes { raw in
+            guard let bytes = raw.bindMemory(to: UInt8.self).baseAddress else { return }
+            for i in 0..<raw.count {
+                bytes[i] = UInt8(truncatingIfNeeded: (i &* 131) &+ 17)
+            }
+        }
+        var remaining = size
+        var salt: UInt8 = 1
+        while remaining > 0 {
+            chunk[0] = salt
+            salt &+= 1
+            let n = min(remaining, chunk.count)
+            try handle.write(contentsOf: chunk.prefix(n))
+            remaining -= n
+        }
     }
 }
 

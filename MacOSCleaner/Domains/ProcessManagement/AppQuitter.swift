@@ -1,25 +1,22 @@
 import AppKit
 import Foundation
 
-/// Graceful quit, then force-terminate anything still running after the deadline.
-/// Cancellation during the graceful wait returns without force-terminate.
+/// Asks apps to quit and reports the ones that stayed. Never force-terminates: an app that does not
+/// quit in time is usually showing a "save changes?" dialog, and killing it loses the user's work.
 @MainActor
 public enum AppQuitter {
     public struct Handle: @unchecked Sendable {
         public let name: String
         let terminate: () -> Bool
-        let forceTerminate: () -> Bool
         let isTerminated: () -> Bool
 
         public init(
             name: String,
             terminate: @escaping () -> Bool,
-            forceTerminate: @escaping () -> Bool,
             isTerminated: @escaping () -> Bool
         ) {
             self.name = name
             self.terminate = terminate
-            self.forceTerminate = forceTerminate
             self.isTerminated = isTerminated
         }
 
@@ -27,48 +24,31 @@ public enum AppQuitter {
             self.init(
                 name: application.localizedName ?? "Unknown",
                 terminate: { application.terminate() },
-                forceTerminate: { application.forceTerminate() },
                 isTerminated: { application.isTerminated }
             )
         }
     }
 
     public struct Outcome: Sendable {
-        public let forced: [String]
         public let stillRunning: [String]
     }
 
     public static func quit(
         _ apps: [Handle],
-        gracefulTimeout: Duration = .seconds(3),
-        forceCheckTimeout: Duration = .seconds(1),
+        gracefulTimeout: Duration = .seconds(10),
         pollInterval: Duration = .milliseconds(100)
     ) async -> Outcome {
         let targets = apps.filter { !$0.isTerminated() }
         guard !targets.isEmpty else {
-            return Outcome(forced: [], stillRunning: [])
+            return Outcome(stillRunning: [])
         }
 
         for app in targets {
             _ = app.terminate()
         }
 
-        if await waitUntilTerminated(targets, timeout: gracefulTimeout, pollInterval: pollInterval) {
-            return Outcome(forced: [], stillRunning: [])
-        }
-        if Task.isCancelled {
-            return Outcome(forced: [], stillRunning: targets.filter { !$0.isTerminated() }.map(\.name))
-        }
-
-        var forced: [String] = []
-        for app in targets where !app.isTerminated() {
-            _ = app.forceTerminate()
-            forced.append(app.name)
-        }
-
-        _ = await waitUntilTerminated(targets, timeout: forceCheckTimeout, pollInterval: pollInterval)
-        let stillRunning = targets.filter { !$0.isTerminated() }.map(\.name)
-        return Outcome(forced: forced, stillRunning: stillRunning)
+        _ = await waitUntilTerminated(targets, timeout: gracefulTimeout, pollInterval: pollInterval)
+        return Outcome(stillRunning: targets.filter { !$0.isTerminated() }.map(\.name))
     }
 
     nonisolated public static var isRunningUnderTests: Bool {
@@ -78,7 +58,7 @@ public enum AppQuitter {
     }
 
     /// Regular, non-Apple, policy-allowed apps. Shared by cleanup so the policy filter lives in one place.
-    public static func cleanupTargets(policy: ProcessSafetyPolicy = ProcessSafetyPolicy()) -> [Handle] {
+    public static func cleanupTargets(policy: ProcessSafetyPolicy = .stored()) -> [Handle] {
         // Unit tests call executeCleanup against an isolated filesystem. Quitting live apps there
         // would kill the developer's session.
         guard !isRunningUnderTests else {

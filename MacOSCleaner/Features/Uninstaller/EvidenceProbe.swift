@@ -41,6 +41,12 @@ public actor EvidenceProbe {
 
         if lowerFileName == lowerBundleID || strippedFileName == lowerBundleID {
             evidence.insert(.bundleIDExact)
+        } else if identity.embeddedBundleIDs.contains(where: {
+            let embedded = $0.lowercased()
+            return lowerFileName == embedded || strippedFileName == embedded
+                || lowerFileName.hasPrefix(embedded + ".") || strippedFileName.hasPrefix(embedded + ".")
+        }) {
+            evidence.insert(.bundleIDExact)
         } else if lowerFileName.hasPrefix(lowerBundleID + ".") || strippedFileName.hasPrefix(lowerBundleID + ".") {
             evidence.insert(.bundleIDPrefix)
         } else if strippedFileName.contains("."),
@@ -66,6 +72,11 @@ public actor EvidenceProbe {
             evidence.insert(.appNameExact)
         } else if appNameHit.prefix, !Self.looksLikeSourceFileName(lowerFileName) {
             evidence.insert(.appNamePrefix)
+        } else {
+            let bare = lowerFileName.hasPrefix(".") ? String(lowerFileName.dropFirst()) : lowerFileName
+            if identity.productAliases.contains(lowerFileName) || identity.productAliases.contains(bare) {
+                evidence.insert(.appNameExact)
+            }
         }
 
         // CFBundleName is the app's own declared product name (iTerm2 for iTerm.app,
@@ -93,7 +104,9 @@ public actor EvidenceProbe {
             evidence.insert(.xpcServiceName)
         }
 
-        if identity.plugInNames.contains(fileName) || identity.plugInNames.contains(fileName.replacingOccurrences(of: ".bundle", with: "")) {
+        if identity.plugInNames.contains(fileName)
+            || identity.plugInNames.contains(fileName.replacingOccurrences(of: ".bundle", with: ""))
+            || identity.plugInNames.contains(fileName.replacingOccurrences(of: ".appex", with: "")) {
             evidence.insert(.plugInName)
         }
 
@@ -156,16 +169,33 @@ public actor EvidenceProbe {
         // System integration. App name must start a token ("ArcUpdater.plist" yes,
         // "com.searchmarquis.plist" no) so short names don't match foreign agents.
         let nameMatchesIdentifier = path.contains(lowerBundleID) || Self.tokenPrefixMatch(lowerFileName, lowerAppName)
-        if path.contains("/launchagents/") && nameMatchesIdentifier {
+        var launchdProgramMatch = false
+        if (path.contains("/launchagents/") || path.contains("/launchdaemons/")),
+           url.pathExtension.lowercased() == "plist" || fileName.hasSuffix(".plist") {
+            launchdProgramMatch = await launchdProgramBelongsToApp(url: url, identity: identity)
+        }
+        if path.contains("/launchagents/") && (nameMatchesIdentifier || launchdProgramMatch) {
             evidence.insert(.launchAgent)
         }
-        if path.contains("/launchdaemons/") && nameMatchesIdentifier {
+        if path.contains("/launchdaemons/") && (nameMatchesIdentifier || launchdProgramMatch) {
             evidence.insert(.launchDaemon)
+        }
+        if launchdProgramMatch {
+            evidence.insert(.bundleIDExact)
+            evidence.insert(.plistContent)
         }
 
         // Application Scripts
         if path.contains("/application scripts/\(identity.bundleID.lowercased())") {
             evidence.insert(.extension)
+        } else if identity.embeddedBundleIDs.contains(where: { path.contains("/application scripts/\($0.lowercased())") }) {
+            evidence.insert(.extension)
+        }
+
+        if path.contains("/caskroom/") {
+            if caskroomMatchesBundle(url: url, bundleID: lowerBundleID) {
+                evidence.insert(.bundleIDExact)
+            }
         }
 
         // Electron / VS Code–style cache detection
@@ -235,6 +265,61 @@ public actor EvidenceProbe {
         }
 
         return evidence
+    }
+
+    private func launchdProgramBelongsToApp(url: URL, identity: AppIdentity) async -> Bool {
+        guard let info = await plistCache.launchdInfo(url: url) else { return false }
+        let bundlePath = identity.bundleURL.resolvingSymlinksInPath().standardizedFileURL.path
+        for program in info.programPaths {
+            let resolved = URL(fileURLWithPath: program).resolvingSymlinksInPath().standardizedFileURL.path
+            if resolved == bundlePath || resolved.hasPrefix(bundlePath + "/") {
+                return true
+            }
+            let label = URL(fileURLWithPath: program).lastPathComponent
+            if identity.privilegedHelperLabels.contains(label) {
+                return true
+            }
+            if program.hasPrefix("/Library/PrivilegedHelperTools/") {
+                let helperLabel = URL(fileURLWithPath: program).lastPathComponent
+                if identity.privilegedHelperLabels.contains(helperLabel) {
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    private func caskroomMatchesBundle(url: URL, bundleID: String) -> Bool {
+        guard !bundleID.isEmpty else { return false }
+        return caskContainsBundleID(url, bundleID: bundleID, depth: 0)
+    }
+
+    private func caskContainsBundleID(_ directory: URL, bundleID: String, depth: Int) -> Bool {
+        guard depth <= 3 else { return false }
+        let fm = FileManager.default
+        if directory.pathExtension.lowercased() == "app" {
+            return Bundle(url: directory)?.bundleIdentifier?.lowercased() == bundleID
+        }
+        guard let items = try? fm.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.isDirectoryKey],
+            options: [.skipsHiddenFiles]
+        ) else { return false }
+        for item in items {
+            if item.pathExtension.lowercased() == "app" {
+                if Bundle(url: item)?.bundleIdentifier?.lowercased() == bundleID {
+                    return true
+                }
+                continue
+            }
+            var isDir: ObjCBool = false
+            if fm.fileExists(atPath: item.path, isDirectory: &isDir), isDir.boolValue {
+                if caskContainsBundleID(item, bundleID: bundleID, depth: depth + 1) {
+                    return true
+                }
+            }
+        }
+        return false
     }
 
     /// Standard Library residual roots where a name match is meaningful context.

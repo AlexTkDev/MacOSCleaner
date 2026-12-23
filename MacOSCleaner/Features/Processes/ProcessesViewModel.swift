@@ -27,6 +27,10 @@ public final class ProcessesViewModel {
     }
     public var refreshInterval: RefreshInterval = .manual
     public var viewMode: ViewMode = .grouped
+    public var aiProcessNodes: [AIProcessNode] = []
+    public var showAIOrphansOnly: Bool = false
+    public var aiIdleThresholdHours: Int = AIProcessIdleThreshold.hours4.rawValue
+    public var aiReclaimMessage: String? = nil
 
     public private(set) var visibleProcessCount: Int = 60
     public private(set) var visibleGroupCount: Int = 30
@@ -37,6 +41,8 @@ public final class ProcessesViewModel {
     private var cachedProcessGroups: [ProcessGroup]?
 
     private let processManager: ProcessManager
+    private let aiProcessScanner: AIProcessScanner
+    private let aiProcessTerminator: AIProcessTerminator
     private var refreshTask: Task<Void, Never>?
     private let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "input.MacOSCleaner",
@@ -163,8 +169,30 @@ public final class ProcessesViewModel {
         ByteCountFormatter.localizedString(fromByteCount: Int64(totalMemoryUsed), countStyle: .memory)
     }
 
-    public init(processManager: ProcessManager = ProcessManager()) {
+    public var aiOrphanNodes: [AIProcessNode] {
+        aiProcessNodes.filter { $0.health.isOrphan }
+    }
+
+    public var aiActionableNodes: [AIProcessNode] {
+        aiProcessNodes.filter { $0.health.isActionable }
+    }
+
+    public var aiActionableFootprintBytes: UInt64 {
+        aiActionableNodes.reduce(0) { $0 + $1.subtreeFootprintBytes }
+    }
+
+    public var aiActionableFootprintFormatted: String {
+        ByteCountFormatter.localizedString(fromByteCount: Int64(aiActionableFootprintBytes), countStyle: .memory)
+    }
+
+    public init(
+        processManager: ProcessManager = ProcessManager(safetyPolicy: .stored(), persistsLists: true),
+        aiProcessScanner: AIProcessScanner = AIProcessScanner(),
+        aiProcessTerminator: AIProcessTerminator = AIProcessTerminator()
+    ) {
         self.processManager = processManager
+        self.aiProcessScanner = aiProcessScanner
+        self.aiProcessTerminator = aiProcessTerminator
     }
 
     public func scanIfNeeded() async {
@@ -182,12 +210,35 @@ public final class ProcessesViewModel {
             let wl = Array(await processManager.getWhitelist()).sorted()
             blacklist = bl
             whitelist = wl
+            aiProcessNodes = await aiProcessScanner.scan(
+                idleThresholdHours: aiIdleThresholdHours,
+                excludedTerms: Set(wl)
+            )
+            if aiActionableNodes.isEmpty {
+                showAIOrphansOnly = false
+            }
             lastUpdatedAt = Date()
         } catch {
             lastError = error.localizedDescription
             logger.error("Scan failed: \(error.localizedDescription)")
         }
         isLoading = false
+    }
+
+    public func cleanAIOrphans() async {
+        let targets = aiOrphanNodes
+        guard !targets.isEmpty else { return }
+        let result = await aiProcessTerminator.terminate(targets, allowForceKill: true, logToJournal: true)
+        let formatted = ByteCountFormatter.localizedString(fromByteCount: Int64(result.reclaimedBytes), countStyle: .memory)
+        aiReclaimMessage = String(format: "processes_ai_reclaimed_format".localized, result.terminatedCount, formatted)
+        await scan()
+    }
+
+    public func terminateAINode(_ node: AIProcessNode, allowForceKill: Bool = false) async {
+        let result = await aiProcessTerminator.terminate([node], allowForceKill: allowForceKill, logToJournal: true)
+        let formatted = ByteCountFormatter.localizedString(fromByteCount: Int64(result.reclaimedBytes), countStyle: .memory)
+        aiReclaimMessage = String(format: "processes_ai_reclaimed_format".localized, result.terminatedCount, formatted)
+        await scan()
     }
 
     public func startAutoRefresh(interval: RefreshInterval) {

@@ -22,6 +22,7 @@ public final class CleanupViewModel {
     public var skippedItems: [SkippedCleanupItem] { coordinator.skippedItems }
     public var lastError: String? { coordinator.lastError }
     public var scriptLogs: [String] { coordinator.scriptLogs }
+    public var showStarHint = false
     public var selectedItemId: UUID? {
         get { itemManager.selectedItemId }
         set { itemManager.selectedItemId = newValue }
@@ -52,8 +53,10 @@ public final class CleanupViewModel {
 
     @MainActor
     public func startScan() {
+        showStarHint = false
         var scanOptions = options
         scanOptions.projectArtifactsOlderThanDays = settings.projectArtifactsOlderThanDays
+        scanOptions.largeFileMinBytes = settings.largeFileSizeThreshold.rawValue
         coordinator.startScan(options: scanOptions)
     }
 
@@ -66,8 +69,22 @@ public final class CleanupViewModel {
 
     @MainActor
     public func reset() {
+        showStarHint = false
         coordinator.reset()
         options = CleanupOptions()
+    }
+
+    /// Shown once after the first cleanup that freed items; survives sidebar tab switches while on `.completed`.
+    public func presentStarHintIfFirstCleanup() {
+        guard state == .completed,
+              !cleanedItems.isEmpty,
+              !settings.hasShownStarHint else { return }
+        settings.hasShownStarHint = true
+        showStarHint = true
+    }
+
+    public func dismissStarHint() {
+        showStarHint = false
     }
 
     public func toggleSelection(for itemId: UUID) {

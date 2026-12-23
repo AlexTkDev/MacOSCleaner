@@ -22,6 +22,24 @@ public struct ProcessesView: View {
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
+            if let message = viewModel.aiReclaimMessage {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                    Text(message)
+                        .font(.caption)
+                    Spacer()
+                    Button(action: { viewModel.aiReclaimMessage = nil }) {
+                        Image(systemName: "xmark")
+                            .font(.caption2)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 6)
+                .background(Color.green.opacity(0.08))
+            }
+
             if viewModel.isLoading && viewModel.processes.isEmpty {
                 AnimatedScanView(
                     title: "processes_scanning".localized,
@@ -32,6 +50,8 @@ public struct ProcessesView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = viewModel.lastError, viewModel.processes.isEmpty {
                 errorView(error)
+            } else if viewModel.showAIOrphansOnly {
+                aiOrphansList
             } else if viewModel.filteredProcesses.isEmpty && !viewModel.searchText.isEmpty {
                 emptySearchView
             } else if viewModel.processes.isEmpty {
@@ -53,6 +73,7 @@ public struct ProcessesView: View {
         .onAppear {
             viewModel.sortOption = settings.processSortOption
             viewModel.refreshInterval = settings.processRefreshInterval
+            viewModel.aiIdleThresholdHours = settings.aiProcessIdleThreshold.rawValue
             if settings.enableAI {
                 AIExplanationService.shared.prewarm()
             }
@@ -69,6 +90,10 @@ public struct ProcessesView: View {
         }
         .onChange(of: settings.processSortOption) { _, newValue in
             viewModel.sortOption = newValue
+        }
+        .onChange(of: settings.aiProcessIdleThreshold) { _, newValue in
+            viewModel.aiIdleThresholdHours = newValue.rawValue
+            Task { await viewModel.scan() }
         }
     }
 
@@ -88,6 +113,28 @@ public struct ProcessesView: View {
                     .foregroundStyle(Color.red)
                     .background(Capsule().fill(Color.red.opacity(0.1)))
                     .overlay(Capsule().strokeBorder(Color.red.opacity(0.3), lineWidth: 1))
+                }
+
+                if !viewModel.aiActionableNodes.isEmpty {
+                    Button(action: { viewModel.showAIOrphansOnly.toggle() }) {
+                        HStack(spacing: 4) {
+                            Image(systemName: "sparkles")
+                            Text(String(
+                                format: "processes_ai_orphans_pill_format".localized,
+                                viewModel.aiActionableNodes.count,
+                                viewModel.aiActionableFootprintFormatted
+                            ))
+                            .monospacedDigit()
+                        }
+                        .font(.caption)
+                        .fontWeight(.medium)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .foregroundStyle(viewModel.showAIOrphansOnly ? Color.white : Color.orange)
+                        .background(Capsule().fill(viewModel.showAIOrphansOnly ? Color.orange : Color.orange.opacity(0.12)))
+                        .overlay(Capsule().strokeBorder(Color.orange.opacity(0.35), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
                 }
 
                 Spacer()
@@ -479,6 +526,149 @@ public struct ProcessesView: View {
         }
         .padding()
         .frame(width: 420, height: 380)
+    }
+    private var aiOrphansList: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Button(action: { viewModel.showAIOrphansOnly = false }) {
+                    Label("processes_ai_back_to_all".localized, systemImage: "chevron.backward")
+                }
+                .glassButtonStyle()
+
+                Spacer()
+
+                if !viewModel.aiOrphanNodes.isEmpty {
+                    Button(role: .destructive, action: { Task { await viewModel.cleanAIOrphans() } }) {
+                        Label(
+                            String(format: "processes_ai_clean_orphans_format".localized, viewModel.aiOrphanNodes.count),
+                            systemImage: "trash"
+                        )
+                    }
+                    .destructiveGlassButtonStyle()
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 8)
+
+            Divider()
+
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(viewModel.aiActionableNodes) { node in
+                        AIProcessNodeCard(
+                            node: node,
+                            onGracefulQuit: { Task { await viewModel.terminateAINode(node, allowForceKill: false) } },
+                            onForceKill: { Task { await viewModel.terminateAINode(node, allowForceKill: true) } }
+                        )
+                    }
+                }
+                .padding()
+            }
+        }
+    }
+}
+
+private struct AIProcessNodeCard: View {
+    let node: AIProcessNode
+    let onGracefulQuit: () -> Void
+    let onForceKill: () -> Void
+
+    @State private var isExpanded = false
+
+    private var badgeTitle: String {
+        switch node.health {
+        case .orphanedMCP: return "processes_ai_badge_orphaned_mcp".localized
+        case .orphanedWorker: return "processes_ai_badge_orphaned_worker".localized
+        case .staleAgent: return "processes_ai_badge_idle_agent".localized
+        case .active: return "processes_ai_badge_active".localized
+        }
+    }
+
+    private var badgeColor: Color {
+        node.health.isOrphan ? .green : .orange
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 6) {
+                        Text(node.displayName)
+                            .font(.system(.body, design: .monospaced))
+                            .fontWeight(.semibold)
+                        Text(badgeTitle)
+                            .font(.system(size: 10, weight: .bold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .foregroundStyle(badgeColor)
+                            .background(Capsule().fill(badgeColor.opacity(0.14)))
+                    }
+                    HStack(spacing: 8) {
+                        Text(String(format: "process_pid_format".localized, Int64(node.pid)))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        if let cwd = node.projectWorkingDir, !cwd.isEmpty {
+                            Text(NormalizedPath.displayString(URL(fileURLWithPath: cwd)))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        if node.hasBrokenStdioPipe {
+                            Text("EOF")
+                                .font(.caption2)
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                }
+
+                Spacer()
+
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text(node.subtreeFootprintFormatted)
+                        .font(.system(.caption, design: .monospaced))
+                        .fontWeight(.semibold)
+                    HStack(spacing: 6) {
+                        Button("processes_ai_graceful_quit".localized, action: onGracefulQuit)
+                            .glassButtonStyle()
+                        Button("processes_terminate".localized, action: onForceKill)
+                            .destructiveGlassButtonStyle()
+                    }
+                }
+            }
+
+            if !node.children.isEmpty {
+                DisclosureGroup(
+                    String(format: "processes_ai_children_format".localized, node.children.count),
+                    isExpanded: $isExpanded
+                ) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ForEach(node.children) { child in
+                            HStack {
+                                Text("↳ \(child.displayName) (\(String(format: "process_pid_format".localized, Int64(child.pid))))")
+                                    .font(.system(.caption, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text(child.subtreeFootprintFormatted)
+                                    .font(.system(.caption2, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .padding(.top, 4)
+                }
+                .font(.caption)
+            }
+        }
+        .padding(12)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor).opacity(0.6))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.08), lineWidth: 1)
+        )
     }
 }
 

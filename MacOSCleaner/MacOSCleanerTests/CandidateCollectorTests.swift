@@ -23,6 +23,7 @@ final class CandidateCollectorTests: XCTestCase {
     private func makeCollector(
         commandRunner: MockCommandRunner = MockCommandRunner(),
         homebrewCellarDirectories: [URL] = [],
+        homebrewCaskroomDirectories: [URL] = [],
         darwinCacheDirectory: URL? = nil,
         receiptsDirectory: URL? = nil,
         tmpScanDirectory: URL? = nil
@@ -31,6 +32,7 @@ final class CandidateCollectorTests: XCTestCase {
         return CandidateCollector(
             commandRunner: commandRunner,
             homebrewCellarDirectories: homebrewCellarDirectories,
+            homebrewCaskroomDirectories: homebrewCaskroomDirectories,
             darwinCacheDirectory: darwinCacheDirectory,
             receiptsDirectory: receiptsDirectory,
             tmpScanDirectory: tmpScanDirectory,
@@ -1132,6 +1134,7 @@ final class CandidateCollectorTests: XCTestCase {
         let index = await ResidualScanIndex.build(
             fileSystemContext: fileSystemContext,
             homebrewCellarDirectories: [],
+            homebrewCaskroomDirectories: [],
             commandRunner: runner
         )
         XCTAssertEqual(pkgCounter.value(), 1, "ResidualScanIndex must call pkgutil --pkgs only once")
@@ -1182,6 +1185,7 @@ final class CandidateCollectorTests: XCTestCase {
         let indexedCollector = CandidateCollector(
             commandRunner: runner,
             homebrewCellarDirectories: [],
+            homebrewCaskroomDirectories: [],
             fileSystemContext: fileSystemContext,
             scanIndex: index
         )

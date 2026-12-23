@@ -5,19 +5,22 @@
 import SwiftUI
 import AppKit
 import QuickLook
-import QuickLookThumbnailing
-import UniformTypeIdentifiers
-import ImageIO
 
 public struct DuplicatesView: View {
     let settings: AppSettings
     @Bindable var viewModel: DuplicatesViewModel
+    @Bindable var permissionsManager: PermissionsManager
     @State private var selectedGroupId: UUID?
     @State private var quickLookURL: URL?
 
-    public init(settings: AppSettings, viewModel: DuplicatesViewModel = DuplicatesViewModel()) {
+    public init(
+        settings: AppSettings,
+        viewModel: DuplicatesViewModel = DuplicatesViewModel(),
+        permissionsManager: PermissionsManager = PermissionsManager()
+    ) {
         self.settings = settings
         self.viewModel = viewModel
+        self.permissionsManager = permissionsManager
     }
 
     private var selectedGroup: DuplicateGroup? {
@@ -28,33 +31,27 @@ public struct DuplicatesView: View {
     }
 
     public var body: some View {
-        VStack(spacing: 0) {
-            headerControlsView
-
-            Divider()
-
-            VStack(spacing: 16) {
-                if viewModel.isScanning {
-                    scanningProgressView
-                } else if viewModel.groups.isEmpty {
-                    emptyStateView
-                } else {
-                    HSplitView {
-                        duplicateGroupsMasterView
-                            .frame(minWidth: 280, idealWidth: 320, maxWidth: 380)
-                        duplicateGroupDetailContainer
-                            .frame(minWidth: 460, maxWidth: .infinity)
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-
-                if !viewModel.groups.isEmpty && !viewModel.isScanning {
-                    bottomActionBar
-                }
+        Group {
+            if viewModel.isIdle {
+                DuplicatesIdleView(
+                    viewModel: viewModel,
+                    permissionsManager: permissionsManager
+                )
+            } else if viewModel.isScanning {
+                scanningWorkspace
+            } else if viewModel.groups.isEmpty {
+                emptyResultWorkspace
+            } else {
+                resultsWorkspace
             }
-            .padding()
         }
         .quickLookPreview($quickLookURL)
+        .onAppear {
+            permissionsManager.refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            permissionsManager.refresh()
+        }
         .alert("duplicate_trash_confirm_title".localized, isPresented: $viewModel.showConfirmationAlert) {
             Button("duplicate_trash_confirm_action".localized, role: .destructive) {
                 viewModel.trashSelected(bypassTrash: settings.bypassTrashOnUninstall)
@@ -65,23 +62,92 @@ public struct DuplicatesView: View {
         }
     }
 
-    private var headerControlsView: some View {
+    private var scanningWorkspace: some View {
+        VStack(spacing: 0) {
+            fdaBannerIfNeeded(compact: true, resultsCopy: false)
+            scanningProgressView
+        }
+    }
+
+    private var emptyResultWorkspace: some View {
+        VStack(spacing: 0) {
+            headerControlsView(showsFilter: false, showsSmartSelect: false)
+            fdaBannerIfNeeded(compact: true, resultsCopy: true)
+            Divider()
+            emptyResultView
+        }
+    }
+
+    private var resultsWorkspace: some View {
+        VStack(spacing: 0) {
+            headerControlsView(showsFilter: true, showsSmartSelect: true)
+            fdaBannerIfNeeded(compact: true, resultsCopy: true)
+            Divider()
+
+            HSplitView {
+                duplicateGroupsMasterView
+                    .frame(minWidth: 260, idealWidth: 300, maxWidth: 380)
+                duplicateGroupDetailContainer
+                    .frame(minWidth: 420, maxWidth: .infinity)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            DuplicateActionBar(
+                selectedCount: viewModel.totalSelectedCount,
+                reclaimableBytes: viewModel.totalSelectedBytes,
+                selectedCloneCount: viewModel.selectedAPFSCloneCount,
+                isTrashing: viewModel.isTrashing,
+                onClear: { viewModel.clearSelection() },
+                onMoveToTrash: { viewModel.showConfirmationAlert = true }
+            )
+        }
+        .focusable()
+        .focusEffectDisabled()
+        .onKeyPress(.space) {
+            guard !isTextInputFocused else { return .ignored }
+            toggleQuickLook()
+            return .handled
+        }
+    }
+
+    @ViewBuilder
+    private func fdaBannerIfNeeded(compact: Bool, resultsCopy: Bool) -> some View {
+        if !permissionsManager.hasFullDiskAccess {
+            FullDiskAccessBanner(
+                subtitle: resultsCopy
+                    ? "duplicate_fda_skipped_results".localized
+                    : "disk_analyzer_fda_skipped".localized,
+                compact: compact
+            ) {
+                permissionsManager.openFullDiskAccessSettings()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+        }
+    }
+
+    private func headerControlsView(showsFilter: Bool, showsSmartSelect: Bool) -> some View {
         GlassEffectContainer {
             WorkspaceHeaderBar {
-                // Preset / Select Folder Menu
                 Menu {
-                    Button(action: { selectPresetFolder(FileManager.default.homeDirectoryForCurrentUser) }) {
+                    Button(action: { viewModel.startScanIfAvailable(for: DuplicatesViewModel.homeDirectoryURL) }) {
                         Label("duplicate_folder_home".localized, systemImage: "house")
                     }
-                    Button(action: { selectPresetFolder(FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")) }) {
+                    Button(action: { viewModel.startScanIfAvailable(for: DuplicatesViewModel.downloadsDirectoryURL) }) {
                         Label("duplicate_folder_downloads".localized, systemImage: "arrow.down.circle")
                     }
-                    Button(action: { selectPresetFolder(FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents")) }) {
+                    Button(action: { viewModel.startScanIfAvailable(for: DuplicatesViewModel.picturesDirectoryURL) }) {
+                        Label("duplicate_folder_pictures".localized, systemImage: "photo")
+                    }
+                    Button(action: { viewModel.startScanIfAvailable(for: DuplicatesViewModel.documentsDirectoryURL) }) {
                         Label("duplicate_folder_documents".localized, systemImage: "doc")
                     }
                     Divider()
-                    Button(action: openFolderPicker) {
+                    Button(action: { viewModel.selectFolderAndScan(startingAt: viewModel.selectedFolderURL) }) {
                         Label("duplicate_folder_custom".localized, systemImage: "folder.badge.plus")
+                    }
+                    Button(action: { viewModel.resetToIdle() }) {
+                        Label("duplicate_new_search".localized, systemImage: "arrow.uturn.backward")
                     }
                 } label: {
                     HStack(spacing: 6) {
@@ -92,16 +158,17 @@ public struct DuplicatesView: View {
                 }
                 .secondaryGlassButtonStyle()
 
-                CompactSearchField(
-                    placeholder: "duplicate_search_placeholder".localized,
-                    text: $viewModel.searchFilter,
-                    width: 200
-                )
+                if showsFilter {
+                    CompactSearchField(
+                        placeholder: "duplicate_search_placeholder".localized,
+                        text: $viewModel.searchFilter,
+                        width: 220
+                    )
+                }
 
                 Spacer()
 
-                // Smart Selection Menu
-                if !viewModel.groups.isEmpty && !viewModel.isScanning {
+                if showsSmartSelect {
                     Menu {
                         ForEach(SmartSelectStrategy.allCases) { strategy in
                             Button(action: { viewModel.applyStrategy(strategy) }) {
@@ -119,18 +186,15 @@ public struct DuplicatesView: View {
                     .secondaryGlassButtonStyle()
                 }
 
-                // Scan / Cancel Button
-                if viewModel.isScanning {
-                    Button("cancel".localized) {
-                        viewModel.cancelScan()
+                Button {
+                    viewModel.startScan()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "arrow.clockwise")
+                        Text("duplicate_rescan".localized)
                     }
-                    .secondaryGlassButtonStyle()
-                } else {
-                    Button("duplicate_start_scan".localized) {
-                        viewModel.startScan()
-                    }
-                    .prominentGlassButtonStyle(tint: .accentColor)
                 }
+                .secondaryGlassButtonStyle()
             }
         }
     }
@@ -138,305 +202,442 @@ public struct DuplicatesView: View {
     private var scanningProgressView: some View {
         VStack(spacing: 16) {
             Spacer()
-            ProgressView()
-                .scaleEffect(1.2)
+            LiquidGlassLoaderView(size: 56)
             Text(viewModel.statusMessage)
                 .font(.system(size: 14, weight: .medium))
-                .foregroundColor(.secondary)
+                .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var emptyStateView: some View {
-        VStack(spacing: 16) {
-            Spacer()
-            Image(systemName: "square.on.square.dashed")
-                .font(.system(size: 48))
-                .foregroundColor(.secondary)
-            Text("duplicate_empty_title".localized)
-                .font(.system(size: 16, weight: .semibold))
-            Text(viewModel.statusMessage.isEmpty ? "duplicate_empty_subtitle".localized : viewModel.statusMessage)
-                .font(.system(size: 13))
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-
-            Button("duplicate_start_scan".localized) {
-                viewModel.startScan()
+            Text(FolderScanURL.abbreviatedPath(viewModel.selectedFolderURL))
+                .font(.caption)
+                .foregroundStyle(.tertiary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .padding(.horizontal, 40)
+            Button("cancel".localized) {
+                viewModel.cancelScan()
             }
-            .prominentGlassButtonStyle(tint: .accentColor)
-            .padding(.top, 8)
+            .secondaryGlassButtonStyle()
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // MARK: - Master View (Left Panel)
+    private var emptyResultView: some View {
+        VStack(spacing: 14) {
+            Spacer()
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 42))
+                .foregroundStyle(.green)
+            Text("duplicate_empty_title".localized)
+                .font(.title3.weight(.semibold))
+            Text(String(format: "duplicate_empty_scanned".localized, FolderScanURL.abbreviatedPath(viewModel.selectedFolderURL)))
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Button("duplicate_choose_another".localized) {
+                viewModel.selectFolderAndScan(startingAt: viewModel.selectedFolderURL)
+            }
+            .secondaryGlassButtonStyle()
+            .padding(.top, 4)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(24)
+    }
 
     private var duplicateGroupsMasterView: some View {
-        ScrollView {
-            LazyVStack(spacing: 8) {
-                ForEach(viewModel.filteredGroups) { group in
-                    duplicateGroupRow(group: group, isSelected: (selectedGroup?.id == group.id))
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            withAnimation(.easeInOut(duration: 0.15)) {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(DuplicateLocalizedCount.groupsHeader(viewModel.filteredGroups.count))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(FileCleanupActor.formatBytes(headerBytes))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+
+            if viewModel.filteredGroups.isEmpty && viewModel.isFilterActive {
+                VStack(spacing: 10) {
+                    Spacer()
+                    Text("duplicate_filter_empty_title".localized)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                    Button("duplicate_clear_filter".localized) {
+                        viewModel.searchFilter = ""
+                    }
+                    .secondaryGlassButtonStyle()
+                    Spacer()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 8) {
+                        ForEach(viewModel.filteredGroups) { group in
+                            DuplicateGroupRow(
+                                group: group,
+                                isSelected: selectedGroup?.id == group.id
+                            )
+                            .contentShape(Rectangle())
+                            .onTapGesture {
                                 selectedGroupId = group.id
                             }
                         }
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.bottom, 10)
                 }
             }
-            .padding(.vertical, 4)
-            .padding(.horizontal, 2)
         }
     }
 
-    private func duplicateGroupRow(group: DuplicateGroup, isSelected: Bool) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: "doc.on.doc.fill")
-                .font(.system(size: 14))
-                .foregroundColor(isSelected ? .white : .accentColor)
-                .frame(width: 26, height: 26)
-                .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(isSelected ? Color.white.opacity(0.18) : Color.accentColor.opacity(0.12))
-                )
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(group.name)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(isSelected ? .white : .primary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-
-                Text(String(format: "duplicate_copies_count".localized, group.items.count))
-                    .font(.system(size: 11))
-                    .foregroundColor(isSelected ? Color.white.opacity(0.75) : .secondary)
-            }
-
-            Spacer()
-
-            Text(FileCleanupActor.formatBytes(group.potentialWastedBytes))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(isSelected ? .white : .secondary)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background {
-            if isSelected {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.accentColor.opacity(0.90),
-                                Color.accentColor.opacity(0.75)
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: Color.white.opacity(0.50), location: 0.0),
-                                        .init(color: Color.accentColor.opacity(0.5), location: 0.5),
-                                        .init(color: Color.white.opacity(0.12), location: 1.0)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 1
-                            )
-                    )
-                    .shadow(color: Color.accentColor.opacity(0.3), radius: 6, x: 0, y: 2)
-            } else {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(Color.white.opacity(0.04))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
-                    )
-            }
-        }
+    private var headerBytes: Int64 {
+        let wasted = viewModel.filteredGroups.reduce(Int64(0)) { $0 + $1.potentialWastedBytes }
+        if wasted > 0 { return wasted }
+        return viewModel.filteredGroups.reduce(Int64(0)) { $0 + $1.fileSize }
     }
-
-    // MARK: - Detail View (Right Panel)
 
     @ViewBuilder
     private var duplicateGroupDetailContainer: some View {
         if let group = selectedGroup {
-            VStack(spacing: 12) {
-                previewCard(group: group)
+            VStack(alignment: .leading, spacing: 14) {
+                DuplicatePreviewCard(
+                    group: group,
+                    onQuickLook: { url in quickLookURL = url },
+                    onReveal: { url in
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    }
+                )
+
+                HStack {
+                    Text(String(format: "duplicate_copies_header".localized, Int64(group.items.count)))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(String(format: "duplicate_copies_selected".localized, Int64(group.items.filter(\.isSelected).count)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
 
                 ScrollView {
                     LazyVStack(spacing: 8) {
                         ForEach(group.items) { item in
-                            duplicateFileRow(group: group, item: item)
+                            DuplicateCopyRow(
+                                group: group,
+                                item: item,
+                                onToggle: { viewModel.toggleItemSelection(groupId: group.id, itemId: item.id) },
+                                onQuickLook: { quickLookURL = item.url },
+                                onReveal: {
+                                    NSWorkspace.shared.activateFileViewerSelecting([item.url])
+                                }
+                            )
                         }
                     }
-                    .padding(.vertical, 2)
-                    .padding(.horizontal, 2)
+                    .padding(.bottom, 8)
                 }
             }
-            .padding(.leading, 8)
+            .padding(16)
         } else {
             VStack(spacing: 12) {
                 Spacer()
                 Image(systemName: "doc.on.doc")
                     .font(.system(size: 36))
-                    .foregroundColor(.secondary.opacity(0.6))
+                    .foregroundStyle(.secondary.opacity(0.6))
                 Text("duplicate_no_selection".localized)
                     .font(.system(size: 13))
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
                 Spacer()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
-    private func previewCard(group: DuplicateGroup) -> some View {
-        let primaryItem = group.items.first
-        let fileURL = primaryItem?.url ?? URL(fileURLWithPath: "/")
-        let isImage = isImageFile(url: fileURL)
-
-        return VStack(spacing: 10) {
-            if isImage {
-                DuplicateThumbnailView(url: fileURL, targetSize: CGSize(width: 512, height: 320))
-                    .frame(maxHeight: 180)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 1)
-                    )
-                    .shadow(color: Color.black.opacity(0.25), radius: 8, x: 0, y: 3)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        quickLookURL = fileURL
-                    }
-                    .help("disk_analyzer_quick_look".localized)
-            } else {
-                CachedFileIconView(path: fileURL.path, size: 48) {
-                    Image(systemName: "doc.fill")
-                        .font(.system(size: 28))
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.top, 4)
-            }
-
-            VStack(spacing: 3) {
-                Text(primaryItem?.name ?? group.name)
-                    .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-
-                Text(metadataString(for: fileURL, fileSize: group.fileSize))
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, isImage ? 14 : 12)
-        .padding(.horizontal, 12)
-        .glassCard(cornerRadius: 12)
+    private var isTextInputFocused: Bool {
+        guard let responder = NSApp.keyWindow?.firstResponder else { return false }
+        return responder is NSTextView || responder is NSTextField
     }
 
-    private func duplicateFileRow(group: DuplicateGroup, item: DuplicateFileItem) -> some View {
-        let original = group.isOriginal(item)
-        let isImage = isImageFile(url: item.url)
+    private func toggleQuickLook() {
+        let url = previewURL
+        if quickLookURL == url {
+            quickLookURL = nil
+        } else {
+            quickLookURL = url
+        }
+    }
 
-        return HStack(spacing: 10) {
+    private var previewURL: URL? {
+        guard let group = selectedGroup else { return nil }
+        return group.items.first(where: { group.isOriginal($0) })?.url ?? group.items.first?.url
+    }
+}
+
+private struct DuplicateGroupRow: View {
+    let group: DuplicateGroup
+    let isSelected: Bool
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            if let url = group.items.first?.url {
+                DuplicateThumbnailView(url: url, size: 42, cornerRadius: 8)
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(group.name)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+
+                Text(DuplicateLocalizedCount.copiesAndSize(group.items.count, size: FileCleanupActor.formatBytes(group.fileSize)))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+
+                if group.potentialWastedBytes > 0 {
+                    Text(String(format: "duplicate_reclaimable".localized, FileCleanupActor.formatBytes(group.potentialWastedBytes)))
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.green)
+                        .monospacedDigit()
+                } else if group.items.contains(where: \.isAPFSClone) {
+                    cloneBadge
+                }
+            }
+
+            Spacer(minLength: 4)
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(rowFill)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(rowStroke, lineWidth: 1)
+        )
+        .onHover { hovering in
+            isHovered = hovering
+        }
+    }
+
+    private var cloneBadge: some View {
+        Text("duplicate_badge_clone".localized)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(.blue)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(Color.blue.opacity(0.14)))
+    }
+
+    private var rowFill: Color {
+        if isSelected {
+            return Color.accentColor.opacity(0.16)
+        }
+        if isHovered {
+            return Color.primary.opacity(0.06)
+        }
+        return Color.primary.opacity(0.03)
+    }
+
+    private var rowStroke: Color {
+        isSelected ? Color.accentColor.opacity(0.7) : Color.primary.opacity(0.08)
+    }
+}
+
+private struct DuplicatePreviewCard: View {
+    let group: DuplicateGroup
+    let onQuickLook: (URL) -> Void
+    let onReveal: (URL) -> Void
+
+    @State private var metadata: DuplicatePreviewMetadata?
+
+    private var previewItem: DuplicateFileItem? {
+        group.items.first(where: { group.isOriginal($0) }) ?? group.items.first
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            if let item = previewItem {
+                DuplicateThumbnailView(url: item.url, size: 108, cornerRadius: 12)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        onQuickLook(item.url)
+                    }
+                    .help("disk_analyzer_quick_look".localized)
+            }
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(previewItem?.name ?? group.name)
+                    .font(.title3.weight(.bold))
+                    .lineLimit(1)
+
+                Text(metadata?.displayLine ?? FileCleanupActor.formatBytes(group.fileSize))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+
+                if group.potentialWastedBytes == 0, group.items.contains(where: \.isAPFSClone) {
+                    Text(String(format: "duplicate_clone_shared_blocks".localized, FileCleanupActor.formatBytes(0)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(Color.primary.opacity(0.06)))
+                } else if group.potentialWastedBytes > 0 {
+                    Text(String(format: "duplicate_reclaimable".localized, FileCleanupActor.formatBytes(group.potentialWastedBytes)))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+
+                HStack(spacing: 8) {
+                    Button("disk_analyzer_quick_look".localized) {
+                        if let url = previewItem?.url {
+                            onQuickLook(url)
+                        }
+                    }
+                    .secondaryGlassButtonStyle()
+
+                    Button("duplicate_reveal_in_finder".localized) {
+                        if let url = previewItem?.url {
+                            onReveal(url)
+                        }
+                    }
+                    .secondaryGlassButtonStyle()
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color.primary.opacity(0.03))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.10), lineWidth: 1)
+        )
+        .task(id: previewItem?.url) {
+            guard let item = previewItem else {
+                metadata = nil
+                return
+            }
+            let url = item.url
+            let size = group.fileSize
+            metadata = await BlockingIO.run(qos: .utility) { _ in
+                DuplicateFileKind.loadMetadata(for: url, fileSize: size)
+            }
+        }
+    }
+}
+
+private struct DuplicateCopyRow: View {
+    let group: DuplicateGroup
+    let item: DuplicateFileItem
+    let onToggle: () -> Void
+    let onQuickLook: () -> Void
+    let onReveal: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
             Toggle("", isOn: Binding(
                 get: { item.isSelected },
-                set: { _ in viewModel.toggleItemSelection(groupId: group.id, itemId: item.id) }
+                set: { _ in onToggle() }
             ))
             .toggleStyle(.checkbox)
             .labelsHidden()
 
-            Button(action: {
-                if isImage {
-                    quickLookURL = item.url
-                }
-            }) {
-                CachedFileIconView(path: item.path, size: 22) {
-                    Image(systemName: isImage ? "photo" : "doc")
-                        .font(.system(size: 14))
+            Button(action: onQuickLook) {
+                CachedFileIconView(path: item.path, size: 20, cornerRadius: 4) {
+                    Image(systemName: DuplicateFileKind.isImage(item.url) ? "photo" : "doc")
+                        .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                 }
             }
             .buttonStyle(.plain)
-            .help(isImage ? "disk_analyzer_quick_look".localized : "")
 
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(item.name)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(size: 13, weight: .semibold))
                         .lineLimit(1)
-
-                    fileBadge(isOriginal: original)
+                    fileBadge(isOriginal: group.isOriginal(item))
+                    if item.isAPFSClone {
+                        storageBadge(
+                            title: "duplicate_badge_clone".localized,
+                            help: "duplicate_clone_help".localized,
+                            color: .blue
+                        )
+                    }
+                    if item.isHardlink {
+                        storageBadge(
+                            title: "duplicate_badge_hardlink".localized,
+                            help: "duplicate_hardlink_help".localized,
+                            color: .purple
+                        )
+                    }
                 }
 
                 Text(FileCleanupActor.shortPath(item.path))
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                if isImage {
-                    quickLookURL = item.url
-                }
             }
 
             Spacer()
 
             if let date = item.modificationDate {
-                Text(date.formatted(date: .abbreviated, time: .shortened))
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
+                Text(DuplicateDateFormat.string(from: date))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
             }
 
-            Button(action: {
-                NSWorkspace.shared.activateFileViewerSelecting([item.url])
-            }) {
+            Button(action: onReveal) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
             }
             .buttonStyle(.plain)
             .help("duplicate_reveal_in_finder".localized)
         }
         .padding(10)
-        .background(item.isSelected ? Color.accentColor.opacity(0.10) : Color.white.opacity(0.03))
-        .cornerRadius(8)
+        .background(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(item.isSelected ? Color.accentColor.opacity(0.10) : Color.primary.opacity(0.03))
+        )
         .overlay(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .strokeBorder(item.isSelected ? Color.accentColor.opacity(0.22) : Color.white.opacity(0.06), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(
+                    item.isSelected ? Color.accentColor.opacity(0.6) : Color.primary.opacity(0.08),
+                    lineWidth: 1
+                )
         )
     }
 
-    private func isImageFile(url: URL) -> Bool {
-        let ext = url.pathExtension.lowercased()
-        let imageExtensions: Set<String> = [
-            "jpg", "jpeg", "png", "gif", "tiff", "tif", "bmp", "heic", "heif",
-            "webp", "raw", "cr2", "nef", "arw", "dng", "svg", "ico"
-        ]
-        if imageExtensions.contains(ext) {
-            return true
-        }
-        if let uti = UTType(filenameExtension: ext) {
-            return uti.conforms(to: .image)
-        }
-        return false
+    private func storageBadge(title: String, help: String, color: Color) -> some View {
+        Text(title)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(color)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(Capsule().fill(color.opacity(0.14)))
+            .overlay(Capsule().strokeBorder(color.opacity(0.28), lineWidth: 1))
+            .help(help)
     }
 
     @ViewBuilder
     private func fileBadge(isOriginal: Bool) -> some View {
         Text(isOriginal ? "duplicate_badge_original".localized : "duplicate_badge_duplicate".localized)
             .font(.system(size: 10, weight: .semibold))
-            .foregroundColor(isOriginal ? .green : .orange)
+            .foregroundStyle(isOriginal ? Color.green : Color.orange)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(
@@ -448,121 +649,64 @@ public struct DuplicatesView: View {
                     .strokeBorder((isOriginal ? Color.green : Color.orange).opacity(0.28), lineWidth: 1)
             )
     }
-
-    private func metadataString(for url: URL, fileSize: Int64) -> String {
-        var parts: [String] = []
-
-        if let imageSource = CGImageSourceCreateWithURL(url as CFURL, nil),
-           let properties = CGImageSourceCopyPropertiesAtIndex(imageSource, 0, nil) as? [CFString: Any],
-           let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.intValue,
-           let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.intValue {
-            parts.append("\(width) × \(height)")
-        }
-
-        let ext = url.pathExtension.uppercased()
-        if !ext.isEmpty {
-            parts.append(ext)
-        }
-
-        parts.append(FileCleanupActor.formatBytes(fileSize))
-
-        return parts.joined(separator: " • ")
-    }
-
-    // MARK: - Bottom Action Bar
-
-    private var bottomActionBar: some View {
-        GlassEffectContainer {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(String(format: "duplicate_selected_summary".localized, viewModel.totalSelectedCount))
-                        .font(.system(size: 13, weight: .medium))
-                    Text(String(format: "duplicate_selected_reclaim".localized, FileCleanupActor.formatBytes(viewModel.totalSelectedBytes)))
-                        .font(.system(size: 12))
-                        .foregroundColor(.secondary)
-                }
-
-                Spacer()
-
-                Button(action: {
-                    viewModel.showConfirmationAlert = true
-                }) {
-                    HStack {
-                        Image(systemName: "trash")
-                        Text("duplicate_move_to_trash".localized)
-                    }
-                }
-                .prominentGlassButtonStyle(tint: .red)
-                .disabled(viewModel.totalSelectedCount == 0 || viewModel.isTrashing)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(.ultraThinMaterial)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.14), lineWidth: 1)
-            )
-            .shadow(color: Color.black.opacity(0.25), radius: 10, x: 0, y: 4)
-        }
-    }
-
-    private func selectPresetFolder(_ url: URL) {
-        viewModel.selectedFolderURL = url
-        viewModel.startScan()
-    }
-
-    private func openFolderPicker() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.prompt = "select".localized
-
-        if panel.runModal() == .OK, let url = panel.url {
-            viewModel.selectedFolderURL = url
-            viewModel.startScan()
-        }
-    }
 }
 
-// MARK: - Thumbnail Helper
-
-private struct DuplicateThumbnailView: View {
-    let url: URL
-    var targetSize: CGSize = CGSize(width: 128, height: 128)
-    @State private var thumbnail: NSImage?
+private struct DuplicateActionBar: View {
+    let selectedCount: Int
+    let reclaimableBytes: Int64
+    let selectedCloneCount: Int
+    let isTrashing: Bool
+    let onClear: () -> Void
+    let onMoveToTrash: () -> Void
 
     var body: some View {
-        Group {
-            if let thumbnail {
-                Image(nsImage: thumbnail)
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-            } else {
-                CachedFileIconView(path: url.path, size: 48) {
-                    Image(systemName: "doc")
-                        .font(.system(size: 24))
-                        .foregroundStyle(.secondary)
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(DuplicateLocalizedCount.filesSelected(selectedCount))
+                    .font(.system(size: 13, weight: .medium))
+                Text(subtitle)
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+
+            Button("duplicate_clear_selection".localized, action: onClear)
+                .secondaryGlassButtonStyle()
+                .disabled(selectedCount == 0)
+
+            Spacer()
+
+            Button(action: onMoveToTrash) {
+                HStack(spacing: 6) {
+                    Image(systemName: "trash")
+                    Text("duplicate_move_to_trash".localized)
                 }
             }
+            .prominentGlassButtonStyle(tint: .red)
+            .disabled(selectedCount == 0 || isTrashing)
         }
-        .task(id: url) {
-            await loadThumbnail()
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(Color(NSColor.controlBackgroundColor).opacity(0.72))
+        .overlay(alignment: .top) {
+            Divider()
         }
     }
 
-    private func loadThumbnail() async {
-        let scale = NSScreen.main?.backingScaleFactor ?? 2.0
-        let request = QLThumbnailGenerator.Request(fileAt: url, size: targetSize, scale: scale, representationTypes: .all)
-        do {
-            let rep = try await QLThumbnailGenerator.shared.generateBestRepresentation(for: request)
-            self.thumbnail = rep.nsImage
-        } catch {
-            // Fallback icon already used in view
+    private var subtitle: String {
+        if selectedCount == 0 {
+            return "duplicate_select_copies_hint".localized
         }
+        if reclaimableBytes > 0 {
+            return String(format: "duplicate_reclaimable".localized, FileCleanupActor.formatBytes(reclaimableBytes))
+        }
+        if selectedCloneCount == 1 {
+            return String(format: "duplicate_reclaimable_clone_one".localized, FileCleanupActor.formatBytes(0))
+        }
+        if selectedCloneCount > 1 {
+            return String(format: "duplicate_reclaimable_clone_other".localized, FileCleanupActor.formatBytes(0))
+        }
+        return String(format: "duplicate_reclaimable".localized, FileCleanupActor.formatBytes(reclaimableBytes))
     }
 }
 

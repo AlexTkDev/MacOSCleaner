@@ -33,8 +33,10 @@ public struct ParallelsRule: ApplicationRule {
         if path.contains("/users/shared/parallels") {
             evidence.append(ArtifactEvidence(source: .rule, weight: 60))
         }
-        if path.contains("orbstack") && (path.contains("/documents/") || path.contains("/desktop/")) {
-            evidence.append(ArtifactEvidence(source: .rule, weight: 80))
+        // User VM data in ~/Parallels or under Documents / Desktop / /Users/Shared
+        let isExternalUserRoot = path.contains("/documents/") || path.contains("/desktop/") || path.contains("/users/shared/")
+        if path.contains("/parallels") || (isExternalUserRoot && (path.contains("parallels") || path.contains(".pvm"))) {
+            evidence.append(ArtifactEvidence(source: .rule, weight: 85))
         }
         // VM disk extensions only when path is clearly Parallels-related.
         if path.contains("parallels"), path.contains(".pvm") || path.contains("/virtual machines") {

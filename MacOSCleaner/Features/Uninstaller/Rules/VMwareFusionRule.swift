@@ -30,9 +30,9 @@ public struct VMwareFusionRule: ApplicationRule {
         if path.contains("/virtual machines") {
             evidence.append(ArtifactEvidence(source: .rule, weight: 80))
         }
-        if path.contains("/documents/") || path.contains("/desktop/") {
-            if path.contains("vmware") || path.contains("virtual machines") || path.contains(".vmx") {
-                evidence.append(ArtifactEvidence(source: .rule, weight: 80))
+        if path.contains("/documents/") || path.contains("/desktop/") || path.contains("/users/shared/") {
+            if path.contains("vmware") || path.contains("virtual machines") || path.contains(".vmx") || path.contains(".vmwarevm") {
+                evidence.append(ArtifactEvidence(source: .rule, weight: 85))
             }
         }
         if path.contains("/preferences/vmware fusion") {

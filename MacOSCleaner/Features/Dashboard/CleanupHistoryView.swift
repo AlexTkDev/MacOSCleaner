@@ -49,7 +49,7 @@ public struct CleanupHistoryView: View {
             let sizeStr = record.formattedSize.lowercased()
             let triggerStr = record.trigger.localizedTitle.lowercased()
             let categoryStr = record.category.localizedTitle.lowercased()
-            let opsMatch = entry.operations.contains { $0.itemPath.lowercased().contains(query) }
+            let opsMatch = entry.operations.contains { $0.bytesFreed > 0 && $0.itemPath.lowercased().contains(query) }
             return dateStr.contains(query) || timeStr.contains(query) || sizeStr.contains(query) || triggerStr.contains(query) || categoryStr.contains(query) || opsMatch
         }
         
@@ -211,8 +211,13 @@ public struct CleanupHistoryView: View {
         isLoading = true
         do {
             let transactions = try await journal.loadAll()
-            entries = transactions.reversed().map { tx in
-                HistoryEntry(record: CleanupRecord(transaction: tx), operations: tx.operations)
+            entries = transactions.reversed().compactMap { tx in
+                let record = CleanupRecord(transaction: tx)
+                guard record.freedBytes > 0 else { return nil }
+                return HistoryEntry(
+                    record: record,
+                    operations: tx.operations.filter { $0.bytesFreed > 0 }
+                )
             }
         } catch {
             entries = []

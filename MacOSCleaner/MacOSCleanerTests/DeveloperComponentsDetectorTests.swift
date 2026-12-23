@@ -40,7 +40,7 @@ final class DeveloperComponentsDetectorTests: XCTestCase {
         let component = components.first { $0.url.path == androidData.path }
         XCTAssertNotNil(component)
         XCTAssertEqual(component?.category, .androidCaches)
-        XCTAssertEqual(component?.isSelected, true)
+        XCTAssertEqual(component?.isSelected, false)
     }
 
     func test_detect_androidLibraryRootSelectedByDefault() async throws {

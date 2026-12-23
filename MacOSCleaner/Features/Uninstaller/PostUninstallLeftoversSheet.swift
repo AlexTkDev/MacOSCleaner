@@ -5,6 +5,8 @@ public struct PostUninstallLeftoversSheet: View {
     @Binding var report: VerificationReport?
     let onClean: ([LeftoverItem]) -> Void
     let onDismiss: () -> Void
+    var onOpenAppManagement: (() -> Void)? = nil
+    var onOpenFullDiskAccess: (() -> Void)? = nil
 
     @State private var items: [LeftoverItem] = []
     @State private var expandedItemIDs: Set<UUID> = []
@@ -12,11 +14,19 @@ public struct PostUninstallLeftoversSheet: View {
     public init(
         report: Binding<VerificationReport?>,
         onClean: @escaping ([LeftoverItem]) -> Void,
-        onDismiss: @escaping () -> Void
+        onDismiss: @escaping () -> Void,
+        onOpenAppManagement: (() -> Void)? = nil,
+        onOpenFullDiskAccess: (() -> Void)? = nil
     ) {
         self._report = report
         self.onClean = onClean
         self.onDismiss = onDismiss
+        self.onOpenAppManagement = onOpenAppManagement
+        self.onOpenFullDiskAccess = onOpenFullDiskAccess
+    }
+
+    private var showsPermissionHelp: Bool {
+        report?.failedDeletions.contains(where: \.needsPermissionHelp) == true
     }
 
     private var selectedCount: Int {
@@ -82,12 +92,33 @@ public struct PostUninstallLeftoversSheet: View {
                                         .foregroundStyle(.secondary)
                                 }
                             }
+                            if showsPermissionHelp {
+                                Text("uninstaller_permission_hint".localized)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                HStack(spacing: 8) {
+                                    if let onOpenAppManagement {
+                                        Button("uninstaller_open_app_management".localized, action: onOpenAppManagement)
+                                            .buttonStyle(.plain)
+                                            .foregroundColor(.accentColor)
+                                    }
+                                    if let onOpenFullDiskAccess {
+                                        Button("uninstaller_open_full_disk_access".localized, action: onOpenFullDiskAccess)
+                                            .buttonStyle(.plain)
+                                            .foregroundColor(.accentColor)
+                                    }
+                                }
+                            }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
                         .background(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
                                 .fill(Color.orange.opacity(0.08))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .strokeBorder(Color.orange.opacity(0.35), lineWidth: 1)
                         )
                     }
 
@@ -101,51 +132,57 @@ public struct PostUninstallLeftoversSheet: View {
 
             Divider()
 
-            // Action footer
-            HStack {
+            UninstallerStickyBar {
                 Button(action: toggleSelectAll) {
-                    Text(items.allSatisfy(\.isSelected) ? "deselect_all".localized : "select_all".localized)
+                    Text(bulkSelectionIsComplete ? "deselect_all".localized : "select_all".localized)
                         .font(.caption)
                 }
                 .buttonStyle(.plain)
                 .foregroundColor(.accentColor)
+            } trailing: {
+                HStack(spacing: 10) {
+                    Text(selectedSizeBytes.formattedByteCount())
+                        .font(.subheadline.weight(.medium))
+                        .foregroundColor(.secondary)
+                        .monospacedDigit()
 
-                Spacer()
+                    Button("close".localized, action: onDismiss)
+                        .glassButtonStyle()
 
-                Text(String(format: "uninstaller_space_reclaim".localized, ByteCountFormatter.localizedString(fromByteCount: selectedSizeBytes, countStyle: .file)))
-                    .font(.subheadline)
-                    .fontWeight(.medium)
-                    .foregroundColor(.secondary)
-
-                Button("close".localized, action: onDismiss)
-                    .glassButtonStyle()
-
-                Button(action: {
-                    let selected = items.filter(\.isSelected)
-                    onClean(selected)
-                }) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "trash")
-                        Text("uninstaller_clean_selected_leftovers".localized)
+                    Button(action: {
+                        let selected = items.filter(\.isSelected)
+                        onClean(selected)
+                    }) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "trash")
+                            Text("uninstaller_clean_selected".localized)
+                        }
                     }
+                    .rowButtonStyle(prominent: true, tint: .red)
+                    .disabled(selectedCount == 0)
                 }
-                .destructiveGlassButtonStyle()
-                .disabled(selectedCount == 0)
             }
-            .padding(16)
         }
         .frame(minWidth: 540, maxWidth: 640)
-        .onAppear {
-            if let rep = report {
-                self.items = rep.items
-            }
-        }
+        .onAppear { reloadItems() }
+        .onChange(of: report?.items) { _, _ in reloadItems() }
+    }
+
+    private func reloadItems() {
+        guard let report else { return }
+        items = report.items
+    }
+
+    /// Bulk selection never includes items that need an explicit decision.
+    private var bulkSelectionIsComplete: Bool {
+        let bulk = items.filter { $0.reviewReason == nil }
+        return bulk.isEmpty ? selectedCount > 0 : bulk.allSatisfy(\.isSelected)
     }
 
     private func toggleSelectAll() {
-        let allSelected = items.allSatisfy(\.isSelected)
+        let select = !bulkSelectionIsComplete
         for i in items.indices {
-            items[i].isSelected = !allSelected
+            items[i].isSelected = select && items[i].reviewReason == nil
         }
     }
 
@@ -171,6 +208,9 @@ public struct PostUninstallLeftoversSheet: View {
                             .lineLimit(1)
 
                         ConfidenceBadgeView(tier: item.confidence)
+                        if let reason = item.reviewReason {
+                            LeftoverReviewBadge(reason: reason)
+                        }
                     }
 
                     Text(NormalizedPath.displayString(item.url))
@@ -189,12 +229,12 @@ public struct PostUninstallLeftoversSheet: View {
                 Button {
                     NSWorkspace.shared.activateFileViewerSelecting([item.url])
                 } label: {
-                    Image(systemName: "arrow.up.forward.app")
-                        .foregroundColor(.accentColor)
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(.secondary)
                         .font(.caption)
                 }
                 .buttonStyle(.plain)
-                .help("uninstaller_show_in_finder".localized)
+                .help("uninstaller_reveal_in_finder".localized)
 
                 if !item.rawEvidence.isEmpty || !item.evidence.isEmpty {
                     Button {
@@ -242,6 +282,18 @@ public struct PostUninstallLeftoversSheet: View {
         if path.contains("/LaunchAgents/") || path.contains("/LaunchDaemons/") { return "bolt.horizontal.fill" }
         if path.contains("/Logs/") { return "doc.text.fill" }
         return "doc.fill"
+    }
+}
+
+struct LeftoverReviewBadge: View {
+    let reason: LeftoverReviewReason
+
+    var body: some View {
+        Label(reason.localizedTitle, systemImage: "hand.raised.fill")
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(.orange)
+            .lineLimit(1)
+            .help("leftover_review_help".localized)
     }
 }
 

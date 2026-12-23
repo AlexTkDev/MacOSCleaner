@@ -1,6 +1,6 @@
 import Foundation
 
-public enum SafetyError: Error, Equatable, LocalizedError {
+public enum SafetyError: Error, Equatable, LocalizedError, Sendable {
     case pathNormalizationFailed
     case symlinkEscapeAttempted
     case protectedPath(String)
@@ -8,11 +8,11 @@ public enum SafetyError: Error, Equatable, LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .pathNormalizationFailed:
-            return "Path normalization failed"
+            return "safety_error_invalid_path".localized
         case .symlinkEscapeAttempted:
-            return "Symlink escape attempted"
+            return "safety_error_symlink_escape".localized
         case .protectedPath(let path):
-            return "Protected path: \(path)"
+            return String(format: "trash_error_protected_path".localized, path)
         }
     }
 }
@@ -33,6 +33,23 @@ public enum DeletionPolicy: Sendable, Equatable {
         case .cleanup, .userSelected:
             return false
         }
+    }
+
+    private static let userContentFolders = [
+        "Documents", "Desktop", "Downloads", "Movies", "Music", "Pictures", "Backups",
+    ]
+
+    /// Policy for an item the user picked one by one in a review-only category.
+    /// `.userSelected` skips the dot-directory guards of `.cleanup`, so it is granted only to
+    /// large files strictly inside the user's own content folders.
+    public static func forReviewItem(category: CleanupCategory, path: String, home: String) -> DeletionPolicy {
+        guard category == .largeFiles else { return .cleanup }
+        let key = NormalizedPath.lowercaseKey(path)
+        let isUserContent = userContentFolders.contains { folder in
+            let root = NormalizedPath.lowercaseKey(NormalizedPath.joinHome(home, folder))
+            return key != root && NormalizedPath.isEqualOrDescendant(key, of: root)
+        }
+        return isUserContent ? .userSelected : .cleanup
     }
 }
 
@@ -203,6 +220,7 @@ public struct SafetyManager: Sendable {
 
         var defaultExceptions: [String] = [
             "/Library/Application Support",
+            "/Library/Developer/CommandLineTools",
             "/Library/LaunchAgents",
             "/Library/LaunchDaemons",
             "/Library/Receipts",
@@ -503,6 +521,10 @@ public struct SafetyManager: Sendable {
                         }
                     }
                 }
+            }
+
+            if Self.isVirtualizationUserDataResidual(p, homeVariants: homeVariants, policy: policy) {
+                continue
             }
 
             // Custom exceptions never override immutable system / shared roots themselves.
@@ -864,6 +886,23 @@ public struct SafetyManager: Sendable {
         return (st.st_mode & S_IFMT) == S_IFLNK
     }
 
+    /// True when `lowerPath` falls under a home-relative cache entry loaded from the cleanup catalog.
+    private func isRegisteredCleanupCachePath(_ lowerPath: String) -> Bool {
+        let categories: [CleanupCategory] = [.ideCaches, .dotfileCaches, .languageCaches, .appCaches]
+        let lowerHomes = homeVariants.map { NormalizedPath.lowercaseKey($0) }
+        for category in categories {
+            for item in EmbeddedCleanupPaths.paths(for: category) where item.path.hasPrefix("~/") {
+                let relative = String(item.path.dropFirst(2)).lowercased()
+                for lowerHome in lowerHomes {
+                    if NormalizedPath.isEqualOrDescendant(lowerPath, of: "\(lowerHome)/\(relative)") {
+                        return true
+                    }
+                }
+            }
+        }
+        return false
+    }
+
     private func cleanupProtectedPath(_ path: String, lowerPath: String) -> String? {
         // Protect Mail wholesale during cleanup (never touch attachments or mailbox databases)
         for h in homeVariants {
@@ -878,6 +917,17 @@ public struct SafetyManager: Sendable {
             || lowerPath.contains("/.idea/") || lowerPath.hasSuffix("/.idea")
             || lowerPath.contains("/.zed/") || lowerPath.hasSuffix("/.zed") {
             return path
+        }
+
+        // Project and home AI-agent config directories: block during cleanup except registered home cache subpaths.
+        let protectedAIDirs = [
+            ".cursor", ".windsurf", ".claude", ".codex", ".gemini",
+            ".opencode", ".junie", ".goose", ".kiro", ".trae",
+        ]
+        if protectedAIDirs.contains(where: { lowerPath.contains("/\($0)/") || lowerPath.hasSuffix("/\($0)") }) {
+            if !isRegisteredCleanupCachePath(lowerPath) {
+                return path
+            }
         }
 
         // Shared file lists (Finder sidebar favorites, etc.)
@@ -898,23 +948,29 @@ public struct SafetyManager: Sendable {
             }
         }
 
-        // IDE user configuration (VS Code, Cursor, Windsurf, Zed, etc.)
+        // IDE user configuration (VS Code, Cursor, Windsurf, Antigravity, Trae, Kiro, VSCodium, Zed, etc.)
         let protectedIDEParents = [
             "/application support/code/user/",
             "/application support/code - insiders/user/",
             "/application support/cursor/user/",
             "/application support/windsurf/user/",
+            "/application support/antigravity/user/",
+            "/application support/trae/user/",
+            "/application support/kiro/user/",
+            "/application support/vscodium/user/",
             "/application support/ai.opencode.desktop/user/",
             "/.config/zed/",
             "/application support/dev.zed.zed/",
+            "/application support/zed/threads/",
+            "/application support/zed/db/",
+            "/application support/zed/extensions/",
         ]
         if protectedIDEParents.contains(where: { lowerPath.contains($0) }) {
-            // Under User/, only workspaceStorage and explicit AI extension caches are cleanable;
-            // settings, keybindings, snippets remain protected.
-            let isWorkspaceStorage = lowerPath.contains("/user/workspacestorage/") || lowerPath.hasSuffix("/user/workspacestorage")
+            // Under User/, only explicit AI extension caches are cleanable during cleanup;
+            // workspaceStorage (may contain AI chat state.vscdb), settings, keybindings, snippets stay protected.
             let isExtensionCache = lowerPath.contains("/user/globalstorage/saoudrizwan.claude-dev/cache")
                 || lowerPath.contains("/user/globalstorage/rooveterinaryinc.roo-cline/cache")
-            if !isWorkspaceStorage && !isExtensionCache {
+            if !isExtensionCache {
                 return path
             }
         }
@@ -925,10 +981,57 @@ public struct SafetyManager: Sendable {
             "settings.json", "launch.json", "tasks.json",
             "extensions.json", "keybindings.json",
             ".env", "credentials", "credentials.toml",
-            ".npmrc", ".yarnrc", ".pypirc",
-            "gradle.properties", "settings.xml", ".claude.json",
+            ".npmrc", ".yarnrc", ".yarnrc.yml", ".pypirc", ".bunfig.toml",
+            "gradle.properties", "settings.xml", "settings-security.xml",
+            "pip.conf", "uv.toml", "debug.keystore", "adbkey", "adbkey.pub",
+            "nuget.config", ".netrc", ".condarc", ".mambarc", "com.xk72.charles.config",
+            ".claude.json", "claude_desktop_config.json", "mcp.json", "mcp_config.json",
+            "claude.md", "agents.md", "gemini.md", ".cursorrules", ".windsurfrules",
+            "opencode.db", "id_ed25519",
+            ".aider.conf.yml", ".aider.model.settings.yml", ".aider.model.metadata.json", ".aider.chat.history.md",
         ]
         if protectedConfigFiles.contains(fileName) || fileName.hasPrefix(".env.") {
+            return path
+        }
+
+        // Critical DB/API/proxy, game engine, and package manager traps that must never be auto-cleaned.
+        let protectedToolRoots = [
+            "/application support/com.tinyapp.tableplus/",
+            "/application support/com.tableplus.tableplus/",
+            "/pypoetry/virtualenvs/",
+            "/.bun/install/cache/links/",
+            "/application support/postman/indexeddb/",
+            "/application support/postman/local storage/",
+            "/application support/postman/storage/",
+            "/application support/postman/partitions/",
+            "/application support/beekeeper-studio/",
+            "/application support/mongodb compass/connections/",
+            "/application support/com.proxyman.nsproxy/",
+            "/application support/epic/epicgameslauncher/data/manifests/",
+            "/library/org.swift.swiftpm/configuration/",
+            "/library/org.swift.swiftpm/security/",
+            "/.config/mise/",
+            "/.local/state/mise/",
+            "/.local/share/mise/installs/",
+            "/.local/share/mise/shims/",
+        ]
+        if protectedToolRoots.contains(where: { lowerPath.contains($0) })
+            || lowerPath.hasSuffix("/pypoetry/virtualenvs")
+            || lowerPath.hasSuffix("/.bun/install/cache/links")
+            || lowerPath.hasSuffix("/library/application support/go/env")
+            || (lowerPath.contains("/library/dbeaverdata/workspace6/") && !fileName.hasSuffix(".log"))
+            || (lowerPath.contains("/application support/insomnia/") && fileName.hasSuffix(".db"))
+            || (lowerPath.contains("unity") && fileName.hasSuffix(".ulf"))
+            || (lowerPath.contains("/pypoetry/") && fileName == "auth.toml")
+            || (lowerPath.contains("/.cargo/") && fileName == "config.toml") {
+            return path
+        }
+
+        // Context-scoped AI tokens, credentials, and agent state databases
+        if lowerPath.hasSuffix("/huggingface/token")
+            || ((lowerPath.contains("/.codex/") || lowerPath.contains("/opencode/")) && fileName == "auth.json")
+            || (lowerPath.contains("/.codex/") && fileName == "config.toml")
+            || (lowerPath.contains("/github-copilot/") && (fileName == "hosts.json" || fileName == "apps.json")) {
             return path
         }
 
@@ -1058,6 +1161,34 @@ public struct SafetyManager: Sendable {
             }
         }
         return false
+    }
+
+    /// Allows deleting VM/container user data under Documents, Desktop, or /Users/Shared
+    /// only when uninstalling the owning virtualization app.
+    public static func isVirtualizationUserDataResidual(
+        _ path: String,
+        homeVariants: [String],
+        policy: DeletionPolicy
+    ) -> Bool {
+        guard case .uninstallApp(let rawBundleID) = policy,
+              let bundleID = rawBundleID?.lowercased(),
+              !bundleID.isEmpty else {
+            return false
+        }
+
+        let lowerPath = NormalizedPath.lowercaseKey(path)
+        let allowedRoots = homeVariants.flatMap { h -> [String] in
+            let lowerHome = NormalizedPath.lowercaseKey(h)
+            return ["\(lowerHome)/documents", "\(lowerHome)/desktop"]
+        } + ["/users/shared"]
+        guard allowedRoots.contains(where: { lowerPath.hasPrefix($0 + "/") }) else {
+            return false
+        }
+
+        guard let profile = VirtualizationAppProfile.matching(bundleID: bundleID) else {
+            return false
+        }
+        return profile.matchesUserDataPath(lowerPath)
     }
 
     /// Regenerable build/cache dirs under common project roots.

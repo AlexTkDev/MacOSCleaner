@@ -73,6 +73,11 @@ public struct CleanupPreviewItem: Identifiable, Sendable, Equatable {
         self.isSizeUnknown = isSizeUnknown
     }
 
+    /// Category titles are stored in the scan language; remap so a later language switch still displays correctly.
+    public var displayLabel: String {
+        CleanupCategory.localizedGroupTitle(for: label)
+    }
+
     public static func == (lhs: CleanupPreviewItem, rhs: CleanupPreviewItem) -> Bool {
         lhs.id == rhs.id &&
         lhs.sizeMB == rhs.sizeMB &&
@@ -98,10 +103,18 @@ public struct CleanupResultItem: Identifiable, Sendable {
         self.freedBytes = freedBytes ?? Int64(freedMB) * 1024 * 1024
         self.iconName = iconName
     }
+
+    public var displayLabel: String {
+        CleanupCategory.localizedGroupTitle(for: label)
+    }
 }
 
 public struct SkippedCleanupItem: Identifiable, Sendable {
     public let id: UUID = UUID()
     public let label: String
     public let reason: String
+
+    public var displayLabel: String {
+        CleanupCategory.localizedGroupTitle(for: label)
+    }
 }

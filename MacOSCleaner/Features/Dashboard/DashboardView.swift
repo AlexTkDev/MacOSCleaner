@@ -1,12 +1,21 @@
 import SwiftUI
 import Charts
+import AppKit
 
 struct DashboardView: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var viewModel: DashboardViewModel
+    var navigateToCleanup: () -> Void = {}
+    var isCleanupRunning: Bool = false
 
-    init(viewModel: DashboardViewModel) {
+    init(
+        viewModel: DashboardViewModel,
+        navigateToCleanup: @escaping () -> Void = {},
+        isCleanupRunning: Bool = false
+    ) {
         self.viewModel = viewModel
+        self.navigateToCleanup = navigateToCleanup
+        self.isCleanupRunning = isCleanupRunning
     }
 
     init(journal: TransactionJournal) {
@@ -14,38 +23,19 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            GlassEffectContainer {
-                HStack(spacing: 8) {
-                    Spacer()
-                    ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
-                    Button {
-                        Task { await viewModel.refresh() }
-                    } label: {
-                        Image(systemName: "arrow.clockwise")
-                    }
-                    .glassButtonStyle()
-                    .disabled(viewModel.isCategoriesLoading)
-                    .help("uninstaller_reload".localized)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(alignment: .top, spacing: 20) {
+                    diskUsageCard
+                    rightColumn
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 10)
-                .padding(.bottom, 6)
+                .fixedSize(horizontal: false, vertical: true)
+                
+                recentOperationsSection
             }
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    HStack(spacing: 20) {
-                        diskUsageCard
-                        rightColumn
-                    }
-                    
-                    recentOperationsSection
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
-                .padding(.top, 8)
-            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 16)
+            .padding(.top, 8)
         }
         .task {
             await viewModel.refreshIfNeeded()
@@ -59,6 +49,7 @@ struct DashboardView: View {
             systemInfoCard
         }
         .frame(width: 260)
+        .frame(maxHeight: .infinity, alignment: .top)
     }
     
     private var systemInfoCard: some View {
@@ -74,7 +65,7 @@ struct DashboardView: View {
             }
         }
         .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .glassCard()
     }
     
@@ -84,15 +75,28 @@ struct DashboardView: View {
                 items: viewModel.diskCategories,
                 totalUsed: viewModel.usedDiskSpace,
                 totalDisk: viewModel.totalDiskSpace,
+                availableDisk: viewModel.availableDiskSpace,
+                freeDiskBytes: viewModel.freeDiskSpace,
+                purgeableDisk: viewModel.purgeableDiskSpace,
+                volumeSubtitle: viewModel.volumeSubtitle,
                 isScanning: viewModel.isCategoriesLoading,
                 completedCategories: viewModel.completedCategoriesCount,
-                totalCategories: viewModel.totalScanCategoriesCount
+                totalCategories: viewModel.totalScanCategoriesCount,
+                isCleanupRunning: isCleanupRunning,
+                onManageStorage: openSystemStorageSettings,
+                onCleanPurgeable: navigateToCleanup
             )
             .frame(maxHeight: .infinity)
         }
-        .padding()
+        .padding(16)
+        .padding(.bottom, 10)
         .frame(maxHeight: .infinity)
         .glassCard()
+    }
+
+    private func openSystemStorageSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.settings.Storage") else { return }
+        NSWorkspace.shared.open(url)
     }
     
     private var statsCard: some View {
@@ -112,7 +116,7 @@ struct DashboardView: View {
     }
     
     private var recentOperationsSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Label("dashboard_recent_operations".localized, systemImage: "clock")
                     .font(.headline)
@@ -155,20 +159,20 @@ struct DashboardView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 24)
             } else {
-                let maxFreed = viewModel.recentRecords.map(\.freedBytes).max() ?? 0
-                HStack(spacing: 12) {
+                HStack(alignment: .top, spacing: 10) {
                     ForEach(viewModel.recentRecords) { record in
                         CleanupCardView(
                             record: record,
-                            maxFreedBytes: maxFreed,
+                            usedDiskBytes: viewModel.usedDiskSpace,
                             deletionModeKey: deletionModeKey(for: record),
                             onTap: { openWindow(id: "cleanup-history") }
                         )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 }
             }
         }
-        .padding(16)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassCard()
     }
@@ -248,6 +252,28 @@ struct SystemInfoItem: View {
                     .font(.subheadline)
                     .fontWeight(.medium)
                     .foregroundColor(.primary)
+            }
+        }
+    }
+}
+
+/// Refresh + last-updated controls hosted in the window title bar.
+struct DashboardTitleBarControls: View {
+    @ObservedObject var viewModel: DashboardViewModel
+
+    var body: some View {
+        GlassEffectContainer {
+            HStack(spacing: 8) {
+                ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
+                Button {
+                    Task { await viewModel.refresh() }
+                } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .glassButtonStyle()
+                .controlSize(.small)
+                .disabled(viewModel.isCategoriesLoading)
+                .help("uninstaller_reload".localized)
             }
         }
     }

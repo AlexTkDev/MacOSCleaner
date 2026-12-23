@@ -12,6 +12,7 @@ public actor LaunchServiceManager {
     private let backgroundItemsReader: BackgroundItemsReader
     private let signatureChecker: @Sendable (String) async -> CodeSignatureInfo
     private let searchPaths: [String]
+    private let isAppOpen: @Sendable (String) async -> Bool
 
     private static let vendorPrefixesKey = "startupSystemVendorPrefixes"
     private static let disabledLoginItemsKey = "startupDisabledLoginItems"
@@ -42,8 +43,10 @@ public actor LaunchServiceManager {
         searchPaths: [String]? = nil,
         trashManager: TrashManager? = nil,
         backgroundItemsReader: BackgroundItemsReader = BackgroundItemsReader(),
-        signatureChecker: (@Sendable (String) async -> CodeSignatureInfo)? = nil
+        signatureChecker: (@Sendable (String) async -> CodeSignatureInfo)? = nil,
+        isAppOpen: (@Sendable (String) async -> Bool)? = nil
     ) {
+        self.isAppOpen = isAppOpen ?? Self.isRegularAppOpen
         self.commandRunner = commandRunner
         self.fileManager = fileManager
         self.trashManager = trashManager ?? TrashManager()
@@ -315,22 +318,34 @@ public actor LaunchServiceManager {
                 }
             }
 
-            // 2. Kill with SIGKILL and bootout from launchd.
-            for targetDomain in [domain, "user/\(uid)"] {
-                for label in candidates {
-                    let target = "\(targetDomain)/\(label)"
-                    _ = try? await commandRunner.run(command: "/bin/launchctl", arguments: ["kill", "SIGKILL", target])
-                    _ = try? await commandRunner.run(command: "/bin/launchctl", arguments: ["bootout", target])
+            // An app the user has open may hold unsaved work: it only stops launching at login.
+            let isOpenApp = await MainActor.run {
+                NSWorkspace.shared.runningApplications.contains { app in
+                    app.activationPolicy == .regular && !app.isTerminated
+                        && Self.isLoginItem(
+                            app, bundleID: bundleID, name: service.name,
+                            path: service.path, executablePath: service.executablePath
+                        )
                 }
             }
+            if !isOpenApp {
+                // 2. Kill with SIGKILL and bootout from launchd.
+                for targetDomain in [domain, "user/\(uid)"] {
+                    for label in candidates {
+                        let target = "\(targetDomain)/\(label)"
+                        _ = try? await commandRunner.run(command: "/bin/launchctl", arguments: ["kill", "SIGKILL", target])
+                        _ = try? await commandRunner.run(command: "/bin/launchctl", arguments: ["bootout", target])
+                    }
+                }
 
-            // 3. Force-kill any running process matching bundleID, helper path, executable, or name.
-            await terminateRunningLoginItem(
-                bundleID: bundleID,
-                name: service.name,
-                path: service.path,
-                executablePath: service.executablePath
-            )
+                // 3. Force-kill any running process matching bundleID, helper path, executable, or name.
+                await terminateRunningLoginItem(
+                    bundleID: bundleID,
+                    name: service.name,
+                    path: service.path,
+                    executablePath: service.executablePath
+                )
+            }
 
             var updated = disabledLoginItemIDs
             if !bundleID.isEmpty { updated.insert(bundleID) }
@@ -340,6 +355,12 @@ public actor LaunchServiceManager {
         }
 
         let target = "\(domain)/\(service.id)"
+        if await isOpenApp(service) {
+            // `bootout` would terminate the app together with its unsaved work.
+            let result = try await commandRunner.run(command: "/bin/launchctl", arguments: ["disable", target])
+            guard result.exitCode == 0 else { throw LaunchServiceError.toggleFailed(result.stderr) }
+            return
+        }
         _ = try? await commandRunner.run(command: "/bin/launchctl", arguments: ["disable", target])
         let result = try await commandRunner.run(command: "/bin/launchctl", arguments: ["bootout", target])
 
@@ -391,6 +412,8 @@ public actor LaunchServiceManager {
             if stderr.contains("already loaded") || result.exitCode == 37 {
                 return
             }
+            // An agent disabled while its app was open is still loaded.
+            if let loaded = try? await getLoadedLabels(), loaded.contains(service.id) { return }
             throw LaunchServiceError.toggleFailed(result.stderr)
         }
     }
@@ -435,6 +458,35 @@ public actor LaunchServiceManager {
         return disabled
     }
 
+    private func isOpenApp(_ service: StartupService) async -> Bool {
+        guard let executablePath = service.executablePath else { return false }
+        return await isAppOpen(executablePath)
+    }
+
+    private static let isRegularAppOpen: @Sendable (String) async -> Bool = { executablePath in
+        let expected = URL(fileURLWithPath: executablePath).resolvingSymlinksInPath().path
+        return await MainActor.run {
+            NSWorkspace.shared.runningApplications.contains { app in
+                app.activationPolicy == .regular && !app.isTerminated
+                    && app.executableURL?.resolvingSymlinksInPath().path == expected
+            }
+        }
+    }
+
+    private static func isLoginItem(
+        _ app: NSRunningApplication,
+        bundleID: String,
+        name: String,
+        path: String,
+        executablePath: String?
+    ) -> Bool {
+        let matchesBundle = !bundleID.isEmpty && app.bundleIdentifier?.caseInsensitiveCompare(bundleID) == .orderedSame
+        let matchesPath = path.hasPrefix("/") && app.bundleURL?.path == path
+        let matchesExec = executablePath != nil && app.executableURL?.path == executablePath
+        let matchesName = !name.isEmpty && app.localizedName?.caseInsensitiveCompare(name) == .orderedSame
+        return matchesBundle || matchesPath || matchesExec || matchesName
+    }
+
     private func terminateRunningLoginItem(
         bundleID: String,
         name: String,
@@ -448,11 +500,7 @@ public actor LaunchServiceManager {
         let matchingPIDs: [pid_t] = await MainActor.run {
             var pids: [pid_t] = []
             for app in NSWorkspace.shared.runningApplications where !app.isTerminated {
-                let matchesBundle = !bundleID.isEmpty && app.bundleIdentifier?.caseInsensitiveCompare(bundleID) == .orderedSame
-                let matchesPath = path.hasPrefix("/") && app.bundleURL?.path == path
-                let matchesExec = executablePath != nil && app.executableURL?.path == executablePath
-                let matchesName = !name.isEmpty && app.localizedName?.caseInsensitiveCompare(name) == .orderedSame
-                if matchesBundle || matchesPath || matchesExec || matchesName {
+                if Self.isLoginItem(app, bundleID: bundleID, name: name, path: path, executablePath: executablePath) {
                     _ = app.forceTerminate()
                     pids.append(app.processIdentifier)
                 }
@@ -474,7 +522,9 @@ public actor LaunchServiceManager {
             throw SafetyError.protectedPath(service.path)
         }
 
-        await LaunchdControl.bootout(plistPath: service.path, label: service.id, runner: commandRunner)
+        if await !isOpenApp(service) {
+            await LaunchdControl.bootout(plistPath: service.path, label: service.id, runner: commandRunner)
+        }
         _ = try? await commandRunner.run(command: "/bin/launchctl", arguments: ["disable", "gui/\(getuid())/\(service.id)"])
 
         let plistURL = URL(fileURLWithPath: service.path)

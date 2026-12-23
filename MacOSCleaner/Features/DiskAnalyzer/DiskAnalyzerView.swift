@@ -1,18 +1,52 @@
+import AppKit
 import SwiftUI
 import QuickLook
 
 public struct DiskAnalyzerView: View {
     let settings: AppSettings
     @Bindable var viewModel: DiskAnalyzerViewModel
+    @Bindable var permissionsManager: PermissionsManager
+    @State private var showCoveragePopover = false
 
-    public init(settings: AppSettings, viewModel: DiskAnalyzerViewModel = DiskAnalyzerViewModel()) {
+    public init(
+        settings: AppSettings,
+        viewModel: DiskAnalyzerViewModel = DiskAnalyzerViewModel(),
+        permissionsManager: PermissionsManager = PermissionsManager()
+    ) {
         self.settings = settings
         self.viewModel = viewModel
+        self.permissionsManager = permissionsManager
     }
 
     public var body: some View {
+        Group {
+            if viewModel.isIdle {
+                DiskAnalyzerIdleView(
+                    viewModel: viewModel,
+                    permissionsManager: permissionsManager
+                )
+            } else {
+                resultsWorkspace
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: viewModel.deletionFeedback?.id)
+        .quickLookPreview($viewModel.quickLookURL)
+        .onAppear {
+            permissionsManager.refresh()
+            if settings.enableAI {
+                AIExplanationService.shared.prewarm()
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            permissionsManager.refresh()
+        }
+    }
+
+    private var resultsWorkspace: some View {
         VStack(spacing: 0) {
             headerControlsView
+
+            FDAAccessBanner(permissionsManager: permissionsManager)
 
             Divider()
 
@@ -25,6 +59,35 @@ public struct DiskAnalyzerView: View {
                 .padding(.vertical, 8)
             }
 
+            if let feedback = viewModel.deletionFeedback {
+                Divider()
+                deletionFeedbackBanner(feedback)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+
+            if let locationError = viewModel.locationErrorMessage {
+                Divider()
+                Text(locationError)
+                    .font(.caption)
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 6)
+            }
+
+            if viewModel.showsScanCoverageNotice {
+                Divider()
+                scanCoverageBanner
+            } else if viewModel.skippedExclusionCount > 0, !viewModel.isScanning {
+                Divider()
+                Text(String(format: "disk_analyzer_skipped_exclusions".localized, Int64(viewModel.skippedExclusionCount)))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 6)
+            }
+
             Divider()
 
             VStack(spacing: 12) {
@@ -34,8 +97,6 @@ public struct DiskAnalyzerView: View {
 
                 if viewModel.isScanning {
                     scanningView
-                } else if viewModel.rootURL == nil {
-                    idlePromptView
                 } else if viewModel.displayedItems.isEmpty {
                     emptyView
                 } else {
@@ -44,36 +105,41 @@ public struct DiskAnalyzerView: View {
             }
             .padding(16)
         }
-        .quickLookPreview($viewModel.quickLookURL)
-        .onAppear {
-            if settings.enableAI {
-                AIExplanationService.shared.prewarm()
-            }
-        }
     }
     
     private var headerControlsView: some View {
         GlassEffectContainer {
             WorkspaceHeaderBar {
-                // Folder Selector Menu
+                Button {
+                    viewModel.resetToIdle()
+                } label: {
+                    Image(systemName: "chevron.backward")
+                }
+                .secondaryGlassButtonStyle()
+                .help("disk_analyzer_new_analysis".localized)
+
                 Menu {
-                    Button(action: { viewModel.startScan(for: FileManager.default.homeDirectoryForCurrentUser) }) {
+                    Button(action: { viewModel.startScanIfAvailable(for: DiskAnalyzerViewModel.homeDirectoryURL) }) {
                         Label("duplicate_folder_home".localized, systemImage: "house")
                     }
-                    Button(action: { viewModel.startScan(for: FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")) }) {
+                    Button(action: { viewModel.startScanIfAvailable(for: DiskAnalyzerViewModel.downloadsDirectoryURL) }) {
                         Label("duplicate_folder_downloads".localized, systemImage: "arrow.down.circle")
                     }
-                    Button(action: { viewModel.startScan(for: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents")) }) {
+                    Button(action: {
+                        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+                            ?? DiskAnalyzerViewModel.homeDirectoryURL.appendingPathComponent("Documents")
+                        viewModel.startScanIfAvailable(for: documents)
+                    }) {
                         Label("duplicate_folder_documents".localized, systemImage: "doc")
                     }
                     Divider()
-                    Button(action: { viewModel.selectFolderAndScan() }) {
+                    Button(action: { viewModel.selectFolderAndScan(startingAt: viewModel.rootURL) }) {
                         Label("duplicate_folder_custom".localized, systemImage: "folder.badge.plus")
                     }
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "folder")
-                        Text(viewModel.rootURL?.lastPathComponent ?? FileManager.default.homeDirectoryForCurrentUser.lastPathComponent)
+                        Text(viewModel.rootURL?.lastPathComponent ?? DiskAnalyzerViewModel.homeDirectoryURL.lastPathComponent)
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .frame(maxWidth: 200, alignment: .leading)
@@ -86,30 +152,117 @@ public struct DiskAnalyzerView: View {
                 CompactSearchField(
                     placeholder: "disk_analyzer_search_placeholder".localized,
                     text: $viewModel.searchQuery,
-                    width: 170
+                    width: 220
                 )
 
                 ScanStatusPill(lastUpdatedAt: viewModel.lastUpdatedAt)
 
-                // Scan Action Button
-                Button(action: {
-                    if let root = viewModel.rootURL {
-                        viewModel.startScan(for: root)
-                    } else {
-                        viewModel.selectFolderAndScan()
-                    }
-                }) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "arrow.clockwise")
-                        Text("disk_analyzer_scan".localized)
+                if viewModel.isScanning {
+                    Button {
+                        viewModel.cancelScan()
+                    } label: {
+                        Text("cancel".localized)
                             .fixedSize(horizontal: true, vertical: false)
                     }
+                    .secondaryGlassButtonStyle()
+                } else {
+                    Button {
+                        if let root = viewModel.rootURL {
+                            viewModel.startScanIfAvailable(for: root)
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "arrow.clockwise")
+                            Text("disk_analyzer_scan".localized)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                    }
+                    .prominentGlassButtonStyle(tint: .accentColor)
+                    .disabled(viewModel.rootURL == nil || viewModel.isScanning)
                 }
-                .prominentGlassButtonStyle(tint: .accentColor)
             }
         }
     }
     
+    private var scanCoverageBanner: some View {
+        Button {
+            showCoveragePopover = true
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: "eye.slash")
+                    .foregroundStyle(.secondary)
+                Text(coverageSummary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 6)
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $showCoveragePopover, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 8) {
+                if viewModel.skippedExclusionCount > 0 {
+                    Text(String(format: "disk_analyzer_skipped_exclusions".localized, Int64(viewModel.skippedExclusionCount)))
+                }
+                if viewModel.hiddenUnscannedBytes > 0 {
+                    Text(String(format: "disk_analyzer_hidden_space".localized, viewModel.hiddenUnscannedBytes.formattedByteCount()))
+                }
+                if !viewModel.inaccessibleURLs.isEmpty {
+                    Text("disk_analyzer_inaccessible_folders".localized)
+                        .font(.headline)
+                    ForEach(viewModel.inaccessibleURLs, id: \.path) { url in
+                        Text(url.path)
+                            .font(.caption)
+                            .textSelection(.enabled)
+                    }
+                }
+            }
+            .padding(12)
+            .frame(minWidth: 280, maxWidth: 420, alignment: .leading)
+        }
+    }
+
+    private var coverageSummary: String {
+        var parts: [String] = []
+        if !viewModel.inaccessibleURLs.isEmpty {
+            parts.append(String(format: "disk_analyzer_inaccessible_count".localized, Int64(viewModel.inaccessibleURLs.count)))
+        }
+        if viewModel.skippedExclusionCount > 0 {
+            parts.append(String(format: "disk_analyzer_skipped_exclusions".localized, Int64(viewModel.skippedExclusionCount)))
+        }
+        if viewModel.hiddenUnscannedBytes > 0 {
+            parts.append(String(format: "disk_analyzer_hidden_space".localized, viewModel.hiddenUnscannedBytes.formattedByteCount()))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func deletionFeedbackBanner(_ feedback: DiskDeletionFeedback) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: feedback.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(feedback.isError ? .red : .green)
+            Text(feedback.localizedMessage)
+                .font(.caption)
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            Button {
+                viewModel.dismissDeletionFeedback()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 24)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("close".localized)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background((feedback.isError ? Color.red : Color.green).opacity(0.09))
+    }
+
     private var categoryFilterView: some View {
         GlassPillPicker(
             items: FileCategory.allCases,
@@ -125,7 +278,7 @@ public struct DiskAnalyzerView: View {
                     viewModel.navigateUp()
                 }
             }) {
-                Image(systemName: "chevron.left")
+                Image(systemName: "chevron.backward")
                     .font(.body.weight(.semibold))
             }
             .buttonStyle(.plain)
@@ -162,7 +315,7 @@ public struct DiskAnalyzerView: View {
                         .buttonStyle(.plain)
                         
                         if !isLast {
-                            Image(systemName: "chevron.right")
+                            Image(systemName: "chevron.forward")
                                 .font(.caption2)
                                 .foregroundColor(.secondary.opacity(0.6))
                         }
@@ -223,45 +376,6 @@ public struct DiskAnalyzerView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     
-    private var idlePromptView: some View {
-        VStack(spacing: 18) {
-            Spacer()
-            Image(systemName: "internaldrive")
-                .font(.system(size: 48))
-                .foregroundStyle(Color.accentColor.gradient)
-
-            Text("disk_analyzer_select_folder".localized)
-                .font(.title3.weight(.semibold))
-
-            HStack(spacing: 10) {
-                Button {
-                    viewModel.startScan(for: FileManager.default.homeDirectoryForCurrentUser)
-                } label: {
-                    Label("duplicate_folder_home".localized, systemImage: "house")
-                }
-                .prominentGlassButtonStyle(tint: .accentColor)
-
-                Button {
-                    let downloads = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-                        ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Downloads")
-                    viewModel.startScan(for: downloads)
-                } label: {
-                    Label("duplicate_folder_downloads".localized, systemImage: "arrow.down.circle")
-                }
-                .secondaryGlassButtonStyle()
-
-                Button {
-                    viewModel.selectFolderAndScan()
-                } label: {
-                    Label("duplicate_folder_custom".localized, systemImage: "folder.badge.plus")
-                }
-                .secondaryGlassButtonStyle()
-            }
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
     private var emptyView: some View {
         VStack(spacing: 12) {
             Spacer()
@@ -380,7 +494,7 @@ struct DiskItemRow: View {
                             .truncationMode(.middle)
                         
                         if item.isDirectory && !item.isPackage {
-                            Image(systemName: "chevron.right")
+                            Image(systemName: "chevron.forward")
                                 .font(.caption2)
                                 .foregroundColor(.secondary.opacity(0.7))
                         }

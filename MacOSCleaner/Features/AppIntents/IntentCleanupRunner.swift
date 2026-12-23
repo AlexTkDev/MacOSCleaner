@@ -25,7 +25,11 @@ enum IntentCleanupRunner {
         if !dryRun {
             let mode: OperationRecord.DeletionMode = bypassTrash ? .permanent : .trash
             let ops = results.map { OperationRecord.from(result: $0, deletionMode: mode) }
-            let transaction = CleanupTransaction(id: UUID(), timestamp: Date(), operations: ops, trigger: .automatic)
+            let transaction = CleanupTransaction(
+                operations: ops,
+                trigger: .automatic,
+                scopeName: CleanupCategory.historyScopeName(for: categories)
+            )
             try? await TransactionJournal().log(transaction: transaction)
         }
         return totalBytes
@@ -42,7 +46,7 @@ enum IntentCleanupRunner {
             skipped: 0,
             failed: 0
         )
-        let transaction = CleanupTransaction(id: UUID(), timestamp: Date(), operations: [op], trigger: .automatic)
+        let transaction = CleanupTransaction(operations: [op], trigger: .automatic, scopeName: "total")
         try? await TransactionJournal().log(transaction: transaction)
     }
 

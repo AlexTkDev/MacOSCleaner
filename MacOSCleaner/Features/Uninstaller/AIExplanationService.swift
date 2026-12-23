@@ -58,7 +58,13 @@ public actor AIExplanationService {
     
     public nonisolated var availabilityState: AIAvailabilityState {
         let systemLocale = Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)
-        guard SystemLanguageModel.default.supportsLocale(systemLocale) else {
+        return availabilityState(for: systemLocale)
+    }
+
+    public nonisolated func availabilityState(for locale: Locale) -> AIAvailabilityState {
+        let systemLocale = Locale(identifier: Locale.preferredLanguages.first ?? Locale.current.identifier)
+        guard SystemLanguageModel.default.supportsLocale(systemLocale),
+              SystemLanguageModel.default.supportsLocale(locale) else {
             return .unsupportedLanguage
         }
         switch SystemLanguageModel.default.availability {
@@ -385,7 +391,7 @@ public actor AIExplanationService {
         deletionRisk: String,
         language: AppLanguage
     ) async throws -> AIExplanationResult {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForRelation(language: language)
         let prompt = """
         Application: \(appName)
@@ -403,7 +409,7 @@ public actor AIExplanationService {
         deletionRisk: String,
         language: AppLanguage
     ) async throws -> AsyncThrowingStream<String, Error> {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForRelation(language: language)
         let prompt = """
         Application: \(appName)
@@ -420,7 +426,7 @@ public actor AIExplanationService {
         sizeFormatted: String,
         language: AppLanguage
     ) async throws -> AIExplanationResult {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForApp(language: language)
         let prompt = """
         Application: \(appName)
@@ -436,7 +442,7 @@ public actor AIExplanationService {
         sizeFormatted: String,
         language: AppLanguage
     ) async throws -> AsyncThrowingStream<String, Error> {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForApp(language: language)
         let prompt = """
         Application: \(appName)
@@ -453,7 +459,7 @@ public actor AIExplanationService {
         isEnabled: Bool,
         language: AppLanguage
     ) async throws -> AIExplanationResult {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForStartup(language: language)
         let prompt = """
         Service Name: \(serviceName)
@@ -471,7 +477,7 @@ public actor AIExplanationService {
         isEnabled: Bool,
         language: AppLanguage
     ) async throws -> AsyncThrowingStream<String, Error> {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForStartup(language: language)
         let prompt = """
         Service Name: \(serviceName)
@@ -489,7 +495,7 @@ public actor AIExplanationService {
         sizeFormatted: String,
         language: AppLanguage
     ) async throws -> AIExplanationResult {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForCleanup(language: language)
         let prompt = """
         Item Name: \(fileName)
@@ -507,7 +513,7 @@ public actor AIExplanationService {
         sizeFormatted: String,
         language: AppLanguage
     ) async throws -> AsyncThrowingStream<String, Error> {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForCleanup(language: language)
         let prompt = """
         Item Name: \(fileName)
@@ -527,7 +533,7 @@ public actor AIExplanationService {
         uptimeFormatted: String,
         language: AppLanguage
     ) async throws -> AIExplanationResult {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForProcess(language: language)
         let prompt = """
         Process Name: \(processName)
@@ -549,7 +555,7 @@ public actor AIExplanationService {
         uptimeFormatted: String,
         language: AppLanguage
     ) async throws -> AsyncThrowingStream<String, Error> {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForProcess(language: language)
         let prompt = """
         Process Name: \(processName)
@@ -569,7 +575,7 @@ public actor AIExplanationService {
         fileType: String,
         language: AppLanguage
     ) async throws -> AIExplanationResult {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForDisk(language: language)
         let prompt = """
         File/Folder Name: \(fileName)
@@ -587,7 +593,7 @@ public actor AIExplanationService {
         fileType: String,
         language: AppLanguage
     ) async throws -> AsyncThrowingStream<String, Error> {
-        guard isAvailable else { throw AIError.notAvailable }
+        guard availabilityState(for: language.locale).isAvailable else { throw AIError.notAvailable }
         let instructions = instructionForDisk(language: language)
         let prompt = """
         File/Folder Name: \(fileName)
@@ -622,6 +628,7 @@ public struct AIExplainButton: View {
     public let isExpanded: Bool
     public let isEnabledSetting: Bool
     public let action: () -> Void
+    @Environment(\.locale) private var locale
     
     public init(isExpanded: Bool, isEnabledSetting: Bool, action: @escaping () -> Void) {
         self.isExpanded = isExpanded
@@ -630,13 +637,13 @@ public struct AIExplainButton: View {
     }
     
     private var state: AIAvailabilityState {
-        AIExplanationService.shared.availabilityState
+        AIExplanationService.shared.availabilityState(for: locale)
     }
     
     public var body: some View {
         if isEnabledSetting {
             switch state {
-            case .unsupportedDevice:
+            case .unsupportedDevice, .unsupportedLanguage:
                 EmptyView()
             case .notEnabledInSettings:
                 Button {} label: {
@@ -654,14 +661,6 @@ public struct AIExplainButton: View {
                 .buttonStyle(.plain)
                 .disabled(true)
                 .help("settings_ai_status_preparing".localized)
-            case .unsupportedLanguage:
-                Button {} label: {
-                    Image(systemName: "sparkles")
-                        .foregroundColor(.secondary.opacity(0.35))
-                }
-                .buttonStyle(.plain)
-                .disabled(true)
-                .help("settings_ai_hint_unsupported_language".localized)
             case .ready:
                 Button(action: action) {
                     Image(systemName: "sparkles")

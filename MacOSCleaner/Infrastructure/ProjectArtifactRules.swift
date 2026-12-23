@@ -65,6 +65,11 @@ enum ProjectArtifactRules {
             "CMakeLists.txt", "build.gradle", "build.gradle.kts", "pom.xml",
         ],
         ".output": ["package.json", "tsconfig.json", "nuxt.config.ts", "nuxt.config.js", "nuxt.config.mjs"],
+        "_build": ["mix.exs"],
+        "deps": ["mix.exs"],
+        "bin": [".csproj", ".fsproj", ".sln"],
+        "obj": [".csproj", ".fsproj", ".sln"],
+        ".godot": ["project.godot"],
     ]
 
     static let gradleMarkers: [String] = [
@@ -119,7 +124,7 @@ enum ProjectArtifactRules {
             return false
         }
         for required in markers {
-            if required.hasPrefix(".") && (required.contains("proj") || required.contains("workspace")) {
+            if required.hasPrefix(".") && (required.contains("proj") || required.contains("workspace") || required == ".sln") {
                 if siblings.contains(where: { $0.hasSuffix(required) }) { return true }
             } else if siblings.contains(required) {
                 return true

@@ -6,6 +6,46 @@ private extension Logger {
     static let uninstallerVM = Logger(subsystem: Bundle.main.bundleIdentifier ?? "com.macos-cleaner", category: "UninstallerViewModel")
 }
 
+public enum AppSortOption: String, CaseIterable, Identifiable, Sendable {
+    case sizeDescending
+    case lastUsedOldest
+    case nameAscending
+
+    public var id: String { rawValue }
+
+    public var localizedTitle: String {
+        switch self {
+        case .sizeDescending: return "uninstaller_sort_size".localized
+        case .lastUsedOldest: return "uninstaller_sort_last_used".localized
+        case .nameAscending: return "uninstaller_sort_name".localized
+        }
+    }
+}
+
+public enum AppFilterOption: Hashable, Identifiable, Sendable {
+    case all
+    case unused(months: Int)
+    case intelOnly
+
+    public var id: String {
+        switch self {
+        case .all: return "all"
+        case .unused(let months): return "unused-\(months)"
+        case .intelOnly: return "intel"
+        }
+    }
+
+    public var localizedTitle: String {
+        switch self {
+        case .all: return "uninstaller_filter_all".localized
+        case .unused(let months): return String(format: "uninstaller_filter_unused".localized, Int64(months))
+        case .intelOnly: return "uninstaller_filter_intel".localized
+        }
+    }
+
+    public static let chips: [AppFilterOption] = [.all, .unused(months: 3), .unused(months: 6), .unused(months: 12), .intelOnly]
+}
+
 @MainActor
 @Observable
 public final class UninstallerViewModel {
@@ -16,18 +56,21 @@ public final class UninstallerViewModel {
     public var allApps: [UninstallerService.AppInfo] = []
     public var selectedApp: UninstallerService.AppInfo?
     public var searchText = ""
+    public var sortOption: AppSortOption = .sizeDescending
+    public var filterOption: AppFilterOption = .all
     public var isLoading = false
     public var isUninstalling = false
     public var uninstallingAppName = ""
     public var isDeepScanning = false
     public var deepScanCompleted = 0
     public var deepScanTotal = 0
-    public var expandedConfidenceTiers: Set<ConfidenceTier> = [.guaranteed, .veryLikely, .possible]
+    public var expandedConfidenceTiers: Set<ConfidenceTier> = [.guaranteed, .veryLikely]
     public var selectedVersionID: UUID? = nil
     public var postUninstallReport: VerificationReport? = nil
     public var showingPostUninstallSheet = false
     public var uninstallErrorMessage: String? = nil
     public var showingUninstallErrorAlert = false
+    public var uninstallErrorShowsPermissionActions = false
     public var showingRestartBanner = false
     public var isSpotlightAvailable: Bool = true
     public var lastUpdatedAt: Date? = nil
@@ -40,6 +83,7 @@ public final class UninstallerViewModel {
     public var orphanSearchText = ""
     public var orphanFilterTier: ConfidenceTier? = nil
     public var expandedOrphanIDs: Set<UUID> = []
+    public var expandedOrphanGroupIDs: Set<String> = []
     public var isCleaningOrphans = false
     public var orphanErrorMessage: String? = nil
     public var showingOrphanErrorAlert = false
@@ -51,22 +95,140 @@ public final class UninstallerViewModel {
     private var orphanScanTask: Task<Void, Never>?
     private let discoverAppsHandler: (@Sendable () async throws -> [UninstallerService.AppInfo])?
     private let deepScanHandler: (@Sendable (UninstallerService.AppInfo, ScanMode) async throws -> UninstallerService.AppInfo)?
+    private let journal: TransactionJournal
 
     public init(
         service: UninstallerService = UninstallerService(),
         discoverAppsHandler: (@Sendable () async throws -> [UninstallerService.AppInfo])? = nil,
-        deepScanHandler: (@Sendable (UninstallerService.AppInfo, ScanMode) async throws -> UninstallerService.AppInfo)? = nil
+        deepScanHandler: (@Sendable (UninstallerService.AppInfo, ScanMode) async throws -> UninstallerService.AppInfo)? = nil,
+        journal: TransactionJournal = TransactionJournal()
     ) {
         self.service = service
         self.discoverAppsHandler = discoverAppsHandler
         self.deepScanHandler = deepScanHandler
+        self.journal = journal
     }
 
-    public var filteredApps: [UninstallerService.AppInfo] {
+    public var searchFilteredApps: [UninstallerService.AppInfo] {
         if searchText.isEmpty {
             return allApps
         }
         return allApps.filter { $0.name.localizedCaseInsensitiveContains(searchText) }
+    }
+
+    public var filteredApps: [UninstallerService.AppInfo] {
+        Self.sorted(Self.filtered(searchFilteredApps, by: filterOption), by: sortOption)
+    }
+
+    public func filterCount(for option: AppFilterOption) -> Int {
+        Self.filtered(searchFilteredApps, by: option).count
+    }
+
+    public func filterBytes(for option: AppFilterOption) -> Int64 {
+        Self.filtered(searchFilteredApps, by: option).reduce(0) { $0 + $1.totalSize }
+    }
+
+    public var visibleFilterOptions: [AppFilterOption] {
+        AppFilterOption.chips.filter { option in
+            if case .all = option { return true }
+            return filterCount(for: option) > 0
+        }
+    }
+
+    public func ensureValidFilterOption() {
+        if !visibleFilterOptions.contains(filterOption) {
+            filterOption = .all
+        }
+        syncSelectionWithVisibleApps()
+    }
+
+    public func syncSelectionWithVisibleApps() {
+        guard let selectedApp else { return }
+        let visible = filteredApps.contains { $0.id == selectedApp.id || sameAppURL($0.url, selectedApp.url) }
+        if !visible {
+            self.selectedApp = nil
+            selectedVersionID = nil
+        }
+    }
+
+    public var filteredAppsTotalBytes: Int64 {
+        var total: Int64 = 0
+        for app in filteredApps {
+            if app.scanState == .deepScanned {
+                total += app.totalSize
+            } else {
+                total += app.size
+            }
+        }
+        return total
+    }
+
+    public func setRelatedFilesSelection(in app: UninstallerService.AppInfo, tier: ConfidenceTier, selected: Bool) {
+        updateApp(app) { current in
+            for index in current.relatedFiles.indices where current.relatedFiles[index].confidence == tier {
+                current.relatedFiles[index].isSelected = selected
+            }
+        }
+    }
+
+    private func updateApp(_ app: UninstallerService.AppInfo, mutate: (inout UninstallerService.AppInfo) -> Void) {
+        if let appIndex = allApps.firstIndex(where: { $0.id == app.id }) {
+            mutate(&allApps[appIndex])
+            let updated = allApps[appIndex]
+            deepScanCache[NormalizedPath.key(updated.url)] = updated
+            if selectedApp?.id == app.id {
+                selectedApp = updated
+            }
+            return
+        }
+        if var current = selectedApp, current.id == app.id {
+            mutate(&current)
+            deepScanCache[NormalizedPath.key(current.url)] = current
+            selectedApp = current
+        }
+    }
+
+    static func filtered(_ apps: [UninstallerService.AppInfo], by option: AppFilterOption, now: Date = Date()) -> [UninstallerService.AppInfo] {
+        switch option {
+        case .all:
+            return apps
+        case .unused(let months):
+            let cutoff = Calendar.current.date(byAdding: .month, value: -months, to: now) ?? now
+            return apps.filter { app in
+                guard let lastUsed = Self.effectiveLastUsed(app) else { return true }
+                return lastUsed < cutoff
+            }
+        case .intelOnly:
+            return apps.filter(Self.isIntelApp)
+        }
+    }
+
+    static func sorted(_ apps: [UninstallerService.AppInfo], by option: AppSortOption) -> [UninstallerService.AppInfo] {
+        switch option {
+        case .sizeDescending:
+            return apps.sorted { lhs, rhs in
+                if lhs.totalSize != rhs.totalSize { return lhs.totalSize > rhs.totalSize }
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            }
+        case .lastUsedOldest:
+            return apps.sorted { lhs, rhs in
+                let left = Self.effectiveLastUsed(lhs) ?? .distantPast
+                let right = Self.effectiveLastUsed(rhs) ?? .distantPast
+                if left != right { return left < right }
+                return lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
+            }
+        case .nameAscending:
+            return apps.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        }
+    }
+
+    private static func effectiveLastUsed(_ app: UninstallerService.AppInfo) -> Date? {
+        if let lastUsed = app.lastUsed { return lastUsed }
+        return app.versions.compactMap(\.lastUsed).max()
+    }
+
+    private static func isIntelApp(_ app: UninstallerService.AppInfo) -> Bool {
+        app.isIntelOnly || app.versions.contains(where: \.isIntelOnly)
     }
 
     public func sameAppURL(_ lhs: URL, _ rhs: URL) -> Bool {
@@ -232,6 +394,37 @@ public final class UninstallerViewModel {
         }
     }
 
+    public func resetApplicationData(_ app: UninstallerService.AppInfo, settings: AppSettings) {
+        uninstallingAppName = app.name
+        isUninstalling = true
+        let mode = settings.uninstallerScanMode
+        let bypassTrash = settings.bypassTrashOnUninstall
+
+        Task {
+            defer { isUninstalling = false }
+            do {
+                let result = try await service.resetApplicationData(app, bypassTrash: bypassTrash)
+                let record = OperationRecord(
+                    id: UUID(),
+                    itemPath: app.url.path,
+                    status: result.failed.isEmpty ? "success" : "partial",
+                    bytesFreed: result.freedBytes,
+                    categoryCode: "reset_app_data",
+                    deletionMode: bypassTrash ? OperationRecord.DeletionMode.permanent.rawValue : OperationRecord.DeletionMode.trash.rawValue,
+                    skipped: 0,
+                    failed: result.failed.count
+                )
+                try? await journal.log(transaction: CleanupTransaction(operations: [record], scopeName: "total"))
+
+                let rescanned = (try? await service.deepScan(app, mode: mode)) ?? app
+                applyDeepScanResult(rescanned)
+            } catch {
+                Logger.uninstallerVM.error("Reset app data failed: \(error.localizedDescription, privacy: .public)")
+                presentUninstallError(error)
+            }
+        }
+    }
+
     public func uninstall(_ app: UninstallerService.AppInfo, settings: AppSettings) {
         uninstallingAppName = app.name
         isUninstalling = true
@@ -266,8 +459,7 @@ public final class UninstallerViewModel {
                 }
             } catch {
                 Logger.uninstallerVM.error("Uninstall failed: \(error.localizedDescription, privacy: .public)")
-                uninstallErrorMessage = error.localizedDescription
-                showingUninstallErrorAlert = true
+                presentUninstallError(error)
             }
         }
     }
@@ -279,13 +471,15 @@ public final class UninstallerViewModel {
         let emptyTrash = settings.emptyTrashDuringCleanup
         let removeFromDock = settings.removeFromDockOnUninstall
         let showNotifications = settings.showNotifications
-        let candidateURLs = Self.selectedRemovalURLs(for: versionApp)
+        let otherVersionsRemain = parentApp.versions.contains { !sameAppURL($0.url, versionApp.url) }
+        let target = otherVersionsRemain ? versionApp.bundleOnlyTarget : versionApp
+        let candidateURLs = Self.selectedRemovalURLs(for: target)
 
         Task {
             defer { isUninstalling = false }
             do {
                 let report = try await service.uninstall(
-                    app: versionApp,
+                    app: target,
                     bypassTrash: bypassTrash,
                     emptyTrashImmediately: emptyTrash,
                     removeFromDock: removeFromDock
@@ -324,8 +518,7 @@ public final class UninstallerViewModel {
                 }
             } catch {
                 Logger.uninstallerVM.error("Uninstall version failed: \(error.localizedDescription, privacy: .public)")
-                uninstallErrorMessage = error.localizedDescription
-                showingUninstallErrorAlert = true
+                presentUninstallError(error)
             }
         }
     }
@@ -340,10 +533,14 @@ public final class UninstallerViewModel {
         let showNotifications = settings.showNotifications
         Task {
             do {
-                let freed = try await service.removeLeftovers(items, bypassTrash: bypassTrash)
-                let removedURLs = items.map(\.url).filter { !FileManager.default.fileExists(atPath: $0.path) }
-                if UninstallerService.requiresRestartForRemovedPaths(removedURLs) {
+                let result = try await service.removeLeftovers(items, bypassTrash: bypassTrash)
+                if UninstallerService.requiresRestartForRemovedPaths(result.removed.map(\.url)) {
                     showingRestartBanner = true
+                }
+                if !result.failed.isEmpty, let report = postUninstallReport {
+                    // Keep the sheet open: what could not be removed must stay visible with its reason.
+                    postUninstallReport = report.removing(result.removed, failed: result.failed)
+                    return
                 }
                 self.showingPostUninstallSheet = false
                 self.postUninstallReport = nil
@@ -351,13 +548,14 @@ public final class UninstallerViewModel {
                     let title = "uninstaller_complete_title".localized
                     let body = String(
                         format: "uninstaller_leftovers_cleaned_notification".localized,
-                        Int64(items.count),
-                        ByteCountFormatter.localizedString(fromByteCount: freed, countStyle: .file)
+                        Int64(result.removed.count),
+                        ByteCountFormatter.localizedString(fromByteCount: result.freedBytes, countStyle: .file)
                     )
                     NotificationManager.shared.sendNotification(title: title, body: body)
                 }
             } catch {
                 Logger.uninstallerVM.error("Failed to clean leftovers: \(error.localizedDescription, privacy: .public)")
+                presentUninstallError(error)
             }
         }
     }
@@ -371,10 +569,8 @@ public final class UninstallerViewModel {
     }
 
     private static func selectedRemovalURLs(for app: UninstallerService.AppInfo) -> [URL] {
-        if !app.versions.isEmpty {
-            return app.versions.flatMap { selectedRemovalURLs(for: $0) }
-        }
-        return [app.url]
+        let bundles = app.versions.isEmpty ? [app.url] : app.versions.map(\.url)
+        return bundles
             + app.relatedFiles.filter(\.isSelected).map(\.url)
             + app.developerComponents.filter(\.isSelected).map(\.url)
     }
@@ -398,9 +594,9 @@ public final class UninstallerViewModel {
         }
     }
 
-    public func toggleDeveloperComponent(in app: UninstallerService.AppInfo, at index: Int, value: Bool) {
+    public func toggleDeveloperComponent(in app: UninstallerService.AppInfo, componentID: UUID, value: Bool) {
         if let appIndex = allApps.firstIndex(where: { $0.id == app.id }),
-           allApps[appIndex].developerComponents.indices.contains(index) {
+           let index = allApps[appIndex].developerComponents.firstIndex(where: { $0.id == componentID }) {
             allApps[appIndex].developerComponents[index].isSelected = value
             let updated = allApps[appIndex]
             deepScanCache[NormalizedPath.key(updated.url)] = updated
@@ -410,7 +606,7 @@ public final class UninstallerViewModel {
             return
         }
         if var current = selectedApp, current.id == app.id,
-           current.developerComponents.indices.contains(index) {
+           let index = current.developerComponents.firstIndex(where: { $0.id == componentID }) {
             current.developerComponents[index].isSelected = value
             deepScanCache[NormalizedPath.key(current.url)] = current
             selectedApp = current
@@ -431,8 +627,8 @@ public final class UninstallerViewModel {
             await ScanResourcePolicy.$active.withValue(policy) {
                 do {
                     let found = try await service.scanOrphanedResiduals { message in
-                        Task { @MainActor [weak self] in
-                            self?.orphanScanProgressMessage = message
+                        Task { @MainActor in
+                            self.orphanScanProgressMessage = message
                         }
                     }
                     guard !Task.isCancelled else { return }
@@ -473,7 +669,11 @@ public final class UninstallerViewModel {
                 }
 
                 if !result.failedItems.isEmpty {
-                    self.orphanErrorMessage = String(format: "orphaned_cleanup_failed_count".localized, Int64(result.failedItems.count))
+                    var message = String(format: "orphaned_cleanup_failed_count".localized, Int64(result.failedItems.count))
+                    if !result.failureReasons.isEmpty {
+                        message += "\n" + result.failureReasons.joined(separator: "\n")
+                    }
+                    self.orphanErrorMessage = message
                     self.showingOrphanErrorAlert = true
                 }
 
@@ -492,6 +692,17 @@ public final class UninstallerViewModel {
                 self.showingOrphanErrorAlert = true
             }
         }
+    }
+
+    private func presentUninstallError(_ error: Error) {
+        let needsHelp = UninstallerService.needsPermissionSettings(error)
+        uninstallErrorShowsPermissionActions = needsHelp
+        if needsHelp {
+            uninstallErrorMessage = error.localizedDescription + "\n\n" + "uninstaller_permission_hint".localized
+        } else {
+            uninstallErrorMessage = error.localizedDescription
+        }
+        showingUninstallErrorAlert = true
     }
 
     private func applyDeepScanResult(_ result: UninstallerService.AppInfo) {

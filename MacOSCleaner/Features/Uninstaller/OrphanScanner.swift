@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import OSLog
 
@@ -16,6 +17,8 @@ public struct OrphanItem: Identifiable, Sendable, Hashable {
     public let evidence: Set<Evidence>
     public let confidence: ConfidenceTier
     public let score: Int
+    /// Set when the item must never be preselected; the row shows why.
+    public let reviewReason: LeftoverReviewReason?
     public var isSelected: Bool
 
     public init(
@@ -29,6 +32,7 @@ public struct OrphanItem: Identifiable, Sendable, Hashable {
         evidence: Set<Evidence> = [],
         confidence: ConfidenceTier = .possible,
         score: Int = 0,
+        reviewReason: LeftoverReviewReason? = nil,
         isSelected: Bool = true
     ) {
         self.id = id
@@ -36,6 +40,7 @@ public struct OrphanItem: Identifiable, Sendable, Hashable {
         self.name = name
         self.bundleID = bundleID
         self.sizeBytes = sizeBytes
+        self.reviewReason = reviewReason
         self.category = category
         self.modificationDate = modificationDate
         self.evidence = evidence
@@ -53,6 +58,8 @@ public struct OrphanItem: Identifiable, Sendable, Hashable {
         case "Containers": return "uninstaller_orphan_cat_containers".localized
         case "Developer": return "uninstaller_orphan_cat_developer".localized
         case "Launch Agents", "LaunchAgents": return "uninstaller_orphan_cat_launch_agents".localized
+        case "Cookies": return "uninstaller_orphan_cat_cookies".localized
+        case "Receipts": return "uninstaller_orphan_cat_receipts".localized
         case "Other": return "uninstaller_orphan_cat_other".localized
         default: return category
         }
@@ -71,6 +78,51 @@ public struct OrphanItem: Identifiable, Sendable, Hashable {
     }
 }
 
+public struct OrphanGroup: Identifiable, Sendable, Hashable {
+    public let id: String
+    public let title: String
+    public let bundleID: String?
+    public let items: [OrphanItem]
+
+    public var totalSizeBytes: Int64 {
+        items.reduce(0) { $0 + $1.sizeBytes }
+    }
+
+    public var maxConfidence: ConfidenceTier {
+        items.map(\.confidence).max() ?? .possible
+    }
+
+    public var allSelected: Bool {
+        !items.isEmpty && items.allSatisfy(\.isSelected)
+    }
+
+    public static func grouping(_ items: [OrphanItem]) -> [OrphanGroup] {
+        var buckets: [String: [OrphanItem]] = [:]
+        var order: [String] = []
+        for item in items {
+            let key = groupKey(for: item)
+            if buckets[key] == nil {
+                order.append(key)
+            }
+            buckets[key, default: []].append(item)
+        }
+        return order.compactMap { key in
+            guard let grouped = buckets[key], let first = grouped.first else { return nil }
+            let title = grouped.first(where: { $0.bundleID != nil })?.name ?? first.name
+            let bundleID = grouped.compactMap(\.bundleID).first
+            return OrphanGroup(id: key, title: title, bundleID: bundleID, items: grouped)
+        }
+        .sorted { $0.totalSizeBytes > $1.totalSizeBytes }
+    }
+
+    private static func groupKey(for item: OrphanItem) -> String {
+        if let bundleID = item.bundleID, !bundleID.isEmpty {
+            return bundleID.lowercased()
+        }
+        return "name:" + item.name.lowercased()
+    }
+}
+
 public actor OrphanScanner {
     private let safetyManager: SafetyManager
     private let commandRunner: CommandRunner
@@ -80,6 +132,11 @@ public actor OrphanScanner {
     private let plistCache: PlistContentCache
     private let ruleRegistry: ApplicationRuleRegistry
     private let homebrewCellarDirectories: [URL]
+    private let homebrewCaskroomDirectories: [URL]
+    private let homebrewAPIFileURL: URL?
+    private let darwinCacheDirectories: [URL]
+    private let receiptsDirectory: URL
+    private let isBundleIDInstalled: @Sendable (String) -> Bool
     private let fileManager = FileManager.default
 
     public init(
@@ -90,8 +147,21 @@ public actor OrphanScanner {
         plistCache: PlistContentCache = PlistContentCache(),
         ruleRegistry: ApplicationRuleRegistry = .shared,
         appDiscovery: AppDiscovery? = nil,
-        homebrewCellarDirectories: [URL] = AppDiscovery.defaultHomebrewCellarDirectories
+        homebrewCellarDirectories: [URL] = AppDiscovery.defaultHomebrewCellarDirectories,
+        homebrewCaskroomDirectories: [URL] = AppDiscovery.defaultHomebrewCaskroomDirectories,
+        homebrewAPIFileURL: URL? = nil,
+        darwinCacheDirectories: [URL]? = nil,
+        receiptsDirectory: URL? = nil,
+        isBundleIDInstalled: (@Sendable (String) -> Bool)? = nil
     ) {
+        // Isolated test roots must not depend on what is installed on the machine running the tests.
+        if let isBundleIDInstalled {
+            self.isBundleIDInstalled = isBundleIDInstalled
+        } else if fileSystemContext.enforceAllowedRoots {
+            self.isBundleIDInstalled = { _ in false }
+        } else {
+            self.isBundleIDInstalled = Self.isRegisteredWithLaunchServices
+        }
         self.safetyManager = safetyManager
         self.commandRunner = commandRunner
         self.fileSystemContext = fileSystemContext
@@ -103,13 +173,30 @@ public actor OrphanScanner {
         self.plistCache = plistCache
         self.ruleRegistry = ruleRegistry
         self.homebrewCellarDirectories = homebrewCellarDirectories
+        self.homebrewCaskroomDirectories = homebrewCaskroomDirectories
+        self.homebrewAPIFileURL = homebrewAPIFileURL
+        if let darwinCacheDirectories {
+            self.darwinCacheDirectories = darwinCacheDirectories
+        } else if let cacheURL = DarwinUserDirectories.current().cacheURL {
+            self.darwinCacheDirectories = [cacheURL]
+        } else {
+            self.darwinCacheDirectories = []
+        }
+        self.receiptsDirectory = (receiptsDirectory
+            ?? URL(fileURLWithPath: "/private/var/db/receipts", isDirectory: true))
+            .resolvingSymlinksInPath()
+    }
+
+    static let isRegisteredWithLaunchServices: @Sendable (String) -> Bool = { bundleID in
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return false }
+        // LaunchServices keeps returning apps that already sit in the Trash.
+        return !url.path.contains("/.Trash/") && FileManager.default.fileExists(atPath: url.path)
     }
 
     public func scanOrphans(progress: (@Sendable (String) -> Void)? = nil) async throws -> [OrphanItem] {
         try Task.checkCancellation()
         progress?("uninstaller.progress.discovering".localized)
-        
-        // 1. Discover installed apps & Homebrew formulae
+
         let installedURLs = await appDiscovery.findAll()
         let runner = commandRunner
         let identities = (try? await BoundedConcurrency.map(
@@ -119,110 +206,222 @@ public actor OrphanScanner {
             await AppIdentity.resolve(from: url, commandRunner: runner)
         }) ?? []
         let installedHomebrewFormulae = collectInstalledHomebrewFormulae()
-        
+        let nestedIDs = (try? await BoundedConcurrency.map(
+            installedURLs,
+            maxConcurrent: ScanResourcePolicy.current.maxParallelCategories
+        ) { url in
+            NestedBundleIdentifiers.collect(in: url)
+        }) ?? []
+        let ownership = OwnershipIndex(
+            identities: identities,
+            nestedBundleIDs: nestedIDs.reduce(into: Set<String>()) { $0.formUnion($1) }
+        )
+
         try Task.checkCancellation()
         progress?("uninstaller_orphan_scanning_dirs".localized)
-        
-        // 2. Collect ALL files from scan directories
-        let allFiles = await collectAllScanTargets()
-        
+
+        let scanIndex = await ResidualScanIndex.build(
+            fileSystemContext: fileSystemContext,
+            homebrewCellarDirectories: homebrewCellarDirectories,
+            darwinUserDirectories: darwinCacheDirectories,
+            receiptsDirectory: receiptsDirectory,
+            commandRunner: commandRunner,
+            fileManager: .default
+        )
+        let allFiles = collectAllScanTargets(from: scanIndex, ownership: ownership)
+
         progress?(String(format: "uninstaller_orphan_analyzing_count".localized, Int64(allFiles.count)))
         let probe = EvidenceProbe(
             commandRunner: commandRunner,
             codesignCache: codesignCache,
             plistCache: plistCache
         )
-        
-        var orphans: [OrphanItem] = []
+
+        var pending: [PendingOrphan] = []
+        var namedFolders: [URL] = []
+        var receiptCandidates: [(file: URL, bundleID: String?, name: String)] = []
+        var clusters: [OrphanCluster] = []
         var processed = 0
         let total = allFiles.count
         var commandExistsCache: [String: Bool] = [:]
-        
+
         for file in allFiles {
             try Task.checkCancellation()
             processed += 1
             if processed % 100 == 0 {
                 progress?(String(format: "uninstaller_orphan_analyzing_progress".localized, Int64(processed), Int64(total)))
             }
-            
-            // Basic safety & size filters
+
             guard (try? safetyManager.validate(url: file, policy: .uninstall)) != nil else { continue }
-            
-            // Skip Apple system items, system daemons, and developer toolchain containers
-            if Self.isSystemOrProtected(file: file) {
-                continue
-            }
-            
+            if Self.isSystemOrProtected(file: file) { continue }
+            if UserScanExclusions.isExcluded(file) { continue }
+
             let isOwned = await checkOwnership(
                 file: file,
                 identities: identities,
+                ownership: ownership,
                 probe: probe,
                 installedHomebrewFormulae: installedHomebrewFormulae,
                 commandExistsCache: &commandExistsCache
             )
-            
-            if !isOwned {
-                let size = fileManager.getPhysicalDirectorySize(url: file)
-                // Filter small orphans unless they are plists or configs
-                let ext = file.pathExtension.lowercased()
-                let isConfig = ["plist", "json", "yaml", "xml", "conf"].contains(ext)
-                if size < 4 * 1024 && !isConfig {
-                    continue
-                }
-                
-                let modDate = (try? fileManager.attributesOfItem(atPath: file.path)[.modificationDate] as? Date)
-                
-                // Determine category from path
-                let pathStr = file.path
-                var category = "Other"
-                if pathStr.contains("/Caches/") { category = "Caches" }
-                else if pathStr.contains("/Preferences/") { category = "Preferences" }
-                else if pathStr.contains("/Application Support/") { category = "Application Support" }
-                else if pathStr.contains("/Logs/") { category = "Logs" }
-                else if pathStr.contains("/Containers/") || pathStr.contains("/Group Containers/") { category = "Containers" }
-                else if pathStr.contains("/LaunchAgents/") || pathStr.contains("/LaunchDaemons/") { category = "Launch Agents" }
-                else if pathStr.contains("/Developer/") || pathStr.contains("CommandLineTools") { category = "Developer" }
-                
-                let extracted = Self.extractBundleIDAndName(from: file)
-                
-                // Generic folders without any bundle ID or specific orphan markers are not orphans
-                if extracted.bundleID == nil {
-                    let ext = file.pathExtension.lowercased()
-                    let isSpecialResidual = ext == "savedstate" || ext == "plist" || pathStr.contains("/Containers/") || pathStr.contains("/Group Containers/")
-                    if !isSpecialResidual {
-                        continue
+            if isOwned { continue }
+
+            let extracted = Self.extractBundleIDAndName(from: file)
+            if let bundleID = extracted.bundleID, isBundleIDInstalled(bundleID) { continue }
+            if extracted.bundleID == nil {
+                if Self.isLaunchdPlist(file) {
+                    if let launchdOrphan = await evaluateLaunchdOrphan(file: file, extracted: extracted, probe: probe) {
+                        pending.append(launchdOrphan)
+                        if launchdOrphan.confidence >= .veryLikely {
+                            clusters.append(OrphanCluster(bundleID: launchdOrphan.bundleID, name: launchdOrphan.name, aliases: Self.productAliases(bundleID: launchdOrphan.bundleID, name: launchdOrphan.name)))
+                        }
                     }
-                }
-
-                let (evidence, score, tier) = await collectOrphanEvidence(
-                    for: file,
-                    bundleID: extracted.bundleID,
-                    name: extracted.name,
-                    probe: probe
-                )
-
-                // Enforce confidence threshold: require at least veryLikely for standalone leftovers
-                guard tier >= .veryLikely, !evidence.isEmpty else {
                     continue
                 }
+                if Self.isNamedResidualCandidate(file) {
+                    namedFolders.append(file)
+                }
+                continue
+            }
 
-                orphans.append(OrphanItem(
-                    url: file,
+            if Self.isReceiptFile(file) {
+                receiptCandidates.append((file: file, bundleID: extracted.bundleID, name: extracted.name))
+                continue
+            }
+
+            let (evidence, score, tier) = await collectOrphanEvidence(
+                for: file,
+                bundleID: extracted.bundleID,
+                name: extracted.name,
+                probe: probe
+            )
+            guard tier >= .possible, !evidence.isEmpty else { continue }
+
+            pending.append(PendingOrphan(
+                url: file,
+                name: extracted.name,
+                bundleID: extracted.bundleID,
+                category: Self.category(for: file),
+                evidence: evidence,
+                confidence: tier,
+                score: score
+            ))
+            if tier >= .veryLikely, let bundleID = extracted.bundleID {
+                clusters.append(OrphanCluster(
+                    bundleID: bundleID,
                     name: extracted.name,
-                    bundleID: extracted.bundleID,
-                    sizeBytes: size,
-                    category: category,
-                    modificationDate: modDate,
-                    evidence: evidence,
-                    confidence: tier,
-                    score: score,
-                    isSelected: true
+                    aliases: Self.productAliases(bundleID: bundleID, name: extracted.name)
                 ))
-                Logger.orphanScanner.debug("Found orphan: \(extracted.name, privacy: .public) (\(size) bytes) tier=\(tier.rawValue) bundleID=\(extracted.bundleID ?? "nil")")
             }
         }
-        
-        return orphans.sorted { $0.sizeBytes > $1.sizeBytes }
+
+        for candidate in receiptCandidates {
+            try Task.checkCancellation()
+            guard receiptPayloadIsGone(
+                file: candidate.file,
+                bundleID: candidate.bundleID,
+                ownership: ownership,
+                clusters: clusters
+            ) else {
+                continue
+            }
+            let (evidence, score, tier) = await collectOrphanEvidence(
+                for: candidate.file,
+                bundleID: candidate.bundleID,
+                name: candidate.name,
+                probe: probe
+            )
+            guard tier >= .possible, !evidence.isEmpty else { continue }
+            pending.append(PendingOrphan(
+                url: candidate.file,
+                name: candidate.name,
+                bundleID: candidate.bundleID,
+                category: Self.category(for: candidate.file),
+                evidence: evidence,
+                confidence: tier,
+                score: score
+            ))
+        }
+
+        let linkedNamed = await linkNamedFolders(
+            namedFolders,
+            clusters: clusters,
+            identities: identities,
+            ownership: ownership,
+            probe: probe
+        )
+        pending.append(contentsOf: linkedNamed)
+
+        let catalogLinked = await linkKnownNonAdminPaths(
+            clusters: clusters,
+            existing: Set(pending.map { NormalizedPath.key($0.url) }),
+            ownership: ownership,
+            probe: probe
+        )
+        pending.append(contentsOf: catalogLinked)
+
+        let home = fileSystemContext.homePath
+        let apiURL = homebrewAPIFileURL ?? HomebrewCaskCatalog.defaultAPIFileURL(home: home)
+        let caskIndex = HomebrewCaskCatalog.loadIndex(apiFileURL: apiURL, fileManager: fileManager)
+        let orphanedCasks = HomebrewCaskCatalog.findOrphanedCaskrooms(
+            in: homebrewCaskroomDirectories,
+            installedAppURLs: installedURLs,
+            searchDirectories: appDiscovery.searchDirectories,
+            caskIndex: caskIndex,
+            fileManager: fileManager
+        )
+        var existingKeys = Set(pending.map { NormalizedPath.key($0.url) })
+        for orphanCask in orphanedCasks {
+            let bundleID = "homebrew.cask.\(orphanCask.token)"
+            if !UserScanExclusions.isExcluded(orphanCask.caskURL),
+               (try? safetyManager.validate(url: orphanCask.caskURL, policy: .uninstall)) != nil,
+               existingKeys.insert(NormalizedPath.key(orphanCask.caskURL)).inserted {
+                pending.append(PendingOrphan(
+                    url: orphanCask.caskURL,
+                    name: "\(orphanCask.token) (Homebrew Cask)",
+                    bundleID: bundleID,
+                    category: "Receipts",
+                    evidence: [.packageReceipt],
+                    confidence: .guaranteed,
+                    score: 95
+                ))
+            }
+
+            let zapURLs = HomebrewCaskCatalog.safeExistingZapURLs(
+                forTemplates: orphanCask.zapTrashTemplates,
+                home: home,
+                policy: .uninstall,
+                safetyManager: safetyManager,
+                fileManager: fileManager
+            )
+            for zapURL in zapURLs {
+                guard existingKeys.insert(NormalizedPath.key(zapURL)).inserted else { continue }
+                let owned = await checkOwnership(
+                    file: zapURL,
+                    identities: identities,
+                    ownership: ownership,
+                    probe: probe,
+                    installedHomebrewFormulae: installedHomebrewFormulae,
+                    commandExistsCache: &commandExistsCache
+                )
+                guard !owned else { continue }
+                pending.append(PendingOrphan(
+                    url: zapURL,
+                    name: orphanCask.token,
+                    bundleID: bundleID,
+                    category: Self.category(for: zapURL),
+                    evidence: [.packageReceipt, .knownCatalog],
+                    confidence: .veryLikely,
+                    score: 80
+                ))
+            }
+        }
+
+        var seen = Set<String>()
+        pending = pending.filter { seen.insert(NormalizedPath.key($0.url)).inserted }
+
+        let sized = try await measurePending(pending, ownership: ownership)
+        return sized.sorted { $0.sizeBytes > $1.sizeBytes }
     }
 
     static func isSystemOrProtected(file: URL) -> Bool {
@@ -247,7 +446,6 @@ public actor OrphanScanner {
             "io.fabric."
         ]
 
-        // Shared telemetry/crash SDKs and updaters have no standalone .app bundle.
         let protectedSharedSDKs = [
             "io.sentry",
             "com.plausiblelabs.crashreporter",
@@ -255,7 +453,6 @@ public actor OrphanScanner {
             "sentrycrash"
         ]
 
-        // Apple system containers, groups, daemons and system tools
         if rawFilename.contains("com.apple.") ||
            rawFilename.contains(".apple.") ||
            rawFilename.contains("group.com.apple") ||
@@ -345,10 +542,11 @@ public actor OrphanScanner {
         cache[toolName] = exists
         return exists
     }
-    
+
     private func checkOwnership(
         file: URL,
         identities: [AppIdentity],
+        ownership: OwnershipIndex,
         probe: EvidenceProbe,
         installedHomebrewFormulae: Set<String>,
         commandExistsCache: inout [String: Bool]
@@ -359,8 +557,8 @@ public actor OrphanScanner {
             .replacingOccurrences(of: "groups.", with: "")
         let path = file.path.lowercased()
         let cleanName = (filename as NSString).deletingPathExtension.lowercased()
+        let strippedByHost = Self.stripByHostUUID(from: cleanName)
 
-        // 0. Homebrew / CLI service LaunchAgents & LaunchDaemons (formulae have no .app bundle)
         if path.contains("/launchagents/") || path.contains("/launchdaemons/") {
             if (rawFilename.hasPrefix("homebrew.mxcl.") || rawFilename.hasPrefix("homebrew.cask.")),
                rawFilename.hasSuffix(".plist") {
@@ -372,85 +570,30 @@ public actor OrphanScanner {
                     return true
                 }
                 let execPaths = Self.extractLaunchdExecutablePaths(from: file)
-                if execPaths.contains(where: { fileManager.fileExists(atPath: $0) }) {
+                if execPaths.contains(where: { launchdTargetExists($0) }) {
                     return true
                 }
             } else if rawFilename.hasSuffix(".plist") {
-                let cliPrefixes = [
-                    "/opt/homebrew/", "/usr/local/cellar/", "/usr/local/opt/",
-                    "/opt/local/", "/nix/", "/.nix-profile/"
-                ]
                 let execPaths = Self.extractLaunchdExecutablePaths(from: file)
-                if execPaths.contains(where: { exec in
-                    let lowerExec = exec.lowercased()
-                    return cliPrefixes.contains(where: { lowerExec.contains($0) })
-                        && fileManager.fileExists(atPath: exec)
-                }) {
+                if execPaths.contains(where: { launchdTargetExists($0) }) {
                     return true
                 }
             }
         }
 
-        // 1. Direct identity matching: app name, bundle ID, vendor names
-        for identity in identities {
-            let bid = identity.bundleID.lowercased()
-            let appName = identity.appName.lowercased()
-            
-            // Exact name or clean name match
-            if !appName.isEmpty {
-                if cleanName == appName || filename == appName || rawFilename == appName {
-                    return true
-                }
-                // Check if directory is a vendor suite folder matching app name
-                if cleanName.count >= 2 && (appName.hasPrefix(cleanName + " ") || appName.hasSuffix(" " + cleanName)) {
-                    return true
-                }
-                let appTokens = appName.components(separatedBy: CharacterSet(charactersIn: " -_.")).filter { $0.count >= 2 }
-                for token in appTokens {
-                    if EvidenceProbe.wordBoundaryMatch(cleanName, token) || EvidenceProbe.wordBoundaryMatch(filename, token) {
-                        return true
-                    }
-                }
-            }
-            
-            // Bundle ID match
-            if !bid.isEmpty && bid.contains(".") {
-                if cleanName == bid || filename == bid || path.contains(bid) {
-                    return true
-                }
-                // Sub-bundle match: e.g. com.spotify.client.helper for com.spotify.client
-                if cleanName.hasPrefix(bid + ".") || bid.hasPrefix(cleanName + ".") {
-                    return true
-                }
-                
-                // Match reverse DNS vendor part (e.g. com.google, com.microsoft, dev.orbstack)
-                let parts = bid.components(separatedBy: ".")
-                if parts.count >= 2 {
-                    let domainPrefix = parts.prefix(2).joined(separator: ".")
-                    if cleanName == domainPrefix || cleanName.hasPrefix(domainPrefix + ".") {
-                        return true
-                    }
-                }
-            }
-            
-            // Vendor names match (e.g. "Google", "Microsoft", "Adobe", "JetBrains")
-            for vendor in identity.vendorNames {
-                let v = vendor.lowercased()
-                if v.count >= 3 {
-                    if cleanName == v || filename == v || cleanName.contains(".\(v).") || cleanName.hasPrefix("com.\(v).") || cleanName.hasPrefix("org.\(v).") || cleanName.hasPrefix("io.\(v).") || cleanName.hasPrefix("\(v).") {
-                        return true
-                    }
-                }
-            }
+        if ownership.owns(
+            rawFilename: rawFilename,
+            filename: filename,
+            cleanName: strippedByHost,
+            path: path
+        ) {
+            return true
         }
 
-        // 2. Dot-files/tools check (e.g. ~/.gradle, ~/.npm, ~/.docker) - if command exists on system, it's not an orphan
         if filename.hasPrefix(".") {
             let toolName = String(filename.dropFirst())
-            if !toolName.isEmpty {
-                if await cachedCommandExists(toolName, cache: &commandExistsCache) {
-                    return true
-                }
+            if !toolName.isEmpty, await cachedCommandExists(toolName, cache: &commandExistsCache) {
+                return true
             }
         }
 
@@ -459,14 +602,11 @@ public actor OrphanScanner {
                 return true
             }
         }
-        
-        // 3. Priority probe check
+
         let priorityApps = identities.filter { identity in
-            let bid = identity.bundleID.lowercased()
-            let appName = identity.appName.lowercased()
-            return (!bid.isEmpty && path.contains(bid)) || (!appName.isEmpty && cleanName == appName)
+            ownership.identity(identity, matchesPath: path, cleanName: strippedByHost)
         }
-        
+
         for identity in priorityApps {
             let evidence = await probe.probe(url: file, identity: identity)
             guard !evidence.isEmpty else { continue }
@@ -475,7 +615,19 @@ public actor OrphanScanner {
             let assessment = ConfidenceEngine.assess(evidence, ruleScore: ruleScore, identity: identity)
             if assessment.tier >= .possible { return true }
         }
-        
+
+        return false
+    }
+
+    private func launchdTargetExists(_ path: String) -> Bool {
+        if fileManager.fileExists(atPath: path) { return true }
+        if let appRange = path.range(of: ".app/", options: .caseInsensitive) {
+            let bundlePath = String(path[..<appRange.lowerBound]) + ".app"
+            return fileManager.fileExists(atPath: bundlePath)
+        }
+        if path.lowercased().hasSuffix(".app") {
+            return fileManager.fileExists(atPath: path)
+        }
         return false
     }
 
@@ -487,7 +639,6 @@ public actor OrphanScanner {
         let rawParts = base.split(separator: ".").map(String.init)
         guard rawParts.count >= 2 else { return base }
 
-        // Versioned tool/app plists like "python3.8", "python3.12", "app.2.0"
         if rawParts.dropFirst().allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }) {
             return base
         }
@@ -501,14 +652,18 @@ public actor OrphanScanner {
         let last = parts.last ?? base
         if parts.count >= 2, !last.isEmpty, last.allSatisfy(\.isNumber) {
             let prev = parts[parts.count - 2]
-            let tldStopwords: Set<String> = ["com", "org", "net", "io", "app", "dev", "co", "uk", "de", "ru"]
-            if !tldStopwords.contains(prev.lowercased()) {
+            // Product versions (Photoshop.2024) vs reverse-DNS tails (org.python.python3 is handled above).
+            if !displayNameTLDs.contains(prev.lowercased()) {
                 if prev.last?.isNumber == true {
                     return "\(prev).\(last)"
                 }
                 return "\(formatSegment(prev)) \(last)"
             }
             return base
+        }
+
+        if parts.count >= 3, genericProductTails.contains(last.lowercased()) {
+            return formatSegment(parts[parts.count - 2])
         }
 
         return formatSegment(last)
@@ -524,7 +679,52 @@ public actor OrphanScanner {
 
     private static let residualFileExtensions: Set<String> = [
         "plist", "savedstate", "sfl", "sfl2", "sfl3", "sfl4",
-        "binarycookies", "log", "json", "yaml", "yml", "xml", "conf"
+        "binarycookies", "log", "json", "yaml", "yml", "xml", "conf", "bom"
+    ]
+
+    private static let genericProductTails: Set<String> = [
+        "xos", "client", "mac", "macos", "app", "helper", "desktop", "agent"
+    ]
+
+    private static let displayNameTLDs: Set<String> = [
+        "com", "org", "net", "io", "app", "dev", "co", "uk", "de", "ru",
+        "us", "at", "ch", "me", "ai", "tv", "sh", "gg", "xyz", "nl",
+        "fr", "jp", "cn", "kr", "pl", "ua", "cz", "se", "company"
+    ]
+
+    fileprivate static let nameStopwords: Set<String> = [
+        "studio", "desktop", "code", "pro", "app", "client", "helper", "player",
+        "browser", "viewer", "editor", "manager", "agent", "server", "mac", "macos",
+        "lite", "plus", "free"
+    ]
+
+    fileprivate static let megaVendors: Set<String> = [
+        "google", "microsoft", "adobe", "jetbrains", "mozilla", "oracle", "apple"
+    ]
+
+    static let vendorHubNames: Set<String> = [
+        "google", "jetbrains", "microsoft", "adobe", "mozilla", "bravesoftware"
+    ]
+
+    private static let namedFolderDenyList: Set<String> = [
+        "google", "microsoft", "adobe", "jetbrains", "mozilla", "bravesoftware",
+        "apple", "crashreporter", "crashreporterinfo", "diagnosticreports",
+        "addressbook", "icloud", "mobilesync", "syncservices", "knowledge",
+        "clouddocs", "fileprovider", "callhistorydb", "caches", "logs",
+        "preferences", "containers", "webkit", "httpstorages", "cookies",
+        "safari", "firefox", "google chrome", "chromium",
+        "addressbook", "syncservices", "icloud", "clouddocs", "knowledge",
+        "callhistorydb", "differentialprivacy", "facetime", "askpermission",
+        "controlcenter", "dock", "finder", "spotlight", "mobilesync",
+        "app store", "system preferences", "system settings"
+    ]
+
+    private static let homeDotDenyList: Set<String> = [
+        ".ssh", ".gnupg", ".trash", ".cfusertextencoding", ".ds_store", ".localized",
+        ".zshrc", ".zprofile", ".zsh_history", ".bashrc", ".bash_profile", ".bash_history",
+        ".profile", ".gitconfig", ".gitignore_global", ".npmrc", ".viminfo", ".lesshst",
+        ".python_history", ".node_repl_history", ".cups", ".config", ".cache", ".local",
+        ".oracle_jre_usage", ".mono", ".cocoapods"
     ]
 
     private static func strippingResidualExtension(from filename: String) -> String {
@@ -535,44 +735,74 @@ public actor OrphanScanner {
         return (filename as NSString).deletingPathExtension
     }
 
+    static func stripByHostUUID(from value: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: #"\.[0-9A-Fa-f-]{36}$"#) else {
+            return value
+        }
+        let range = NSRange(location: 0, length: value.utf16.count)
+        return regex.stringByReplacingMatches(in: value, options: [], range: range, withTemplate: "")
+    }
+
+    static func isValidReverseDNSTLD(_ tld: String) -> Bool {
+        let lower = tld.lowercased()
+        guard lower.count >= 2, lower.count <= 24 else { return false }
+        return lower.allSatisfy(\.isLetter)
+    }
+
+    static func isReverseDNSIdentifier(_ value: String, minimumSegments: Int) -> Bool {
+        let parts = value.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count >= minimumSegments else { return false }
+        guard isValidReverseDNSTLD(parts[0]) else { return false }
+        return parts.allSatisfy { label in
+            guard !label.isEmpty, label.count <= 63 else { return false }
+            return label.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }
+        }
+    }
+
+    static func isVersionedIdentifier(_ value: String) -> Bool {
+        let parts = value.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count >= 2 else { return false }
+        let head = parts[0]
+        guard head.count >= 2, head.first?.isLetter == true else { return false }
+        guard head.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" }) else { return false }
+        return parts.dropFirst().allSatisfy { !$0.isEmpty && $0.allSatisfy(\.isNumber) }
+    }
+
     public static func extractBundleIDAndName(from file: URL) -> (bundleID: String?, name: String) {
         var filename = file.lastPathComponent
         let path = file.path
 
-        // Clean team ID prefix e.g. TC3Q7MAJXF.com.adguard.mac -> com.adguard.mac
         filename = stripTeamIDPrefix(from: filename)
         filename = filename.replacingOccurrences(of: "group.", with: "")
                            .replacingOccurrences(of: "groups.", with: "")
 
-        // Check if plist has embedded bundle identifier
-        if filename.lowercased().hasSuffix(".plist") {
-            let base = (filename as NSString).deletingPathExtension
+        let ext = (filename as NSString).pathExtension.lowercased()
+        var base = strippingResidualExtension(from: filename)
+        base = stripByHostUUID(from: base)
+
+        if ext == "plist" || ext == "savedstate" || ext == "sfl" || ext == "sfl2"
+            || ext == "sfl3" || ext == "sfl4" || ext == "binarycookies" || ext == "bom" {
             if base.contains(".") && !base.hasPrefix(".") {
-                return (base, displayName(fromDotSeparated: base))
+                if isReverseDNSIdentifier(base, minimumSegments: 2) || isVersionedIdentifier(base) {
+                    return (base, displayName(fromDotSeparated: base))
+                }
             }
         }
 
-        // Check Containers & Group Containers
         if path.contains("/Containers/") || path.contains("/Group Containers/") {
-            let clean = strippingResidualExtension(from: filename)
-            if clean.contains(".") {
+            let clean = stripByHostUUID(from: strippingResidualExtension(from: filename))
+            if isReverseDNSIdentifier(clean, minimumSegments: 2) {
                 return (clean, displayName(fromDotSeparated: clean))
             }
         }
 
-        // Check Saved Application State
-        if filename.lowercased().hasSuffix(".savedstate") {
-            let base = (filename as NSString).deletingPathExtension
-            if base.contains(".") {
-                return (base, displayName(fromDotSeparated: base))
-            }
-        }
-
-        // Check reverse DNS pattern in folder/file names (com.something.app or org.something.app)
         if filename.contains(".") && !filename.hasPrefix(".") {
-            let prefixes = ["com.", "org.", "net.", "io.", "app.", "dev.", "co.", "uk.", "de.", "ru."]
-            if prefixes.contains(where: { filename.lowercased().hasPrefix($0) }) {
-                let clean = strippingResidualExtension(from: filename)
+            let clean = stripByHostUUID(from: strippingResidualExtension(from: filename))
+            if isReverseDNSIdentifier(clean, minimumSegments: 3) {
+                return (clean, displayName(fromDotSeparated: clean))
+            }
+            if isReverseDNSIdentifier(clean, minimumSegments: 2),
+               residualFileExtensions.contains(ext) {
                 return (clean, displayName(fromDotSeparated: clean))
             }
         }
@@ -589,9 +819,10 @@ public actor OrphanScanner {
         var evidence = Set<Evidence>()
         let path = file.path
 
-        // Only give bundleIDExact if we have a real structured reverse-DNS bundleID (contains dots and valid format)
-        if let bid = bundleID, bid.contains("."), bid.components(separatedBy: ".").count >= 3 {
+        if let bid = bundleID, Self.isReverseDNSIdentifier(bid, minimumSegments: 3) {
             evidence.insert(.bundleIDExact)
+        } else if let bid = bundleID, Self.isReverseDNSIdentifier(bid, minimumSegments: 2) {
+            evidence.insert(.bundleIDPrefix)
         }
 
         if path.contains("/Containers/") {
@@ -609,14 +840,387 @@ public actor OrphanScanner {
         if file.pathExtension.lowercased() == "plist" || path.contains("/Preferences/") {
             evidence.insert(.plistContent)
         }
-
-        // Synthetic AppIdentity for probe analysis
-        guard let validBundleID = bundleID, validBundleID.contains(".") else {
-            return (evidence, 0, .ignore)
+        if Self.isReceiptFile(file) {
+            evidence.insert(.packageReceipt)
         }
 
-        let syntheticIdentity = AppIdentity(
-            bundleID: validBundleID,
+        if Self.isLaunchdPlist(file) {
+            let execPaths = Self.extractLaunchdExecutablePaths(from: file)
+            if !execPaths.isEmpty, execPaths.allSatisfy({ !launchdTargetExists($0) }),
+               execPaths.contains(where: { Self.looksLikeRemovedAppPath($0) }) {
+                evidence.insert(.launchAgent)
+            }
+        }
+
+        guard let validBundleID = bundleID, validBundleID.contains(".") else {
+            let assessment = ConfidenceEngine.assess(
+                evidence,
+                identity: Self.syntheticIdentity(bundleID: bundleID ?? name, name: name, path: path)
+            )
+            return (evidence, assessment.score, assessment.tier)
+        }
+
+        let syntheticIdentity = Self.syntheticIdentity(bundleID: validBundleID, name: name, path: path)
+        let probeEvidence = await probe.probe(url: file, identity: syntheticIdentity)
+        evidence.formUnion(probeEvidence)
+
+        let rule = await ruleRegistry.bestRule(for: syntheticIdentity)
+        let ruleScore = rule.evidence(for: file, identity: syntheticIdentity).reduce(0) { $0 + $1.weight }
+
+        let assessment = ConfidenceEngine.assess(evidence, ruleScore: ruleScore, identity: syntheticIdentity)
+        var tier = assessment.tier
+        let lowerFilename = file.lastPathComponent.lowercased()
+        if lowerFilename.hasPrefix("homebrew.mxcl.") || lowerFilename.hasPrefix("homebrew.cask.") {
+            if Self.extractLaunchdExecutablePaths(from: file).isEmpty {
+                tier = min(tier, .possible)
+            } else {
+                tier = min(tier, .veryLikely)
+            }
+        }
+        if Self.isLaunchdPlist(file) {
+            let execPaths = Self.extractLaunchdExecutablePaths(from: file)
+            if !execPaths.isEmpty, execPaths.allSatisfy({ !launchdTargetExists($0) }),
+               execPaths.contains(where: { Self.looksLikeRemovedAppPath($0) }) {
+                tier = max(tier, .veryLikely)
+            }
+        }
+        return (evidence, assessment.score, tier)
+    }
+
+    private func evaluateLaunchdOrphan(
+        file: URL,
+        extracted: (bundleID: String?, name: String),
+        probe: EvidenceProbe
+    ) async -> PendingOrphan? {
+        let execPaths = Self.extractLaunchdExecutablePaths(from: file)
+        if execPaths.contains(where: { launchdTargetExists($0) }) {
+            return nil
+        }
+        let missingAppTarget = execPaths.contains(where: { Self.looksLikeRemovedAppPath($0) && !launchdTargetExists($0) })
+        guard missingAppTarget || extracted.bundleID != nil else { return nil }
+
+        let (evidence, score, tier) = await collectOrphanEvidence(
+            for: file,
+            bundleID: extracted.bundleID,
+            name: extracted.name,
+            probe: probe
+        )
+        var resolvedTier = tier
+        var resolvedEvidence = evidence
+        if missingAppTarget {
+            resolvedEvidence.insert(file.path.contains("/LaunchDaemons/") ? .launchDaemon : .launchAgent)
+            resolvedTier = max(resolvedTier, .veryLikely)
+        }
+        guard resolvedTier >= .possible, !resolvedEvidence.isEmpty else { return nil }
+        return PendingOrphan(
+            url: file,
+            name: extracted.name,
+            bundleID: extracted.bundleID,
+            category: Self.category(for: file),
+            evidence: resolvedEvidence,
+            confidence: resolvedTier,
+            score: max(score, 60)
+        )
+    }
+
+    private func linkNamedFolders(
+        _ folders: [URL],
+        clusters: [OrphanCluster],
+        identities: [AppIdentity],
+        ownership: OwnershipIndex,
+        probe: EvidenceProbe
+    ) async -> [PendingOrphan] {
+        var linked: [PendingOrphan] = []
+        for folder in folders {
+            guard (try? safetyManager.validate(url: folder, policy: .uninstall)) != nil else { continue }
+            if Self.isSystemOrProtected(file: folder) { continue }
+
+            let folderName = folder.lastPathComponent
+            let bare = folderName.hasPrefix(".") ? String(folderName.dropFirst()) : folderName
+            let lowerBare = bare.lowercased()
+            if Self.namedFolderDenyList.contains(lowerBare) { continue }
+            if Self.vendorHubNames.contains(lowerBare) { continue }
+            if lowerBare.count < 3 { continue }
+
+            if let cluster = clusters.first(where: { $0.matches(folderName: bare) }) {
+                var evidence: Set<Evidence> = [.appNameExact, .parentDirectory]
+                if cluster.bundleID != nil {
+                    evidence.insert(.bundleIDPrefix)
+                }
+                let identity = Self.syntheticIdentity(
+                    bundleID: cluster.bundleID ?? bare,
+                    name: cluster.name,
+                    path: folder.path
+                )
+                let rule = await ruleRegistry.bestRule(for: identity)
+                let ruleScore = rule.evidence(for: folder, identity: identity).reduce(0) { $0 + $1.weight }
+                let probeEvidence = await probe.probe(url: folder, identity: identity)
+                evidence.formUnion(probeEvidence)
+                let assessment = ConfidenceEngine.assess(evidence, ruleScore: ruleScore, identity: identity)
+                // Shared CLI config folders match by name only; that is not proof of ownership.
+                let tier: ConfidenceTier = UninstallerService.isCLIConfigPath(folder)
+                    ? .possible
+                    : max(assessment.tier, .veryLikely)
+                linked.append(PendingOrphan(
+                    url: folder,
+                    name: cluster.name,
+                    bundleID: cluster.bundleID,
+                    category: Self.category(for: folder),
+                    evidence: evidence,
+                    confidence: tier,
+                    score: max(assessment.score, 70)
+                ))
+                continue
+            }
+
+            // Unlinked named leftovers stay Possible so the Possible chip is useful
+            // without preselecting weakly attributed folders or unrelated dotfiles/CLI dirs.
+            guard !folderName.hasPrefix(".") else { continue }
+            var isDir: ObjCBool = false
+            guard fileManager.fileExists(atPath: folder.path, isDirectory: &isDir), isDir.boolValue else {
+                continue
+            }
+            let parent = folder.deletingLastPathComponent().lastPathComponent.lowercased()
+            guard parent == "application support" || parent == "caches" || parent == "logs" else {
+                continue
+            }
+            if identities.contains(where: { ownership.identity($0, matchesPath: folder.path.lowercased(), cleanName: lowerBare) }) {
+                continue
+            }
+            linked.append(PendingOrphan(
+                url: folder,
+                name: bare,
+                bundleID: nil,
+                category: Self.category(for: folder),
+                evidence: [.parentDirectory],
+                confidence: .possible,
+                score: 30
+            ))
+        }
+        return linked
+    }
+
+    private func linkKnownNonAdminPaths(
+        clusters: [OrphanCluster],
+        existing: Set<String>,
+        ownership: OwnershipIndex,
+        probe: EvidenceProbe
+    ) async -> [PendingOrphan] {
+        var linked: [PendingOrphan] = []
+        let home = fileSystemContext.homePath
+        var candidatePaths: [(url: URL, cluster: OrphanCluster)] = []
+
+        for cluster in clusters {
+            guard let bundleID = cluster.bundleID else { continue }
+            for template in RegistryPathTemplates.uninstallTemplates(forBundleID: bundleID) {
+                let resolved = template.hasPrefix("~") ? home + template.dropFirst() : template
+                for path in CleanupPathExpander.expand(resolved, home: home, fileManager: fileManager) {
+                    candidatePaths.append((NormalizedPath.url(path), cluster))
+                }
+            }
+        }
+
+        for path in Self.embeddedUserPaths(home: home) {
+            let url = NormalizedPath.url(path)
+            guard fileManager.fileExists(atPath: url.path) else { continue }
+            if let cluster = clusters.first(where: { $0.matchesCatalogPath(url) }) {
+                candidatePaths.append((url, cluster))
+            }
+        }
+
+        for (url, cluster) in candidatePaths {
+            let key = NormalizedPath.key(url)
+            if existing.contains(key) { continue }
+            if Self.isAdminOrSystemCatalogPath(url) { continue }
+            if UserScanExclusions.isExcluded(url) { continue }
+            guard (try? safetyManager.validate(url: url, policy: .uninstall)) != nil else { continue }
+            if Self.isSystemOrProtected(file: url) { continue }
+            if ownership.owns(
+                rawFilename: url.lastPathComponent.lowercased(),
+                filename: url.lastPathComponent.lowercased(),
+                cleanName: (url.lastPathComponent as NSString).deletingPathExtension.lowercased(),
+                path: url.path.lowercased()
+            ) {
+                continue
+            }
+
+            let identity = Self.syntheticIdentity(
+                bundleID: cluster.bundleID ?? cluster.name,
+                name: cluster.name,
+                path: url.path
+            )
+            var evidence: Set<Evidence> = [.knownCatalog]
+            if cluster.bundleID != nil {
+                evidence.insert(.bundleIDPrefix)
+            }
+            let probeEvidence = await probe.probe(url: url, identity: identity)
+            evidence.formUnion(probeEvidence)
+            let rule = await ruleRegistry.bestRule(for: identity)
+            let ruleScore = rule.evidence(for: url, identity: identity).reduce(0) { $0 + $1.weight }
+            let assessment = ConfidenceEngine.assess(evidence, ruleScore: ruleScore, identity: identity)
+            linked.append(PendingOrphan(
+                url: url,
+                name: cluster.name,
+                bundleID: cluster.bundleID,
+                category: Self.category(for: url),
+                evidence: evidence,
+                confidence: max(assessment.tier, .veryLikely),
+                score: max(assessment.score, 80)
+            ))
+        }
+        return linked
+    }
+
+    private func measurePending(_ pending: [PendingOrphan], ownership: OwnershipIndex) async throws -> [OrphanItem] {
+        let measured = try await BoundedConcurrency.map(
+            pending,
+            maxConcurrent: ScanResourcePolicy.current.maxParallelCategories
+        ) { item -> OrphanItem? in
+            try Task.checkCancellation()
+            let size = FileManager.default.getPhysicalDirectorySize(url: item.url)
+            let ext = item.url.pathExtension.lowercased()
+            let isConfig = ["plist", "json", "yaml", "xml", "conf", "bom", "binarycookies"].contains(ext)
+            if size < 4 * 1024 && !isConfig {
+                return nil
+            }
+            let modDate = (try? FileManager.default.attributesOfItem(atPath: item.url.path)[.modificationDate] as? Date)
+            let reviewReason: LeftoverReviewReason? = ownership.hasInstalledVendorSibling(of: item.bundleID)
+                ? .vendorStillInstalled
+                : LeftoverReviewClassifier.reason(for: item.url)
+            return OrphanItem(
+                url: item.url,
+                name: item.name,
+                bundleID: item.bundleID,
+                sizeBytes: size,
+                category: item.category,
+                modificationDate: modDate,
+                evidence: item.evidence,
+                confidence: item.confidence,
+                score: item.score,
+                reviewReason: reviewReason,
+                isSelected: item.confidence >= .veryLikely && reviewReason == nil
+            )
+        }
+        return measured.compactMap { $0 }
+    }
+
+    private func collectAllScanTargets(from index: ResidualScanIndex, ownership: OwnershipIndex) -> [URL] {
+        var targets = Set<URL>()
+
+        func insertIfScannable(_ url: URL) {
+            if fileSystemContext.enforceAllowedRoots, !fileSystemContext.isInsideAllowedRoots(url) {
+                return
+            }
+            targets.insert(NormalizedPath.canonicalize(url))
+        }
+
+        for entry in index.allBaseEntries {
+            insertVendorAware(entry, into: &targets, index: index, ownership: ownership)
+        }
+        for entry in index.darwinEntries {
+            insertIfScannable(entry.url)
+        }
+        for entry in index.receiptEntries {
+            let ext = (entry.name as NSString).pathExtension.lowercased()
+            if ext == "plist" || ext == "bom" {
+                insertIfScannable(entry.url)
+            }
+        }
+        for entry in index.homeEntries where entry.name.hasPrefix(".") {
+            if Self.homeDotDenyList.contains(entry.lowerName) { continue }
+            insertIfScannable(entry.url)
+        }
+
+        return Array(targets)
+    }
+
+    private func insertVendorAware(
+        _ entry: ResidualScanIndex.IndexedEntry,
+        into targets: inout Set<URL>,
+        index: ResidualScanIndex,
+        ownership: OwnershipIndex
+    ) {
+        if fileSystemContext.enforceAllowedRoots, !fileSystemContext.isInsideAllowedRoots(entry.url) {
+            return
+        }
+        let parent = entry.lowerParentName
+        let isHubParent = parent == "application support" || parent == "caches" || parent == "logs"
+        if isHubParent, Self.vendorHubNames.contains(entry.lowerName), entry.isDirectory {
+            let children = index.entries(inDirectory: entry.url, fileManager: .default)
+            let vendorStillInstalled = ownership.hasVendorHub(entry.lowerName)
+            if children.isEmpty, !vendorStillInstalled {
+                targets.insert(entry.url)
+            }
+            for child in children {
+                targets.insert(child.url)
+            }
+            return
+        }
+        targets.insert(entry.url)
+    }
+
+    private func receiptPayloadIsGone(
+        file: URL,
+        bundleID: String?,
+        ownership: OwnershipIndex,
+        clusters: [OrphanCluster]
+    ) -> Bool {
+        var effectiveBundleID = bundleID
+        var explicitAppPrefix: String?
+
+        if let bundleID, ownership.ownsBundleID(bundleID) {
+            return false
+        }
+        if let bundleID, isBundleIDInstalled(bundleID) {
+            return false
+        }
+        if file.pathExtension.lowercased() == "plist",
+           let data = try? Data(contentsOf: file),
+           let dict = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [String: Any] {
+            if let packageID = dict["PackageIdentifier"] as? String ?? dict["CFBundleIdentifier"] as? String {
+                if ownership.ownsBundleID(packageID) { return false }
+                if isBundleIDInstalled(packageID) {
+                    return false
+                }
+                effectiveBundleID = packageID
+            }
+            if let prefix = dict["InstallPrefixPath"] as? String, !prefix.isEmpty, prefix != "/" {
+                let expanded = (prefix as NSString).expandingTildeInPath
+                let lower = expanded.lowercased()
+                if lower.contains(".app") || lower.hasPrefix("/applications/") {
+                    if fileManager.fileExists(atPath: expanded) {
+                        return false
+                    }
+                    explicitAppPrefix = expanded
+                }
+            }
+        }
+        if let bundleID {
+            let product = Self.displayName(fromDotSeparated: bundleID)
+            let candidates = [
+                "/Applications/\(product).app",
+                NormalizedPath.joinHome(fileSystemContext.homePath, "Applications/\(product).app")
+            ]
+            if candidates.contains(where: { fileManager.fileExists(atPath: $0) }) {
+                return false
+            }
+        }
+        if explicitAppPrefix != nil {
+            return true
+        }
+        if let effectiveBundleID {
+            let lower = effectiveBundleID.lowercased()
+            return clusters.contains { cluster in
+                guard let clusterID = cluster.bundleID?.lowercased() else { return false }
+                return clusterID == lower || clusterID.hasPrefix(lower + ".") || lower.hasPrefix(clusterID + ".")
+            }
+        }
+        return false
+    }
+
+    private static func syntheticIdentity(bundleID: String, name: String, path: String) -> AppIdentity {
+        AppIdentity(
+            bundleID: bundleID,
             appName: name,
             bundleName: name,
             bundleVersion: nil,
@@ -639,92 +1243,304 @@ public actor OrphanScanner {
             isQt: false,
             isDocker: false
         )
-
-        let probeEvidence = await probe.probe(url: file, identity: syntheticIdentity)
-        evidence.formUnion(probeEvidence)
-
-        let rule = await ruleRegistry.bestRule(for: syntheticIdentity)
-        let ruleScore = rule.evidence(for: file, identity: syntheticIdentity).reduce(0) { $0 + $1.weight }
-
-        let assessment = ConfidenceEngine.assess(evidence, ruleScore: ruleScore, identity: syntheticIdentity)
-        var tier = assessment.tier
-        let lowerFilename = file.lastPathComponent.lowercased()
-        if lowerFilename.hasPrefix("homebrew.mxcl.") || lowerFilename.hasPrefix("homebrew.cask.") {
-            // Homebrew formula services must never be marked Guaranteed (they may belong to CLI formulae).
-            if Self.extractLaunchdExecutablePaths(from: file).isEmpty {
-                tier = min(tier, .possible)
-            } else {
-                tier = min(tier, .veryLikely)
-            }
-        }
-        return (evidence, assessment.score, tier)
     }
-    
-    private func collectAllScanTargets() async -> Set<URL> {
-        let home = fileSystemContext.homePath
-        
-        // Same as CandidateCollector basePaths and XDG
-        let basePaths = [
-            NormalizedPath.joinHome(home, "Library/Application Support"),
-            NormalizedPath.joinHome(home, "Library/Caches"),
-            NormalizedPath.joinHome(home, "Library/Containers"),
-            NormalizedPath.joinHome(home, "Library/Group Containers"),
-            NormalizedPath.joinHome(home, "Library/Preferences"),
-            NormalizedPath.joinHome(home, "Library/Logs"),
-            NormalizedPath.joinHome(home, "Library/Saved Application State"),
-            NormalizedPath.joinHome(home, "Library/Application Scripts"),
-            NormalizedPath.joinHome(home, "Library/Screen Savers"),
-            NormalizedPath.joinHome(home, "Library/Services"),
-            NormalizedPath.joinHome(home, "Library/Frameworks"),
-            NormalizedPath.joinHome(home, "Library/PreferencePanes"),
-            NormalizedPath.joinHome(home, "Library/LaunchAgents"),
-            NormalizedPath.joinHome(home, "Library/HTTPStorages"),
-            NormalizedPath.joinHome(home, "Library/WebKit"),
-            NormalizedPath.joinHome(home, "Library/Preferences/ByHost"),
-            NormalizedPath.joinHome(home, "Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments"),
-            "/Library/LaunchAgents",
-            "/Library/LaunchDaemons",
-            "/Library/Application Support",
-            "/Library/Caches",
-            "/Library/Logs",
-            "/Library/Preferences",
-            "/Library/PrivilegedHelperTools",
-            "/Library/Frameworks",
-            "/Library/Screen Savers",
-            "/Library/Services",
-        ]
-        
-        var targets = Set<URL>()
-        autoreleasepool {
-            for base in basePaths {
-                let url = NormalizedPath.url(base, isDirectory: true)
-                guard let contents = try? fileManager.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isSymbolicLinkKey], options: .skipsHiddenFiles) else { continue }
-                for content in contents {
-                    let isSymlink = (try? content.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true
-                    targets.insert(NormalizedPath.canonicalize(isSymlink ? content.resolvingSymlinksInPath() : content))
-                }
-            }
-            
-            for relative in [".config", ".cache", ".local/share"] {
-                let xdgPath = NormalizedPath.joinHome(home, relative)
-                let url = NormalizedPath.url(xdgPath, isDirectory: true)
-                guard let contents = try? fileManager.contentsOfDirectory(at: url, includingPropertiesForKeys: [.isSymbolicLinkKey], options: .skipsHiddenFiles) else { continue }
-                for content in contents {
-                    let isSymlink = (try? content.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true
-                    targets.insert(NormalizedPath.canonicalize(isSymlink ? content.resolvingSymlinksInPath() : content))
-                }
-            }
 
-            // Home dot-folders (~/.cursor, ~/.anydesk, ~/.antigravity)
-            let homeURL = NormalizedPath.url(home, isDirectory: true)
-            if let homeContents = try? fileManager.contentsOfDirectory(at: homeURL, includingPropertiesForKeys: [.isSymbolicLinkKey], options: []) {
-                for item in homeContents where item.lastPathComponent.hasPrefix(".") {
-                    let isSymlink = (try? item.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true
-                    targets.insert(NormalizedPath.canonicalize(isSymlink ? item.resolvingSymlinksInPath() : item))
+    private static func category(for file: URL) -> String {
+        let pathStr = file.path
+        if pathStr.contains("/Preferences/") { return "Preferences" }
+        if pathStr.contains("/Application Support/") { return "Application Support" }
+        if pathStr.contains("/Logs/") { return "Logs" }
+        if pathStr.contains("/Containers/") || pathStr.contains("/Group Containers/") { return "Containers" }
+        if pathStr.contains("/LaunchAgents/") || pathStr.contains("/LaunchDaemons/") { return "Launch Agents" }
+        if pathStr.contains("/Library/Caches/") || pathStr.contains("/.cache/") { return "Caches" }
+        if pathStr.contains("/Developer/") || pathStr.contains("CommandLineTools") { return "Developer" }
+        if pathStr.contains("/Cookies/") { return "Cookies" }
+        if pathStr.contains("/receipts/") || pathStr.contains("/Receipts/") { return "Receipts" }
+        // Darwin user caches live under …/C; test homes also sit under /var/folders/…/T.
+        if pathStr.contains("/var/folders/"), pathStr.contains("/C/") { return "Caches" }
+        return "Other"
+    }
+
+    private static func isLaunchdPlist(_ file: URL) -> Bool {
+        let path = file.path
+        return file.pathExtension.lowercased() == "plist"
+            && (path.contains("/LaunchAgents/") || path.contains("/LaunchDaemons/"))
+    }
+
+    private static func isReceiptFile(_ file: URL) -> Bool {
+        let path = file.path.lowercased()
+        let ext = file.pathExtension.lowercased()
+        return (path.contains("/receipts/") || path.contains("/receipts"))
+            && (ext == "plist" || ext == "bom")
+    }
+
+    private static func isNamedResidualCandidate(_ file: URL) -> Bool {
+        let path = file.path
+        let name = file.lastPathComponent
+        if name.hasPrefix(".") {
+            return !homeDotDenyList.contains(name.lowercased())
+        }
+        return path.contains("/Application Support/")
+            || path.contains("/Caches/")
+            || path.contains("/Logs/")
+            || path.contains("/.config/")
+            || path.contains("/.cache/")
+            || path.contains("/.local/share/")
+            || path.contains("/Cookies/")
+            || path.contains("/HTTPStorages/")
+            || path.contains("/WebKit/")
+            || path.contains("/DiagnosticReports/")
+            || path.contains("/Internet Plug-Ins/")
+            || path.contains("/QuickLook/")
+            || path.contains("/Audio/Plug-Ins/")
+    }
+
+    static func looksLikeRemovedAppPath(_ path: String) -> Bool {
+        let lower = path.lowercased()
+        return lower.contains("/applications/") && lower.contains(".app")
+            || lower.contains("/privilegedhelpertools/")
+            || lower.hasSuffix(".app")
+    }
+
+    private static func isAdminOrSystemCatalogPath(_ url: URL) -> Bool {
+        let path = url.path
+        return path.hasPrefix("/Library/")
+            || path.hasPrefix("/private/")
+            || path.hasPrefix("/var/")
+            || path.hasPrefix("/System/")
+    }
+
+    static func productAliases(bundleID: String?, name: String) -> Set<String> {
+        var aliases: Set<String> = [name.lowercased()]
+        let compact = EvidenceProbe.compactIdentityToken(name)
+        if compact.count >= 3 {
+            aliases.insert(compact)
+        }
+        guard let bundleID else { return aliases }
+        let parts = bundleID.split(separator: ".").map { String($0).lowercased() }
+        if let last = parts.last {
+            if genericProductTails.contains(last), parts.count >= 2 {
+                aliases.insert(parts[parts.count - 2])
+            } else if last.count >= 3, !nameStopwords.contains(last) {
+                aliases.insert(last)
+            }
+        }
+        return aliases.filter { $0.count >= 3 && !nameStopwords.contains($0) }
+    }
+
+    private static func embeddedUserPaths(home: String) -> [String] {
+        let categories: [CleanupCategory] = [
+            .appCaches, .browserCaches, .messagingMedia, .ideCaches,
+            .languageCaches, .dotfileCaches, .userLogs, .savedAppState, .crashReporter
+        ]
+        var paths: [String] = []
+        for category in categories {
+            for item in EmbeddedCleanupPaths.paths(for: category) {
+                let raw = item.path
+                if raw.hasPrefix("/Library") || raw.hasPrefix("/private") { continue }
+                let resolved = raw.hasPrefix("~") ? home + raw.dropFirst() : raw
+                paths.append(resolved)
+            }
+        }
+        return paths
+    }
+}
+
+// MARK: - Ownership
+
+private struct OwnershipIndex: Sendable {
+    let identities: [AppIdentity]
+    let bundleIDs: Set<String>
+    let appGroups: Set<String>
+    let exactNames: Set<String>
+    let helperLikeNames: Set<String>
+    let distinctiveTokens: Set<String>
+    let vendorHubs: Set<String>
+    let vendorPrefixes: Set<String>
+
+    init(identities: [AppIdentity], nestedBundleIDs: Set<String> = []) {
+        self.identities = identities
+        var bundleIDs = nestedBundleIDs
+        var vendorPrefixes = Set<String>()
+        var appGroups = Set<String>()
+        var exactNames = Set<String>()
+        var helperLikeNames = Set<String>()
+        var distinctiveTokens = Set<String>()
+        var vendorHubs = Set<String>()
+
+        for identity in identities {
+            let bid = identity.bundleID.lowercased()
+            if !bid.isEmpty, !bid.hasPrefix("unknown.") {
+                bundleIDs.insert(bid)
+                if let prefix = VendorSharedData.vendorPrefix(of: bid) { vendorPrefixes.insert(prefix) }
+            }
+            for nested in identity.embeddedBundleIDs.union(identity.privilegedHelperLabels) {
+                bundleIDs.insert(nested.lowercased())
+            }
+            for group in identity.appGroups {
+                let lower = group.lowercased()
+                appGroups.insert(lower)
+                appGroups.insert(OrphanScanner.stripTeamIDPrefixPublic(lower))
+            }
+            for name in [identity.appName, identity.bundleName ?? "", identity.executableName] {
+                let lower = name.lowercased()
+                if lower.count >= 2 {
+                    exactNames.insert(lower)
+                    exactNames.insert(EvidenceProbe.compactIdentityToken(lower))
+                }
+                for token in Self.tokens(in: lower) where Self.isDistinctiveToken(token) {
+                    if OrphanScanner.megaVendors.contains(token) || OrphanScanner.vendorHubNames.contains(token) {
+                        continue
+                    }
+                    distinctiveTokens.insert(token)
+                }
+            }
+            for helper in identity.helperNames.union(identity.frameworkNames)
+                .union(identity.xpcServiceNames)
+                .union(identity.plugInNames) {
+                let lower = helper.lowercased()
+                if lower.count >= 3 {
+                    helperLikeNames.insert(lower)
+                }
+            }
+            for vendor in identity.vendorNames {
+                let lower = vendor.lowercased()
+                if OrphanScanner.vendorHubNames.contains(lower) || OrphanScanner.megaVendors.contains(lower) {
+                    vendorHubs.insert(lower)
+                }
+            }
+            let bidParts = bid.split(separator: ".")
+            if bidParts.count >= 2 {
+                let vendor = String(bidParts[1]).lowercased()
+                if OrphanScanner.vendorHubNames.contains(vendor) {
+                    vendorHubs.insert(vendor)
                 }
             }
         }
-        
-        return targets
+
+        self.bundleIDs = bundleIDs
+        self.appGroups = appGroups
+        self.exactNames = exactNames
+        self.helperLikeNames = helperLikeNames
+        self.distinctiveTokens = distinctiveTokens
+        self.vendorHubs = vendorHubs
+        self.vendorPrefixes = vendorPrefixes
+    }
+
+    /// Suites such as Office share files under IDs that belong to no single app.
+    func hasInstalledVendorSibling(of bundleID: String?) -> Bool {
+        guard let bundleID, let prefix = VendorSharedData.vendorPrefix(of: bundleID.lowercased()) else { return false }
+        return vendorPrefixes.contains(prefix)
+    }
+
+    func hasVendorHub(_ name: String) -> Bool {
+        vendorHubs.contains(name.lowercased())
+    }
+
+    func ownsBundleID(_ bundleID: String) -> Bool {
+        let lower = bundleID.lowercased()
+        if bundleIDs.contains(lower) { return true }
+        return bundleIDs.contains { $0.hasPrefix(lower + ".") || lower.hasPrefix($0 + ".") }
+    }
+
+    func owns(rawFilename: String, filename: String, cleanName: String, path: String) -> Bool {
+        if exactNames.contains(cleanName) || exactNames.contains(filename) || exactNames.contains(rawFilename) {
+            return true
+        }
+        if helperLikeNames.contains(cleanName) || helperLikeNames.contains(filename) {
+            return true
+        }
+        if appGroups.contains(filename) || appGroups.contains(cleanName) || appGroups.contains(rawFilename) {
+            return true
+        }
+        if vendorHubs.contains(cleanName) {
+            return true
+        }
+
+        for bid in bundleIDs {
+            if cleanName == bid || filename == bid || rawFilename == bid {
+                return true
+            }
+            if cleanName.hasPrefix(bid + ".") || filename.hasPrefix(bid + ".") {
+                return true
+            }
+            if path.contains("/\(bid)/") || path.contains("/\(bid).") || path.hasSuffix("/\(bid)") {
+                return true
+            }
+            // Helper / nested IDs of the same product: com.spotify.client.helper
+            if bid.hasPrefix(cleanName + "."), cleanName.split(separator: ".").count >= 3 {
+                return true
+            }
+        }
+
+        for token in distinctiveTokens {
+            if EvidenceProbe.wordBoundaryMatch(cleanName, token) || EvidenceProbe.wordBoundaryMatch(filename, token) {
+                return true
+            }
+        }
+        return false
+    }
+
+    func identity(_ identity: AppIdentity, matchesPath path: String, cleanName: String) -> Bool {
+        let bid = identity.bundleID.lowercased()
+        let appName = identity.appName.lowercased()
+        if !bid.isEmpty, path.contains(bid) { return true }
+        if !appName.isEmpty, cleanName == appName { return true }
+        if let bundleName = identity.bundleName?.lowercased(), !bundleName.isEmpty, cleanName == bundleName {
+            return true
+        }
+        return false
+    }
+
+    private static func tokens(in name: String) -> [String] {
+        name.components(separatedBy: CharacterSet(charactersIn: " -_.")).filter { !$0.isEmpty }
+    }
+
+    private static func isDistinctiveToken(_ token: String) -> Bool {
+        token.count >= 4 && !OrphanScanner.nameStopwords.contains(token)
+    }
+}
+
+private struct PendingOrphan: Sendable {
+    let url: URL
+    let name: String
+    let bundleID: String?
+    let category: String
+    let evidence: Set<Evidence>
+    let confidence: ConfidenceTier
+    let score: Int
+}
+
+private struct OrphanCluster: Sendable {
+    let bundleID: String?
+    let name: String
+    let aliases: Set<String>
+
+    func matches(folderName: String) -> Bool {
+        let lower = folderName.lowercased()
+        let compact = EvidenceProbe.compactIdentityToken(lower)
+        if aliases.contains(lower) || aliases.contains(compact) {
+            return true
+        }
+        return aliases.contains { alias in
+            lower == alias || compact == EvidenceProbe.compactIdentityToken(alias)
+        }
+    }
+
+    func matchesCatalogPath(_ url: URL) -> Bool {
+        let path = url.path.lowercased()
+        if let bundleID, path.contains(bundleID.lowercased()) {
+            return true
+        }
+        let name = url.lastPathComponent.lowercased()
+        return matches(folderName: name) || aliases.contains(where: { path.contains("/\($0)/") || path.hasSuffix("/\($0)") })
+    }
+}
+
+extension OrphanScanner {
+    static func stripTeamIDPrefixPublic(_ string: String) -> String {
+        stripTeamIDPrefix(from: string)
+            .replacingOccurrences(of: "group.", with: "")
+            .replacingOccurrences(of: "groups.", with: "")
     }
 }
