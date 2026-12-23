@@ -1112,7 +1112,7 @@ public actor UninstallerService {
         let intentionallyKeptPaths = Set(keptURLs.map { NormalizedPath.lowercaseKey($0.path) })
         if let identity = app.identity {
             // Isolated test roots must not depend on what is installed on the machine running the tests.
-            let discovery = fileSystemContext.enforceAllowedRoots ? nil : appDiscovery
+            let discovery = fileSystemContext.isIsolatedTest ? nil : appDiscovery
             let engine = VerificationEngine(
                 commandRunner: commandRunner,
                 codesignCache: codesignCache,

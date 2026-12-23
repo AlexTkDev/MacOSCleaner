@@ -23,7 +23,8 @@ final class OrphanScannerTests: XCTestCase {
 
     private func makeScanner(
         installedApps: [(name: String, bundleID: String)] = [],
-        cellarDirectories: [URL]? = nil
+        cellarDirectories: [URL]? = nil,
+        isUserCLICommandInstalled: (@Sendable (String) async -> Bool)? = nil
     ) throws -> OrphanScanner {
         let appsDir = fileSystemContext.allowedRoots[0].appendingPathComponent("Applications", isDirectory: true)
         try FileManager.default.createDirectory(at: appsDir, withIntermediateDirectories: true)
@@ -48,7 +49,8 @@ final class OrphanScannerTests: XCTestCase {
             codesignCache: codesignCache,
             plistCache: plistCache,
             appDiscovery: discovery,
-            homebrewCellarDirectories: cellar
+            homebrewCellarDirectories: cellar,
+            isUserCLICommandInstalled: isUserCLICommandInstalled
         )
     }
 
@@ -501,6 +503,155 @@ final class OrphanScannerTests: XCTestCase {
         UserScanExclusions.replace([support.path], defaults: defaults)
         let orphans = try await scanner.scanOrphans()
         XCTAssertFalse(orphans.contains { $0.url.standardizedFileURL.path == support.standardizedFileURL.path })
+    }
+
+    func testExtractBundleIDAndName_rejectsKotlinScriptCacheAndTechnicalNames() {
+        let kts = OrphanScanner.extractBundleIDAndName(from: URL(fileURLWithPath: "/Users/test/Library/Caches/main.kts.compiled.cache"))
+        XCTAssertNil(kts.bundleID)
+        XCTAssertFalse(OrphanScanner.isValidReverseDNSTLD("main"))
+        XCTAssertFalse(OrphanScanner.isValidReverseDNSTLD("cache"))
+        XCTAssertFalse(OrphanScanner.isValidReverseDNSTLD("menkaure"))
+        XCTAssertTrue(OrphanScanner.isValidReverseDNSTLD("com"))
+        XCTAssertTrue(OrphanScanner.isValidReverseDNSTLD("io"))
+        XCTAssertTrue(OrphanScanner.isValidReverseDNSTLD("company"))
+
+        XCTAssertEqual(OrphanScanner.extractBundleIDAndName(from: URL(fileURLWithPath: "/Users/test/Library/Caches/com.example.MyApp")).bundleID, "com.example.MyApp")
+        XCTAssertEqual(OrphanScanner.extractBundleIDAndName(from: URL(fileURLWithPath: "/Users/test/Library/Caches/us.zoom.xos")).bundleID, "us.zoom.xos")
+        XCTAssertEqual(OrphanScanner.extractBundleIDAndName(from: URL(fileURLWithPath: "/Users/test/Library/HTTPStorages/company.thebrowser.Browser")).bundleID, "company.thebrowser.Browser")
+    }
+
+    func testScanOrphans_mainKtsCompiledCacheDoesNotHijackVSCodeCache() async throws {
+        let ktsDir = testRoot.appendingPathComponent("Library/Caches/main.kts.compiled.cache", isDirectory: true)
+        try writePayload(at: ktsDir.appendingPathComponent("script.jar"))
+        let codeCache = testRoot.appendingPathComponent("Library/Application Support/Code/Cache", isDirectory: true)
+        try writePayload(at: codeCache.appendingPathComponent("data.bin"))
+
+        let orphansNoVSCode = try await scanner.scanOrphans()
+        XCTAssertFalse(orphansNoVSCode.contains { $0.url.lastPathComponent == "main.kts.compiled.cache" })
+        XCTAssertFalse(orphansNoVSCode.contains { $0.url.path.hasSuffix("/Code/Cache") })
+
+        let scannerWithVSCode = try makeScanner(installedApps: [("Visual Studio Code", "com.microsoft.VSCode")])
+        let orphansWithVSCode = try await scannerWithVSCode.scanOrphans()
+        XCTAssertFalse(orphansWithVSCode.contains { $0.url.lastPathComponent == "main.kts.compiled.cache" })
+        XCTAssertFalse(orphansWithVSCode.contains { $0.url.path.hasSuffix("/Code/Cache") })
+    }
+
+    func testScanOrphans_ignoresNonApplePrefixSystemFolders() async throws {
+        let systemCaches = [
+            "GeoServices", "CloudKit", "PassKit", "familycircled",
+            "SiriEntityCache", "menkaure.enabled", "ColorSync"
+        ]
+        for name in systemCaches {
+            let dir = testRoot.appendingPathComponent("Library/Caches/\(name)", isDirectory: true)
+            try writePayload(at: dir.appendingPathComponent("blob.bin"))
+        }
+        let systemSupport = ["networkserviceproxy", "icdd", "DiskImages", "Categories"]
+        for name in systemSupport {
+            let dir = testRoot.appendingPathComponent("Library/Application Support/\(name)", isDirectory: true)
+            try writePayload(at: dir.appendingPathComponent("blob.bin"))
+        }
+        let systemLogs = ["CoreSimulator"]
+        for name in systemLogs {
+            let dir = testRoot.appendingPathComponent("Library/Logs/\(name)", isDirectory: true)
+            try writePayload(at: dir.appendingPathComponent("blob.bin"))
+        }
+
+        let orphans = try await scanner.scanOrphans()
+        let foundNames = Set(orphans.map { $0.url.lastPathComponent })
+        for name in systemCaches + systemSupport + systemLogs {
+            XCTAssertFalse(foundNames.contains(name), "System folder \(name) must not be flagged as orphan")
+        }
+    }
+
+    func testScanOrphans_ignoresSystemLibraryPathProtection() {
+        XCTAssertTrue(OrphanScanner.isSystemOrProtected(file: URL(fileURLWithPath: "/Library/Caches/ColorSync")))
+        XCTAssertTrue(OrphanScanner.isSystemOrProtected(file: URL(fileURLWithPath: "/Library/Caches/Desktop Pictures")))
+        XCTAssertTrue(OrphanScanner.isSystemOrProtected(file: URL(fileURLWithPath: "/Users/test/Library/Application Support/networkserviceproxy")))
+        XCTAssertFalse(OrphanScanner.isSystemOrProtected(file: URL(fileURLWithPath: "/Users/test/Library/Application Support/Figma")))
+    }
+
+    func testScanOrphans_vsCodeOwnsExtensionsAndSupportFolderWithoutHidingForeignApps() async throws {
+        let customScanner = try makeScanner(installedApps: [("Visual Studio Code", "com.microsoft.VSCode")])
+        let vsCodeOwned: [URL] = [
+            testRoot.appendingPathComponent("Library/Application Support/Code", isDirectory: true),
+            testRoot.appendingPathComponent("Library/Application Support/google-vscode-extension", isDirectory: true),
+            testRoot.appendingPathComponent("Library/Application Support/vscode-sqltools", isDirectory: true),
+            testRoot.appendingPathComponent("Library/Caches/copilot", isDirectory: true),
+        ]
+        for dir in vsCodeOwned {
+            try writePayload(at: dir.appendingPathComponent("data.bin"))
+        }
+        let foreign = [
+            testRoot.appendingPathComponent("Library/Application Support/OBS Studio", isDirectory: true),
+            testRoot.appendingPathComponent("Library/Application Support/Claude Desktop", isDirectory: true),
+        ]
+        for dir in foreign {
+            try writePayload(at: dir.appendingPathComponent("data.bin"))
+        }
+
+        let orphans = try await customScanner.scanOrphans()
+        let found = Set(orphans.map { $0.url.lastPathComponent })
+        XCTAssertFalse(found.contains("Code"))
+        XCTAssertFalse(found.contains("google-vscode-extension"))
+        XCTAssertFalse(found.contains("vscode-sqltools"))
+        XCTAssertFalse(found.contains("copilot"))
+        XCTAssertTrue(found.contains("OBS Studio"))
+        XCTAssertTrue(found.contains("Claude Desktop"))
+    }
+
+    func testScanOrphans_installedCLIToolsAndHomebrewFormulaeNotFlaggedAsOrphans() async throws {
+        let cellar = fileSystemContext.allowedRoots[0].appendingPathComponent("Homebrew/Cellar", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: cellar.appendingPathComponent("gitkraken-cli/3.0.0", isDirectory: true),
+            withIntermediateDirectories: true
+        )
+        let cliScanner = try makeScanner(
+            cellarDirectories: [cellar],
+            isUserCLICommandInstalled: { tool in
+                ["ngrok", "rtk", "dart", "brew"].contains(tool)
+            }
+        )
+        let cliDirs = ["ngrok", "rtk", "Dart", "GitKrakenCLI"]
+        for name in cliDirs {
+            try writePayload(at: testRoot.appendingPathComponent("Library/Application Support/\(name)/state.bin"))
+        }
+        try writePayload(at: testRoot.appendingPathComponent("Library/Caches/Homebrew/formula.tar.gz"))
+        let unownedApps = ["Paste", "Figma"]
+        for name in unownedApps {
+            try writePayload(at: testRoot.appendingPathComponent("Library/Application Support/\(name)/state.bin"))
+        }
+
+        let orphans = try await cliScanner.scanOrphans()
+        let found = Set(orphans.map { $0.url.lastPathComponent })
+        for name in cliDirs + ["Homebrew"] {
+            XCTAssertFalse(found.contains(name), "Installed CLI tool folder \(name) must not be flagged as orphan")
+        }
+        XCTAssertTrue(found.contains("Paste"))
+        XCTAssertTrue(found.contains("Figma"))
+    }
+
+    func testScanOrphans_gitKrakenCLIOwnedByInstalledGitLensExtension() async throws {
+        let gitLens = testRoot.appendingPathComponent(".vscode/extensions/eamodio.gitlens-15.0.0", isDirectory: true)
+        try FileManager.default.createDirectory(at: gitLens, withIntermediateDirectories: true)
+        let gkDir = testRoot.appendingPathComponent("Library/Application Support/GitKrakenCLI", isDirectory: true)
+        try writePayload(at: gkDir.appendingPathComponent("data.bin"))
+
+        let orphans = try await scanner.scanOrphans()
+        XCTAssertFalse(orphans.contains { $0.url.lastPathComponent == "GitKrakenCLI" })
+    }
+
+    func testScanOrphans_installedOpenJDKOwnsJavaPreferences() async throws {
+        let cellar = fileSystemContext.allowedRoots[0].appendingPathComponent("Homebrew/Cellar", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: cellar.appendingPathComponent("openjdk@17/17.0.21", isDirectory: true),
+            withIntermediateDirectories: true
+        )
+        let javaPlist = testRoot.appendingPathComponent("Library/Preferences/net.java.openjdk.java.plist")
+        try writePayload(at: javaPlist, bytes: 256)
+
+        let javaScanner = try makeScanner(cellarDirectories: [cellar])
+        let orphans = try await javaScanner.scanOrphans()
+        XCTAssertFalse(orphans.contains { $0.url.lastPathComponent == "net.java.openjdk.java.plist" })
     }
 }
 

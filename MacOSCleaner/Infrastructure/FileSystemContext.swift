@@ -7,15 +7,19 @@ public struct FileSystemContext: Sendable {
     public let allowedRoots: [URL]
     /// When true, any mutation/scan outside `allowedRoots` fails closed before filesystem changes.
     public let enforceAllowedRoots: Bool
+    /// True only for isolated temp test contexts; false in production even though `enforceAllowedRoots` is true.
+    public let isIsolatedTest: Bool
 
     public init(
         homeDirectory: URL,
         allowedRoots: [URL]? = nil,
-        enforceAllowedRoots: Bool = true
+        enforceAllowedRoots: Bool = true,
+        isIsolatedTest: Bool = false
     ) {
         let home = homeDirectory.resolvingSymlinksInPath().standardizedFileURL
         self.homeDirectory = home
         self.enforceAllowedRoots = enforceAllowedRoots
+        self.isIsolatedTest = isIsolatedTest
         if let allowedRoots {
             self.allowedRoots = allowedRoots.map { $0.resolvingSymlinksInPath().standardizedFileURL }
         } else {
@@ -54,7 +58,8 @@ public struct FileSystemContext: Sendable {
         return FileSystemContext(
             homeDirectory: home,
             allowedRoots: [root],
-            enforceAllowedRoots: true
+            enforceAllowedRoots: true,
+            isIsolatedTest: true
         )
     }
 

@@ -147,9 +147,17 @@ final class FileSystemIsolationTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: keep.path))
     }
 
-    func test_productionEnforcesAllowedRoots() {
+    func test_productionEnforcesAllowedRoots() throws {
         let prod = FileSystemContext.production
         XCTAssertTrue(prod.enforceAllowedRoots)
+        XCTAssertFalse(prod.isIsolatedTest)
+        let isolated = try FileSystemContext.isolatedTestRoot()
+        defer {
+            if let root = isolated.allowedRoots.first {
+                try? FileManager.default.removeItem(at: root)
+            }
+        }
+        XCTAssertTrue(isolated.isIsolatedTest)
         let allowedPaths = prod.allowedRoots.map(\.path)
         XCTAssertFalse(allowedPaths.contains("/Users"), "Allowed roots must never include wholesale /Users")
         XCTAssertTrue(allowedPaths.contains(FileManager.default.homeDirectoryForCurrentUser.resolvingSymlinksInPath().path))
