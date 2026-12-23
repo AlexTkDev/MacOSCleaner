@@ -66,21 +66,21 @@
 ## 🎬 Demo & Screenshots
 
 <p align="center">
-  <a href="assets/demo_video_v3-0-1.mp4">
-    <img src="https://img.shields.io/badge/▶️_Watch_Demo_Video-demo__video__v3--1--0.mp4-007AFF?style=for-the-badge&logo=quicktime&logoColor=white" alt="Watch Demo Video">
+  <a href="assets/demo_video_v3-2-0.mp4">
+    <img src="https://img.shields.io/badge/▶️_Watch_Demo_Video-demo__video__v3--2--0.mp4-007AFF?style=for-the-badge&logo=quicktime&logoColor=white" alt="Watch Demo Video">
   </a>
-  <a href="assets/demo_video_v3-0-1.mp4">
-    <img src="assets/screenshots/Dashboard_v3.png" alt="Watch Demo Video" width="90%">
+  <a href="assets/demo_video_v3-2-0.mp4">
+    <img src="assets/screenshots/Dashboard_v3-2.png" alt="Watch Demo Video" width="90%">
   </a>
 </p>
 
 <p align="center">
-  <img src="assets/screenshots/Privacy_v3.png" width="48%" alt="Privacy Inspector">
-  <img src="assets/screenshots/Cleanup_page_v3.png" width="48%" alt="Smart Cleanup">
+  <img src="assets/screenshots/Privacy_v3-2.png" width="48%" alt="Privacy Inspector">
+  <img src="assets/screenshots/Cleanup_page_v3-2.png" width="48%" alt="Smart Cleanup">
 </p>
 <p align="center">
-  <img src="assets/screenshots/Cleanup_Scan_v3.png" width="48%" alt="Cleanup Scan">
-  <img src="assets/screenshots/Uninstaller_2_versions_v3.png" width="48%" alt="App Uninstaller">
+  <img src="assets/screenshots/Cleanup_Scan_v3-2.png" width="48%" alt="Cleanup Scan">
+  <img src="assets/screenshots/Uninstaller_2_versions_v3-2.png" width="48%" alt="App Uninstaller">
 </p>
 
 <p align="center">
