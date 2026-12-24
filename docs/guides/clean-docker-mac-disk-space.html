@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clean Docker Disk Space on Mac (Keep Docker.raw) | MacOSCleaner</title>
-  <meta name="description" content="Reclaim Docker Desktop disk space on Mac with docker system df and prune. Understand sparse Docker.raw logical vs allocated size. Never delete the VM disk.">
-  <meta name="keywords" content="Docker disk space Mac, Docker.raw, docker system df, docker prune, Docker Desktop sparse file">
+  <title>Docker.raw Huge on Mac? Clean Docker Disk Space Safely | MacOSCleaner</title>
+  <meta name="description" content="Docker.raw huge on Mac? Check real size with du, prune BuildKit cache and unused images with docker system df, and shrink Docker.raw safely without deleting it.">
+  <meta name="keywords" content="Docker.raw huge Mac, shrink Docker.raw, clean Docker disk space Mac, docker buildx prune, docker system df, docker prune, Docker Desktop sparse file">
   <meta name="author" content="AlexTkDev (ORCID 0009-0002-8907-5406)">
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#08090b" media="(prefers-color-scheme: dark)">
@@ -17,8 +17,8 @@
 
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="MacOSCleaner">
-  <meta property="og:title" content="Clean Docker Disk Space on Mac (Keep Docker.raw) | MacOSCleaner">
-  <meta property="og:description" content="Reclaim Docker Desktop disk space with docker system df and prune. Understand sparse Docker.raw. Never delete the VM disk.">
+  <meta property="og:title" content="Docker.raw Huge on Mac? Clean Docker Disk Space Safely | MacOSCleaner">
+  <meta property="og:description" content="Docker.raw huge on Mac? Check real size with du, prune BuildKit cache and unused images with docker system df, and shrink Docker.raw safely without deleting it.">
   <meta property="og:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="og:image:secure_url" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -28,55 +28,42 @@
   <meta property="og:url" content="https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html">
   <meta property="og:locale" content="en_US">
   <meta itemprop="image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
-  <meta property="article:published_time" content="2026-09-13">
-  <meta property="article:modified_time" content="2026-12-23">
+  <meta property="article:published_time" content="2026-09-13T00:00:00+02:00">
+  <meta property="article:modified_time" content="2026-12-24T14:00:00+02:00">
 
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Clean Docker Disk Space on Mac (Keep Docker.raw) | MacOSCleaner">
-  <meta name="twitter:description" content="Reclaim Docker Desktop disk space with docker system df and prune. Never delete Docker.raw.">
+  <meta name="twitter:title" content="Docker.raw Huge on Mac? Clean Docker Disk Space Safely | MacOSCleaner">
+  <meta name="twitter:description" content="Docker.raw huge on Mac? Check real size with du, prune BuildKit cache and unused images with docker system df, and shrink Docker.raw safely without deleting it.">
   <meta name="twitter:image" content="https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg">
   <meta name="twitter:image:alt" content="MacOSCleaner banner">
 
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "HowTo",
-    "name": "Clean Docker disk space on Mac (never delete Docker.raw)",
+    "@type": "TechArticle",
+    "headline": "Docker.raw huge on Mac? Clean Docker disk space safely",
+    "name": "Docker.raw huge on Mac? Clean Docker disk space safely",
     "url": "https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html",
-    "description": "Measure Docker Desktop's sparse VM disk, then reclaim space with docker system df and prune. Never delete Docker.raw.",
-    "datePublished": "2026-09-13",
-    "dateModified": "2026-12-23",
+    "description": "Docker.raw huge on Mac? Check real size with du, prune BuildKit cache and unused images with docker system df, and shrink Docker.raw safely without deleting it.",
+    "datePublished": "2026-09-13T00:00:00+02:00",
+    "dateModified": "2026-12-24T14:00:00+02:00",
     "mainEntityOfPage": "https://alextkdev.github.io/MacOSCleaner/guides/clean-docker-mac-disk-space.html",
     "image": "https://alextkdev.github.io/MacOSCleaner/static/og-banner.jpg",
+    "proficiencyLevel": "Beginner",
+    "dependencies": "macOS, Docker Desktop",
     "author": {
       "@type": "Person",
       "name": "AlexTkDev",
       "url": "https://github.com/AlexTkDev",
       "identifier": "https://orcid.org/0009-0002-8907-5406"
     },
-    "inLanguage": "en",
-    "step": [
-      {
-        "@type": "HowToStep",
-        "name": "Understand Docker.raw",
-        "text": "On Apple Silicon, Docker Desktop keeps a sparse VM disk named Docker.raw. Logical size from ls or Finder is not allocated size from du."
-      },
-      {
-        "@type": "HowToStep",
-        "name": "Measure with docker system df",
-        "text": "With Docker running, run docker system df to see images, containers, volumes, and build cache."
-      },
-      {
-        "@type": "HowToStep",
-        "name": "Prune unused data",
-        "text": "Prune stopped containers, dangling images, and build cache. Review volumes separately — unused volumes often hold databases."
-      },
-      {
-        "@type": "HowToStep",
-        "name": "Never delete Docker.raw",
-        "text": "Do not delete or truncate the VM disk in Finder. That destroys images, containers, and volumes. Use Docker prune (and Docker Desktop's own disk controls if you need to compact)."
-      }
-    ]
+    "publisher": {
+      "@type": "Person",
+      "name": "AlexTkDev",
+      "url": "https://github.com/AlexTkDev",
+      "identifier": "https://orcid.org/0009-0002-8907-5406"
+    },
+    "inLanguage": "en"
   }
   </script>
   <script type="application/ld+json">
@@ -89,7 +76,23 @@
         "name": "Why is Docker.raw so large on Mac?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Docker.raw is a sparse virtual disk. Finder and ls -lh show logical capacity. du shows allocated blocks. Those numbers often disagree; that is expected. Do not delete the file to \"fix\" the logical size."
+          "text": "Docker.raw is a sparse virtual disk. Finder and ls -lh show logical capacity. du -sh shows allocated blocks on APFS. Those numbers often disagree; that is expected. Do not delete the file to fix the logical size."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Why doesn't Docker.raw shrink immediately after docker system prune?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "docker system prune frees blocks inside the Linux VM filesystem (ext4), not immediately on APFS. APFS only reclaims the file size after the VM issues discard/TRIM blocks or restarts. Restart Docker Desktop and re-run du -sh on Docker.raw to check the updated allocated size."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I shrink Docker.raw on Mac without losing volumes?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Run docker buildx prune --all and docker system prune (without --volumes), then restart Docker Desktop. If du -sh still reports high usage, lower the Virtual disk limit in Docker Desktop Settings → Resources and click Apply & restart. If you ever need Troubleshoot → Clean / Purge data, back up named volumes to tar archives first."
         }
       },
       {
@@ -126,7 +129,7 @@
         "@type": "ListItem",
         "position": 2,
         "name": "Guides",
-        "item": "https://github.com/AlexTkDev/MacOSCleaner/wiki"
+        "item": "https://alextkdev.github.io/MacOSCleaner/guides/"
       },
       {
         "@type": "ListItem",
@@ -161,7 +164,7 @@
       <a href="../index.html#screenshots">Screenshots</a>
       <a href="../index.html#how-it-works">How It Works</a>
       <a href="../index.html#release">Changelog</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">Guides</a>
+      <a href="index.html">Guides</a>
       <a href="../about.html">About</a>
       <a href="../support.html">Support <span class="heart" aria-hidden="true">♥</span></a>
       <a href="../index.html#download" class="nav-mobile-cta">Download DMG</a>
@@ -195,15 +198,15 @@
     <div class="container">
       <a href="../index.html" class="back-link">← Back to home</a>
       <p class="page-eyebrow">Developer Guide · Docker</p>
-      <h1>Clean Docker disk space on Mac (never delete Docker.raw)</h1>
-      <p>Sparse VM disks lie about size. Prune images, containers, and build cache — leave the raw disk alone</p>
+      <h1>Docker.raw huge on Mac? Clean Docker disk space safely</h1>
+      <p>Check real APFS usage, prune BuildKit cache and images, and shrink Docker.raw without wiping volumes</p>
       <ul class="hero-pills" aria-label="Guide safety highlights">
         <li>Apple Silicon VM</li>
         <li>docker system df</li>
-        <li>Protect Volumes</li>
+        <li>BuildKit Cache</li>
         <li>Never Delete Docker.raw</li>
       </ul>
-      <p class="page-meta">Updated <time datetime="2026-12-23">2026-12-23</time></p>
+      <p class="page-meta">Updated <time datetime="2026-12-24">2026-12-24</time></p>
     </div>
   </header>
 
@@ -211,11 +214,12 @@
     <div class="container">
 
       <nav class="page-toc reveal" aria-label="Guide sections">
-        <a href="#sparse-disk">Logical vs Allocated</a>
+        <a href="#sparse-disk">Check real size</a>
         <a href="#docker-df">Measure</a>
-        <a href="#docker-prune">Prune</a>
+        <a href="#docker-prune">Prune &amp; BuildKit</a>
+        <a href="#shrink-raw">Shrink Docker.raw</a>
         <a href="#docker-volumes">Volumes</a>
-        <a href="#never-raw">Never Docker.raw</a>
+        <a href="#never-raw">Never delete</a>
         <a href="#docker-faq">FAQ</a>
       </nav>
 
@@ -248,18 +252,29 @@
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><path d="M6 6h.01"/><path d="M6 18h.01"/></svg>
               </span>
-              Logical size vs allocated size
+              Check real size: logical vs allocated
             </h2>
             <p>
               A sparse file can claim tens of gigabytes of <em>logical</em> capacity while occupying fewer blocks on APFS.
               <code>ls -lh</code> and Finder’s headline size follow the logical number.
-              <code>du -h</code> (and Get Info “size on disk”) follow allocated blocks.
-              Those two numbers disagree on purpose. That is not a corrupt disk and it is not a reason to delete the VM image.
+              <code>du -sh</code> (and Get Info “size on disk”) follow allocated blocks.
+              On Apple Silicon, Docker Desktop stores this file at <code>~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw</code> (older Intel setups used <code>Docker.qcow2</code>).
             </p>
+            <div class="terminal" aria-label="Compare Docker.raw logical and allocated size">
+              <div class="terminal-bar">
+                <span></span><span></span><span></span>
+                <span class="terminal-title">zsh — Docker.raw size</span>
+              </div>
+              <div class="terminal-body">
+                <div class="t-line"><span class="cmt"># logical size (matches Finder headline)</span></div>
+                <div class="t-line"><span class="prompt">$</span> ls -lh ~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw</div>
+                <div class="t-line"><span class="cmt"># real allocated size on APFS</span></div>
+                <div class="t-line"><span class="prompt">$</span> du -sh ~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw</div>
+              </div>
+            </div>
             <p>
-              <code>Docker.raw</code> typically sits under Docker Desktop’s data directory in <code>~/Library</code>.
-              You can measure it with <code>du</code> if you find the file — still do not move it to Trash.
-              Docker Desktop Settings → Resources may show a disk-image size cap; that cap is not current use.
+              Seeing <code>64G</code> in <code>ls -lh</code> and <code>18G</code> in <code>du -sh</code> is normal: <code>64G</code> is the virtual disk cap set in Docker Desktop Settings → Resources, while <code>18G</code> is what actually lives on your SSD.
+              If <code>du -sh</code> itself is huge, the space is inside the VM (images, containers, BuildKit cache, or volumes) — never fix it by deleting <code>Docker.raw</code>.
             </p>
           </div>
 
@@ -268,12 +283,12 @@
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>
               </span>
-              Measure with <code>docker system df</code>
+              Measure with <code>docker system df</code> and <code>buildx du</code>
             </h2>
             <p>
-              Start Docker Desktop so the engine is running. Then:
+              Start Docker Desktop so the engine is running, then inspect both general storage and BuildKit cache:
             </p>
-            <div class="terminal" aria-label="docker system df">
+            <div class="terminal" aria-label="docker system df and buildx du">
               <div class="terminal-bar">
                 <span></span><span></span><span></span>
                 <span class="terminal-title">zsh — docker df</span>
@@ -281,11 +296,13 @@
               <div class="terminal-body">
                 <div class="t-line"><span class="prompt">$</span> docker system df</div>
                 <div class="t-line"><span class="prompt">$</span> docker system df -v</div>
+                <div class="t-line"><span class="cmt"># inspect BuildKit cache layers individually</span></div>
+                <div class="t-line"><span class="prompt">$</span> docker buildx du</div>
               </div>
             </div>
             <p>
-              The summary lists Images, Containers, Local Volumes, and Build Cache, each with a reclaimable column.
-              <code>-v</code> names the objects. That is the map for prune — not Finder’s view of <code>Docker.raw</code>.
+              <code>docker system df</code> lists Images, Containers, Local Volumes, and Build Cache with a reclaimable column.
+              BuildKit cache alone commonly eats 20–50&nbsp;GB on active dev machines and is the most frequent reason <code>Docker.raw</code> balloons.
             </p>
           </div>
 
@@ -294,7 +311,7 @@
               <span class="cell-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
               </span>
-              Prune unused images, containers, and build cache
+              Prune unused images, containers, and BuildKit cache
             </h2>
             <p>
               Work from least to most aggressive. Stop containers you still need before pruning.
@@ -309,15 +326,53 @@
                 <div class="t-line"><span class="prompt">$</span> docker container prune</div>
                 <div class="t-line"><span class="cmt"># dangling images only</span></div>
                 <div class="t-line"><span class="prompt">$</span> docker image prune</div>
-                <div class="t-line"><span class="cmt"># build cache</span></div>
-                <div class="t-line"><span class="prompt">$</span> docker builder prune</div>
                 <div class="t-line"><span class="cmt"># unused containers, networks, dangling images</span></div>
                 <div class="t-line"><span class="prompt">$</span> docker system prune</div>
+                <div class="t-line"><span class="cmt"># trim BuildKit cache, keep 2 GB of recent layers</span></div>
+                <div class="t-line"><span class="prompt">$</span> docker builder prune --keep-storage 2GB</div>
+                <div class="t-line"><span class="cmt"># drop all unused BuildKit cache (slows next build)</span></div>
+                <div class="t-line"><span class="prompt">$</span> docker builder prune --all</div>
               </div>
             </div>
             <p>
-              <code>docker image prune -a</code> also drops unused tagged images. You will re-pull them later.
-              <code>docker system prune -a</code> is the same idea, broader. Use those only when you accept re-downloading images.
+              Plain <code>docker builder prune</code> only clears dangling build cache. Adding <code>--keep-storage 2GB</code> caps cache while keeping hot layers; <code>--all</code> drops every unused cache layer.
+              Similarly, <code>docker image prune -a</code> and <code>docker system prune -a</code> also remove unused tagged images that you will need to re-pull later.
+            </p>
+          </div>
+
+          <div class="guide-step reveal" id="shrink-raw">
+            <h2>
+              <span class="cell-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="m14 10 7-7"/><path d="m3 21 7-7"/></svg>
+              </span>
+              How to shrink <code>Docker.raw</code> after pruning
+            </h2>
+            <p>
+              It is common for <code>du -sh</code> on <code>Docker.raw</code> to look unchanged right after <code>docker system prune</code>.
+              Pruning releases blocks inside the Linux VM’s ext4 filesystem, but APFS only reclaims the file size after the VM sends discard/TRIM commands or restarts.
+            </p>
+            <ol>
+              <li>
+                <strong>Restart Docker Desktop and re-measure.</strong> On Apple Silicon using Apple Virtualization Framework and VirtioFS, Docker Desktop compacts freed blocks on restart. Re-run <code>du -sh ~/Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw</code> to confirm.
+              </li>
+              <li>
+                <strong>Lower the virtual disk limit.</strong> Open <code>Docker Desktop → Settings → Resources → Disk usage</code>, reduce <em>Virtual disk limit</em> to a size you actually need (for example 32–48&nbsp;GB), and click <strong>Apply &amp; restart</strong>.
+              </li>
+              <li>
+                <strong>Back up volumes before using Purge.</strong> If <code>du -sh</code> is still stuck at tens of gigabytes after pruning everything, export any named volumes you care about first, then use <code>Troubleshoot → Clean / Purge data</code> in Docker Desktop instead of deleting <code>Docker.raw</code> in Finder.
+              </li>
+            </ol>
+            <div class="terminal" aria-label="Back up a Docker named volume to tar.gz">
+              <div class="terminal-bar">
+                <span></span><span></span><span></span>
+                <span class="terminal-title">zsh — volume backup</span>
+              </div>
+              <div class="terminal-body">
+                <div class="t-line"><span class="prompt">$</span> docker run --rm -v VOLUME_NAME:/data -v "$PWD":/backup alpine tar czf /backup/VOLUME_NAME.tar.gz -C /data .</div>
+              </div>
+            </div>
+            <p>
+              Using <strong>OrbStack</strong> or <strong>Colima</strong>? Their VM disks (for example <code>~/Library/Group Containers/HUAQ24HBR6.dev.orbstack/data/data.img</code>) are sparse images too. Prune inside the engine and do not Finder-delete the disk image directly.
             </p>
           </div>
 
@@ -389,7 +444,27 @@
                 <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
               </summary>
               <div class="changelog-content">
-                <p><code>Docker.raw</code> is a sparse virtual disk. Finder and <code>ls -lh</code> show logical capacity. <code>du</code> shows allocated blocks. Those numbers often disagree; that is expected. Do not delete the file to “fix” the logical size.</p>
+                <p><code>Docker.raw</code> is a sparse virtual disk. Finder and <code>ls -lh</code> show logical capacity. <code>du -sh</code> shows allocated blocks on APFS. Those numbers often disagree; that is expected. Do not delete the file to fix the logical size.</p>
+              </div>
+            </details>
+
+            <details class="changelog-item faq-card">
+              <summary class="changelog-summary">
+                <span>Why doesn't Docker.raw shrink immediately after docker system prune?</span>
+                <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+              <div class="changelog-content">
+                <p><code>docker system prune</code> frees blocks inside the Linux VM filesystem (<code>ext4</code>), not immediately on APFS. APFS only reclaims the file size after the VM issues discard/TRIM blocks or restarts. Restart Docker Desktop and re-run <code>du -sh</code> on <code>Docker.raw</code> to check the updated allocated size.</p>
+              </div>
+            </details>
+
+            <details class="changelog-item faq-card">
+              <summary class="changelog-summary">
+                <span>How do I shrink Docker.raw on Mac without losing volumes?</span>
+                <span class="changelog-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
+              </summary>
+              <div class="changelog-content">
+                <p>Run <code>docker buildx prune --all</code> and <code>docker system prune</code> (without <code>--volumes</code>), then restart Docker Desktop. If <code>du -sh</code> still reports high usage, lower the Virtual disk limit in <code>Docker Desktop → Settings → Resources</code> and click <strong>Apply &amp; restart</strong>. If you ever need <code>Troubleshoot → Clean / Purge data</code>, back up named volumes to <code>tar</code> archives first.</p>
               </div>
             </details>
 
@@ -502,10 +577,11 @@
       <div class="footer-col">
         <h3>Guides</h3>
         <ul>
-          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">All Guides (Wiki)</a></li>
+          <li><a href="index.html">All Guides</a></li>
           <li><a href="clean-xcode-caches-mac.html">Clean Xcode Caches</a></li>
           <li><a href="clean-docker-mac-disk-space.html">Clean Docker Space</a></li>
           <li><a href="macos-system-data-too-large-developers.html">Shrink System Data</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">GitHub Wiki ↗</a></li>
           <li><a href="../about.html">About</a></li>
         </ul>
       </div>

@@ -161,7 +161,7 @@
     "description": "Walkthrough of MacOSCleaner 3.2.0 on Apple Silicon: Finder-accurate Dashboard, Smart Cleanup, App Uninstaller with Reset App Data and grouped Leftovers, AI & MCP orphan process cleanup, APFS-aware Duplicate Finder, and Disk Space Analyzer.",
     "thumbnailUrl": "https://alextkdev.github.io/MacOSCleaner/static/assets/hero-dashboard.webp",
     "contentUrl": "https://alextkdev.github.io/MacOSCleaner/static/assets/screenshots/demo_video_v3-2-0.mp4",
-    "uploadDate": "2026-12-23"
+    "uploadDate": "2026-12-23T18:45:13+02:00"
   }
   </script>
   <script type="application/ld+json">
@@ -289,7 +289,7 @@
       <a href="#screenshots">Screenshots</a>
       <a href="#how-it-works">How It Works</a>
       <a href="#release">Changelog</a>
-      <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">Guides</a>
+      <a href="guides/">Guides</a>
       <a href="about.html">About</a>
       <a href="support.html">Support <span class="heart" aria-hidden="true">♥</span></a>
       <a href="#download" class="nav-mobile-cta">Download DMG</a>
@@ -1217,7 +1217,7 @@
           <h2>Common questions</h2>
           <p>Quick answers about licensing, safety, Gatekeeper, and developer workflows</p>
         </div>
-        <p class="faq-more">Want deeper technical details? Read <a href="about.html">About MacOSCleaner</a> or browse the <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">Developer Cleanup Wiki</a>.</p>
+        <p class="faq-more">Want deeper technical details? Read <a href="about.html">About MacOSCleaner</a>, explore our <a href="guides/">Developer Cleanup Guides</a>, or browse the <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">GitHub Wiki</a>.</p>
       </div>
 
       <div class="faq-grid reveal">
@@ -1327,6 +1327,22 @@
         </details>
       </div>
     </div>
+
+    <h3 class="guide-related-heading reveal">Developer Cleanup Guides</h3>
+    <div class="guide-related-grid reveal">
+      <a class="guide-related-card" href="guides/clean-docker-mac-disk-space.html">
+        <strong>Docker.raw huge on Mac?</strong>
+        <span>Check real APFS usage with du, prune BuildKit cache, and shrink Docker.raw safely.</span>
+      </a>
+      <a class="guide-related-card" href="guides/clean-xcode-caches-mac.html">
+        <strong>Clean Xcode caches safely</strong>
+        <span>DerivedData, DeviceSupport, and Simulator runtimes without losing dSYMs.</span>
+      </a>
+      <a class="guide-related-card" href="guides/macos-system-data-too-large-developers.html">
+        <strong>Shrink macOS System Data</strong>
+        <span>Top-down developer reclaim order across Xcode, Docker, and local snapshots.</span>
+      </a>
+    </div>
   </div>
 </section>
 
@@ -1386,10 +1402,11 @@
       <div class="footer-col">
         <h3>Guides</h3>
         <ul>
-          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">All Guides (Wiki)</a></li>
+          <li><a href="guides/">All Guides</a></li>
           <li><a href="guides/clean-xcode-caches-mac.html">Clean Xcode Caches</a></li>
           <li><a href="guides/clean-docker-mac-disk-space.html">Clean Docker Space</a></li>
           <li><a href="guides/macos-system-data-too-large-developers.html">Shrink System Data</a></li>
+          <li><a href="https://github.com/AlexTkDev/MacOSCleaner/wiki" target="_blank" rel="noopener">GitHub Wiki ↗</a></li>
           <li><a href="about.html">About</a></li>
         </ul>
       </div>
