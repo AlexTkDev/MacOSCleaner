@@ -195,6 +195,28 @@ codesign -dv --verbose=4 /Applications/MacOSCleaner.app
 
 ---
 
+<a id="comparison"></a>
+## ⚖️ Comparison
+
+MacOSCleaner is one of several tools for cleaning a Mac and uninstalling apps. This table lists facts from each project's official site, repository, or download, checked on 24 December 2026. A dash (-) means the fact was not confirmed from those sources, not that the feature is missing.
+
+| | MacOSCleaner | CleanMyMac | Pearcleaner | AppCleaner | Mole | OnyX |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Price** | Free for personal and educational non-commercial use | Paid subscription, from $3.33/month | No charge | No charge, donations accepted | CLI: no charge (GPL-3.0). Mole for Mac app: $19 one time | No charge, donations accepted |
+| **Source code** | Source-Available (GPLv3 + Commons Clause · Non-Commercial) | Proprietary | Source-available (Apache 2.0 + Commons Clause) | Proprietary | CLI: GPL-3.0. Mac app: proprietary | Proprietary |
+| **Interface** | Native SwiftUI app | Native app | Native SwiftUI app | Native app | CLI in Terminal; separate native Mac app | Native app |
+| **Minimum macOS** | macOS 26 | macOS 11 | macOS 13 | macOS 15.6 (version 3.7) | CLI: macOS 12. Mac app: macOS 14 | One build per macOS version |
+| **Processors** | Apple Silicon only | Intel and Apple Silicon | Intel and Apple Silicon | Intel and Apple Silicon | Intel and Apple Silicon | Intel and Apple Silicon (Tahoe 26 build) |
+| **Signing** | Ad-hoc signed, not notarized | Notarized by Apple | - | Notarized by Apple | - | Notarized by Apple |
+| **App uninstaller** | Yes, leftovers grouped by app | Yes | Yes | Yes | Yes | Yes |
+| **Duplicate finder** | Yes (SHA-256, APFS clone and hardlink aware) | Yes | - | - | - | - |
+| **Disk space analyzer** | Yes | - | - | - | Yes | - |
+
+Where MacOSCleaner fits:
+- It is a native GUI that shows every item for review before deletion, and deleted items go to the Trash by default.
+- It also includes a Privacy Inspector (TCC permissions, network socket snapshot, browser extensions) and on-demand detection of orphaned AI and MCP helper processes.
+- It has limits: it needs macOS 26 and Apple Silicon, the release is ad-hoc signed and not notarized, and commercial use needs a Commercial License. CleanMyMac, Pearcleaner, AppCleaner, Mole, and OnyX run on older macOS versions, and all of them also run on Intel Macs.
+
 <a id="community"></a>
 ## ⭐️ Support & Community
 
