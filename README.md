@@ -19,12 +19,19 @@
   </p>
 
   <p>
-    <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/latest"><img src="https://img.shields.io/badge/Release-v3.2.0-007AFF?style=flat&logo=apple&logoColor=white" alt="Release"></a>
+    <a href="https://github.com/AlexTkDev/MacOSCleaner/releases/latest"><img src="https://img.shields.io/github/v/release/AlexTkDev/MacOSCleaner?style=flat&logo=apple&logoColor=white&color=007AFF" alt="Release"></a>
+    <a href="https://github.com/AlexTkDev/MacOSCleaner/actions/workflows/build.yml"><img src="https://img.shields.io/github/actions/workflow/status/AlexTkDev/MacOSCleaner/build.yml?branch=release&style=flat&label=CI" alt="CI"></a>
+    <a href="https://github.com/AlexTkDev/MacOSCleaner/releases"><img src="https://img.shields.io/github/downloads/AlexTkDev/MacOSCleaner/total?style=flat" alt="Downloads"></a>
+    <a href="https://github.com/AlexTkDev/MacOSCleaner/commits/release"><img src="https://img.shields.io/github/last-commit/AlexTkDev/MacOSCleaner/release?style=flat" alt="Last commit"></a>
     <a href="https://apple.com"><img src="https://img.shields.io/badge/macOS-26%2B-black?style=flat&logo=apple&logoColor=white" alt="macOS 26+"></a>
     <a href="https://swift.org"><img src="https://img.shields.io/badge/Swift-6.0-FA7343?style=flat&logo=swift&logoColor=white" alt="Swift 6"></a>
     <a href="https://developer.apple.com/xcode/swiftui/"><img src="https://img.shields.io/badge/SwiftUI-Native-0071E3?style=flat&logo=swift&logoColor=white" alt="SwiftUI"></a>
     <img src="https://img.shields.io/badge/Languages-14-success?style=flat" alt="Languages: 14">
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3%2BCommons-blue?style=flat" alt="License"></a>
+    <a href="SECURITY.md"><img src="https://img.shields.io/badge/Security-Policy-blue?style=flat" alt="Security Policy"></a>
+    <!-- Scorecard badge stays commented until the first scorecard.yml run on release publishes results. The badge API currently returns a placeholder image. Uncomment after that run:
+    <a href="https://scorecard.dev/viewer/?uri=github.com/AlexTkDev/MacOSCleaner"><img src="https://api.scorecard.dev/projects/github.com/AlexTkDev/MacOSCleaner/badge" alt="OpenSSF Scorecard"></a>
+    -->
   </p>
 
   <p>
@@ -56,7 +63,7 @@
 | **Protected Paths** | Refuses SIP paths, `/System`, `/bin`, `/sbin`, `/private`, `~/.ssh`, `~/.gnupg`, and the user folders Documents, Desktop, Downloads, Movies, Music, and Pictures. Files inside those user folders can be removed only when you pick them yourself, for example in Large Files or Duplicates. `/Library` and `/usr` are refused except known cache and tool locations. Also blocks font/icon caches (`com.apple.fontd`, `com.apple.iconservices`, `/Library/Fonts`, `~/Library/Fonts`), per-user Darwin directories (`/var/folders/…/C`, `…/X`), `.env` / `.npmrc` / `.yarnrc` / `.pypirc`, IDE folders (`.vscode`, `.idea`, `.zed`), and Finder favorites (`FavoriteItems.sfl3` / `.sfl4`). |
 | **Non-Destructive Scan** | Scanning never quits apps or changes files. Cleaning asks open apps to quit and never force-quits them. |
 | **Your Data Stays Yours** | Leftovers that look like licenses, game saves, keys, documents, databases, or virtual machine disks are listed with a reason but never preselected. The same applies to files shared with another installed app from the same vendor. |
-| **Open Core** | Native Swift 6 with actors and structured concurrency. Core cleanup and scan rules live in readable source. |
+| **Source-Available** | Native Swift 6 with actors and structured concurrency. Core cleanup and scan rules live in readable source. |
 | **On-Device AI** | File hashes and `FoundationModels` explanations run locally on your Mac with no cloud calls. |
 | **Native UI** | Built with SwiftUI and macOS 26 Liquid Glass materials. No Electron or web wrappers. |
 
