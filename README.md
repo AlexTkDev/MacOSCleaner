@@ -29,9 +29,6 @@
     <img src="https://img.shields.io/badge/Languages-14-success?style=flat" alt="Languages: 14">
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3%2BCommons-blue?style=flat" alt="License"></a>
     <a href="SECURITY.md"><img src="https://img.shields.io/badge/Security-Policy-blue?style=flat" alt="Security Policy"></a>
-    <!-- Scorecard badge stays commented until the first scorecard.yml run on release publishes results. The badge API currently returns a placeholder image. Uncomment after that run:
-    <a href="https://scorecard.dev/viewer/?uri=github.com/AlexTkDev/MacOSCleaner"><img src="https://api.scorecard.dev/projects/github.com/AlexTkDev/MacOSCleaner/badge" alt="OpenSSF Scorecard"></a>
-    -->
   </p>
 
   <p>
