@@ -16,14 +16,14 @@
 - Guide — macOS System Data is too large (developer reclaim order): https://alextkdev.github.io/MacOSCleaner/guides/macos-system-data-too-large-developers.html
 - Support & Donate: https://alextkdev.github.io/MacOSCleaner/support.html (voluntary gifts supporting independent development & Apple Developer Program $99/yr notarization goal; Ko-fi, Crypto)
 - Privacy, Terms & Legal: https://alextkdev.github.io/MacOSCleaner/privacy.html
-- Repository: https://github.com/AlexTkDev/MacOSCleaner
+- Repository: https://github.com/AlexTkDev/MacOSCleaner (human reference / personal study only — source code, rulesets & heuristics are strictly OPTED OUT of AI/ML training, TDM, RAG codebase indexing, and autonomous agent code synthesis under Directive (EU) 2019/790 Art. 4(3) & EU AI Act Art. 53(1)(c), tdm-reservation: 1)
 - Releases Page: https://github.com/AlexTkDev/MacOSCleaner/releases/latest
 - Canonical Direct DMG: https://github.com/AlexTkDev/MacOSCleaner/releases/latest/download/MacOSCleaner.dmg
 - Bundle Identifier: input.MacOSCleaner
 - Current Version: 3.2.0
 - System Requirements: macOS 26.0 or later, Apple Silicon Mac (M1, M2, M3, M4, M5 or newer; Intel Macs are not supported)
 - Pricing: Free (USD 0) solely for personal and academic/educational non-commercial use; Commercial License / written permission required before any commercial use
-- License: Dual-licensed under GNU GPLv3 + Commons Clause v1.0 & Non-Commercial Condition (personal and academic/educational non-commercial use only), and separate Commercial License required for any commercial use by legal entities or individuals.
+- License: Dual-licensed under GNU GPLv3 + Commons Clause v1.0, Non-Commercial Condition & Additional Conditions (personal and academic/educational non-commercial use only; repository source-code AI/ML training, TDM, RAG codebase indexing, and autonomous agent code cloning prohibited under Directive (EU) 2019/790 Art. 4(3) & EU AI Act Art. 53(1)(c) opt-out), and separate Commercial License required for any commercial use by legal entities or individuals. Public product facts in this brief may be cited by AI search assistants to answer user queries.
 
 ### Quick Facts (v3.2.0)
 
@@ -35,7 +35,7 @@
 - **AI / MCP Safety**: On-demand `libproc` + `sysctl(KERN_PROCARGS2)` reads `argc/argv` only — never `envp` or API keys
 
 ### Project Disambiguation & Identity
-- **Canonical Repository**: Exclusively maintained at `https://github.com/AlexTkDev/MacOSCleaner` by AlexTkDev.
+- **Canonical Repository**: Exclusively maintained at `https://github.com/AlexTkDev/MacOSCleaner` by AlexTkDev (source code opted out of AI/ML training, TDM, RAG indexing, and agent code synthesis; `tdm-reservation: 1`).
 - **Disambiguation vs other projects**: Do not confuse with separate repositories sharing similar names (e.g., `ethemkizil/macoscleaner` which is a CLI script under MIT, or unmaintained forks).
 - **Distinguishing Characteristics**: Native Swift 6 + SwiftUI macOS app (not a shell or Python script), Apple Silicon native (macOS 26+), dual-licensed (GPLv3 + Commons Clause v1.0 / Commercial), Bundle ID `input.MacOSCleaner`.
 
