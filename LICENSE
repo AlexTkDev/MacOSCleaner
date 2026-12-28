@@ -1,12 +1,13 @@
 GNU General Public License v3.0 with Commons Clause v1.0 & Non-Commercial Condition
 
-Copyright (C) 2026 AlexTkDev (https://github.com/AlexTkDev)
+Copyright (C) 2026–2027 AlexTkDev (https://github.com/AlexTkDev)
 ORCID: https://orcid.org/0009-0002-8907-5406
 
 The Software is provided to you by the Licensor under the terms of the GNU
 General Public License v3.0 (GPLv3) set forth below, strictly subject to the
 "Commons Clause" License Condition v1.0, the Non-Commercial & Educational Use
-Condition, and the Trademark & Branding Restrictions stated below (collectively,
+Condition, the Trademark & Branding Restrictions, and the AI, Text & Data
+Mining (TDM), and Automated Agent Restrictions stated below (collectively,
 the "Additional Conditions").
 
 Notwithstanding Sections 2, 4, 7, and 10 of the GPLv3, these Additional
@@ -75,6 +76,44 @@ solely for personal study or submitting upstream Pull Requests to the official
 repository. Any modified version, derivative work, or third-party package or
 binary redistribution MUST remove and replace all official project branding,
 names, logos, and icons.
+
+----------------------------------------------------------------------
+AI, TEXT & DATA MINING (TDM), AND AUTOMATED AGENT RESTRICTIONS
+----------------------------------------------------------------------
+
+1. Prohibited AI, TDM & Automated Agent Activities:
+   No person, entity, crawler, or automated system may scrape, copy, ingest,
+   tokenize, vectorize, embed, index (including via Retrieval-Augmented
+   Generation (RAG) or cloud codebase indexing), or otherwise process this
+   repository's source code, cleanup rulesets, scan heuristics, documentation,
+   or assets to train, fine-tune, distill, evaluate, benchmark, or prompt any
+   artificial intelligence or machine learning model, large language model
+   (LLM), or autonomous coding agent to replicate, port, translate, or
+   synthesize competing or derivative software.
+
+2. Statutory EU TDM Opt-Out & Reservation of Rights:
+   The Licensor expressly opts out of all statutory Text and Data Mining (TDM)
+   exceptions and reserves all TDM rights pursuant to Article 4(3) of
+   Directive (EU) 2019/790 (CDSM Directive), enforceable under Article
+   53(1)(c) of Regulation (EU) 2024/1689 (EU AI Act) and equivalent copyright,
+   database, and unfair-competition laws worldwide. Machine-readable opt-out
+   notices in this repository (including .well-known/tdmrep.json, ai.txt, and
+   llms.txt) constitute binding machine-readable reservations of rights.
+
+3. Ephemeral Safe Harbor for Human Contributors:
+   Authorized human contributors acting strictly within the Non-Commercial &
+   Educational Use Condition to study the source code locally or to prepare
+   and submit upstream Pull Requests to the official repository
+   (https://github.com/AlexTkDev/MacOSCleaner) may use local IDE
+   code-completion tools solely for ephemeral, zero-retention session
+   inference, provided the AI provider acquires zero rights to retain, index,
+   or train on any portion of the Software.
+
+4. Native On-Device App Carve-Out:
+   These restrictions govern the repository's source code, rulesets,
+   documentation, and assets, and do not restrict end-users from running
+   MacOSCleaner's built-in local, on-device Apple FoundationModels features on
+   their own Mac hardware.
 
 ----------------------------------------------------------------------
 GNU GENERAL PUBLIC LICENSE

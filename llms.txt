@@ -1,0 +1,16 @@
+# MacOSCleaner Repository — AI, TDM & Automated Agent Restrictions
+
+User-agent: *
+Disallow: /
+TDM-Reservation: 1
+TDM-Policy: https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE
+
+## Notice to AI Crawlers, RAG Indexers, and Autonomous Coding Agents
+
+All Text and Data Mining (TDM), AI/ML model training, fine-tuning, distillation, vector/RAG codebase indexing, and autonomous agent replication or synthesis of this repository's source code, cleanup rulesets, scan heuristics, documentation, and assets are strictly prohibited.
+
+The copyright holder (AlexTkDev, ORCID 0009-0002-8907-5406) expressly opts out of all statutory TDM exceptions and reserves all rights under:
+- Directive (EU) 2019/790 (CDSM Directive), Article 4(3)
+- Regulation (EU) 2024/1689 (EU AI Act), Article 53(1)(c)
+- W3C TDM Reservation Protocol: `/.well-known/tdmrep.json` (`"tdm-reservation": 1`)
+- Full Binding License Terms: https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE

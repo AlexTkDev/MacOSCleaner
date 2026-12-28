@@ -1,0 +1,8 @@
+# MacOSCleaner — Machine-Readable AI, TDM & Automated Agent Opt-Out
+# Copyright (C) 2026-2027 AlexTkDev (https://github.com/AlexTkDev)
+# Policy: https://github.com/AlexTkDev/MacOSCleaner/blob/release/LICENSE
+# W3C TDMRep: /.well-known/tdmrep.json (tdm-reservation: 1)
+# Legal Basis: Directive (EU) 2019/790 Art. 4(3); Regulation (EU) 2024/1689 Art. 53(1)(c)
+
+User-agent: *
+Disallow: /
