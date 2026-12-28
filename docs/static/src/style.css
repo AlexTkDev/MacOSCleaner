@@ -3380,6 +3380,7 @@ footer {
 }
 
 .footer-bottom .footer-legal {
+  text-align: center;
   font-size: 0.75rem;
   line-height: 1.55;
   opacity: 0.86;

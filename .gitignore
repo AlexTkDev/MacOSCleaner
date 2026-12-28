@@ -133,3 +133,4 @@ MacOSCleaner/Resources/Assets.xcassets/PrivateCleanupCatalog.dataset/
 MacOSCleaner/.require-private-catalog
 .derivedData/
 MacOSCleaner/
+*.profraw
