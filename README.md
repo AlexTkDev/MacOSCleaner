@@ -220,7 +220,7 @@ If you find MacOSCleaner useful, please consider giving it a ⭐️ on GitHub. I
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/55"><img src="https://img.shields.io/badge/Release-3.2.0_released-238636?style=flat&logo=github&logoColor=white" alt="MacOSCleaner 3.2.0 released" align="absmiddle"></a> — [MacOSCleaner 3.2.0 released](https://github.com/AlexTkDev/MacOSCleaner/discussions/55)
 
 <details>
-<summary><b>🏅 Featured & Listed On</b> - 40+ Mac app directories</summary>
+<summary><b>🏅 Featured & Listed On</b> · 60+ directories, lists and reviews worldwide</summary>
 <br>
 
 <p align="center">
