@@ -53,7 +53,7 @@
     <a href="#features">✨ Funciones</a> &nbsp;•&nbsp;
     <a href="#demo">🎬 Demo</a> &nbsp;•&nbsp;
     <a href="#build-from-source">🛠️ Compilar desde el código fuente</a> &nbsp;•&nbsp;
-    <a href="#community">🗺️ Comunidad</a> &nbsp;•&nbsp;
+    <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/66">🗺️ Hoja de ruta</a> &nbsp;•&nbsp;
     <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki">📖 Documentación</a>
   </p>
 </div>
@@ -217,7 +217,7 @@ Si MacOSCleaner te resulta útil, considera darle una ⭐️ en GitHub. Ayuda a 
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions"><img src="https://img.shields.io/badge/Discussions-Forum-181717?style=flat&logo=discourse&logoColor=white" alt="Debates" align="absmiddle"></a> — [Haz preguntas, propón funciones y comparte comentarios.](https://github.com/AlexTkDev/MacOSCleaner/discussions)
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/issues"><img src="https://img.shields.io/badge/Issues-Tracker-E5534B?style=flat&logo=instabug&logoColor=white" alt="Seguimiento de incidencias" align="absmiddle"></a> — [Informa errores o sugiere mejoras de reglas.](https://github.com/AlexTkDev/MacOSCleaner/issues)
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki"><img src="https://img.shields.io/badge/Wiki-Documentation-238636?style=flat&logo=gitbook&logoColor=white" alt="Documentación" align="absmiddle"></a> — [Resumen de la arquitectura y guías para desarrolladores.](https://github.com/AlexTkDev/MacOSCleaner/wiki)
-- <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/55"><img src="https://img.shields.io/badge/Release-3.2.0_released-238636?style=flat&logo=github&logoColor=white" alt="MacOSCleaner 3.2.0 publicado" align="absmiddle"></a> — [MacOSCleaner 3.2.0 publicado](https://github.com/AlexTkDev/MacOSCleaner/discussions/55)
+- <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/66"><img src="https://img.shields.io/badge/Roadmap-3.3.0_in_development-8957E5?style=flat&logo=github&logoColor=white" alt="MacOSCleaner 3.3.0 en desarrollo" align="absmiddle"></a> — [MacOSCleaner 3.3.0 en desarrollo](https://github.com/AlexTkDev/MacOSCleaner/discussions/66)
 
 <details>
 <summary><b>🏅 Destacado y listado en</b> - más de 40 directorios de apps para Mac</summary>

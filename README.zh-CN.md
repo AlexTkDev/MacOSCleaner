@@ -53,7 +53,7 @@
     <a href="#features">✨ 功能特性</a> &nbsp;•&nbsp;
     <a href="#demo">🎬 演示与截图</a> &nbsp;•&nbsp;
     <a href="#build-from-source">🛠️ 从源码构建</a> &nbsp;•&nbsp;
-    <a href="#community">🗺️ 社区与支持</a> &nbsp;•&nbsp;
+    <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/66">🗺️ 路线图</a> &nbsp;•&nbsp;
     <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki">📖 文档</a>
   </p>
 </div>
@@ -217,7 +217,7 @@ codesign -dv --verbose=4 /Applications/MacOSCleaner.app
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions"><img src="https://img.shields.io/badge/Discussions-Forum-181717?style=flat&logo=discourse&logoColor=white" alt="讨论区" align="absmiddle"></a> — [提问、建议新功能以及分享反馈。](https://github.com/AlexTkDev/MacOSCleaner/discussions)
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/issues"><img src="https://img.shields.io/badge/Issues-Tracker-E5534B?style=flat&logo=instabug&logoColor=white" alt="问题追踪" align="absmiddle"></a> — [报告 Bug 或提出规则改进建议。](https://github.com/AlexTkDev/MacOSCleaner/issues)
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki"><img src="https://img.shields.io/badge/Wiki-Documentation-238636?style=flat&logo=gitbook&logoColor=white" alt="文档" align="absmiddle"></a> — [架构概览与开发者指南。](https://github.com/AlexTkDev/MacOSCleaner/wiki)
-- <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/55"><img src="https://img.shields.io/badge/Release-3.2.0_released-238636?style=flat&logo=github&logoColor=white" alt="MacOSCleaner 3.2.0 已发布" align="absmiddle"></a> — [MacOSCleaner 3.2.0 已发布](https://github.com/AlexTkDev/MacOSCleaner/discussions/55)
+- <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/66"><img src="https://img.shields.io/badge/Roadmap-3.3.0_in_development-8957E5?style=flat&logo=github&logoColor=white" alt="MacOSCleaner 3.3.0 开发中" align="absmiddle"></a> — [MacOSCleaner 3.3.0 开发中](https://github.com/AlexTkDev/MacOSCleaner/discussions/66)
 
 <details>
 <summary><b>🏅 推荐与收录</b> - 40+ 个 Mac 应用目录</summary>

@@ -53,7 +53,7 @@
     <a href="#features">✨ Features</a> &nbsp;•&nbsp;
     <a href="#demo">🎬 Demo</a> &nbsp;•&nbsp;
     <a href="#build-from-source">🛠️ Build from Source</a> &nbsp;•&nbsp;
-    <a href="#community">🗺️ Roadmap</a> &nbsp;•&nbsp;
+    <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/66">🗺️ Roadmap</a> &nbsp;•&nbsp;
     <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki">📖 Documentation</a>
   </p>
 </div>
@@ -217,7 +217,7 @@ If you find MacOSCleaner useful, please consider giving it a ⭐️ on GitHub. I
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions"><img src="https://img.shields.io/badge/Discussions-Forum-181717?style=flat&logo=discourse&logoColor=white" alt="Discussions" align="absmiddle"></a> — [Ask questions, propose features, and share feedback.](https://github.com/AlexTkDev/MacOSCleaner/discussions)
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/issues"><img src="https://img.shields.io/badge/Issues-Tracker-E5534B?style=flat&logo=instabug&logoColor=white" alt="Issue Tracker" align="absmiddle"></a> — [Report bugs or suggest rule improvements.](https://github.com/AlexTkDev/MacOSCleaner/issues)
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki"><img src="https://img.shields.io/badge/Wiki-Documentation-238636?style=flat&logo=gitbook&logoColor=white" alt="Documentation" align="absmiddle"></a> — [Architecture overview and developer guides.](https://github.com/AlexTkDev/MacOSCleaner/wiki)
-- <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/55"><img src="https://img.shields.io/badge/Release-3.2.0_released-238636?style=flat&logo=github&logoColor=white" alt="MacOSCleaner 3.2.0 released" align="absmiddle"></a> — [MacOSCleaner 3.2.0 released](https://github.com/AlexTkDev/MacOSCleaner/discussions/55)
+- <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/66"><img src="https://img.shields.io/badge/Roadmap-3.3.0_in_development-8957E5?style=flat&logo=github&logoColor=white" alt="MacOSCleaner 3.3.0 in development" align="absmiddle"></a> — [MacOSCleaner 3.3.0 in development](https://github.com/AlexTkDev/MacOSCleaner/discussions/66)
 
 <details>
 <summary><b>🏅 Featured & Listed On</b> · 60+ directories, lists and reviews worldwide</summary>

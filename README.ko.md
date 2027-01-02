@@ -53,7 +53,7 @@
     <a href="#features">✨ 기능</a> &nbsp;•&nbsp;
     <a href="#demo">🎬 데모</a> &nbsp;•&nbsp;
     <a href="#build-from-source">🛠️ 소스에서 빌드</a> &nbsp;•&nbsp;
-    <a href="#community">🗺️ 커뮤니티</a> &nbsp;•&nbsp;
+    <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/66">🗺️ 로드맵</a> &nbsp;•&nbsp;
     <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki">📖 문서</a>
   </p>
 </div>
@@ -217,7 +217,7 @@ MacOSCleaner가 유용하다면 GitHub에서 ⭐️를 눌러 주세요. 더 많
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions"><img src="https://img.shields.io/badge/Discussions-Forum-181717?style=flat&logo=discourse&logoColor=white" alt="토론" align="absmiddle"></a> — [질문하고 기능을 제안하며 피드백을 공유하세요.](https://github.com/AlexTkDev/MacOSCleaner/discussions)
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/issues"><img src="https://img.shields.io/badge/Issues-Tracker-E5534B?style=flat&logo=instabug&logoColor=white" alt="이슈 트래커" align="absmiddle"></a> — [버그를 신고하거나 규칙 개선을 제안하세요.](https://github.com/AlexTkDev/MacOSCleaner/issues)
 - <a href="https://github.com/AlexTkDev/MacOSCleaner/wiki"><img src="https://img.shields.io/badge/Wiki-Documentation-238636?style=flat&logo=gitbook&logoColor=white" alt="문서" align="absmiddle"></a> — [아키텍처 개요 및 개발자 가이드.](https://github.com/AlexTkDev/MacOSCleaner/wiki)
-- <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/55"><img src="https://img.shields.io/badge/Release-3.2.0_released-238636?style=flat&logo=github&logoColor=white" alt="MacOSCleaner 3.2.0 출시" align="absmiddle"></a> — [MacOSCleaner 3.2.0 출시](https://github.com/AlexTkDev/MacOSCleaner/discussions/55)
+- <a href="https://github.com/AlexTkDev/MacOSCleaner/discussions/66"><img src="https://img.shields.io/badge/Roadmap-3.3.0_in_development-8957E5?style=flat&logo=github&logoColor=white" alt="MacOSCleaner 3.3.0 개발 중" align="absmiddle"></a> — [MacOSCleaner 3.3.0 개발 중](https://github.com/AlexTkDev/MacOSCleaner/discussions/66)
 
 <details>
 <summary><b>🏅 소개 및 등록</b> - 40개 이상의 Mac 앱 디렉터리</summary>
